@@ -15,10 +15,10 @@ const sstore = new Map<string, string>();
 
 import { setClientForTests } from './supabase';
 import {
-  makeRoomCode, createRoom, joinRoom, claimHost, setState, vote, leaveRoom, getLastRoom, subscribe,
+  makeRoomCode, createRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
 } from './room';
 import { APP_VERSION } from '../config';
-import { getPlayerId } from './identity';
+import { getPlayerId, takeClosedRoom } from './identity';
 
 type Row = Record<string, any>;
 function makeFake() {
@@ -255,10 +255,10 @@ describe('room service', () => {
     expect(store.has('gn_last_room')).toBe(false);
   });
 
-  it('snapshot marks players unseen for >60 s as away and a stale host as hostAway', async () => {
+  it('snapshot marks players unseen for >60 s as away (vs. server-adjusted now) and a stale host as hostAway', async () => {
     const { code } = await createRoom('Anna');
     const me = getPlayerId();
-    const t = Date.parse('2026-12-20T20:00:00Z');
+    const t = Date.now();
     f.db.players[0].last_seen = new Date(t - 40_000).toISOString();
     f.db.players.push({ id: 'zz', room_code: code, name: 'Bo', last_seen: new Date(t - 100_000).toISOString() });
     f.db.players.push({ id: 'yy', room_code: code, name: 'Cy', last_seen: new Date(t).toISOString() });
@@ -271,5 +271,20 @@ describe('room service', () => {
     expect(s.players.map((p: any) => [p.id === me ? 'me' : p.id, !!p.away])).toEqual([['me', false], ['zz', true], ['yy', false], ['ww', false]]);
     expect(s.players[0]).not.toHaveProperty('last_seen');
     expect(s.hostAway).toBe(true);
+  });
+
+  it('markClosing flags the row via keepalive RPC instead of deleting it, and parks the room for a reload', async () => {
+    const { code } = await createRoom('Anna');
+    const calls: any[] = [];
+    (globalThis as any).fetch = (url: string, init: any) => { calls.push([url, init]); return Promise.resolve({}); };
+    markClosing(code);
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toMatch(/\/rest\/v1\/rpc\/mark_closing$/);
+    expect(calls[0][1]).toMatchObject({ method: 'POST', keepalive: true });
+    expect(JSON.parse(calls[0][1].body)).toEqual({ p_id: getPlayerId() });
+    expect(f.db.players).toHaveLength(1);
+    expect(getLastRoom()).toBeNull();
+    expect(takeClosedRoom()).toBe(code);
+    expect(takeClosedRoom()).toBeNull();
   });
 });

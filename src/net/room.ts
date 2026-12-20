@@ -3,7 +3,7 @@ import { DEFAULT_CARDS } from '../game/cards';
 import { newGame } from '../game/logic';
 import { APP_VERSION } from '../config';
 import { SUPABASE_URL, SUPABASE_KEY } from '../config';
-import { hostIsAway, markAway, type PlayerRow } from '../game/presence';
+import { computeOffset, hostIsAway, markAway, type PlayerRow } from '../game/presence';
 import { getClient } from './supabase';
 import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom, markRoomClosed } from './identity';
 
@@ -105,9 +105,16 @@ export async function joinRoom(code: string, name: string): Promise<void> {
 }
 
 /** Heartbeat (fire and forget; also works before migration 007 is applied – the error is ignored). */
+/** Server clock minus local clock in ms (0 until a heartbeat returned the server time; void RPC → stays 0). */
+let serverOffset = 0;
+export const serverNow = (): number => Date.now() + serverOffset;
+
 export async function touchPlayer(): Promise<void> {
   try {
-    await getClient().rpc('touch_player', { p_id: getPlayerId() });
+    const t0 = Date.now();
+    const r = await getClient().rpc('touch_player', { p_id: getPlayerId() });
+    const off = computeOffset(t0, Date.now(), r?.data);
+    if (off !== undefined) serverOffset = off;
   } catch {
     /* offline: next beat retries */
   }
@@ -123,16 +130,16 @@ export async function prunePlayers(code: string): Promise<void> {
 }
 
 /**
- * Real close (pagehide, not bfcache): best-effort delete of my own row. fetch+keepalive survives the unload;
- * the 10-minute prune is the fallback where the event never fires (iOS).
+ * Real close (pagehide, not bfcache): flag my row as closing (keepalive survives the unload). The row stays – a reload
+ * also fires pagehide – and the next heartbeat clears the flag; otherwise the host's prune removes it after 20 s.
  */
-export function leaveOnClose(code: string): void {
-  const id = getPlayerId();
+export function markClosing(code: string): void {
   try {
-    void fetch(`${SUPABASE_URL}/rest/v1/players?id=eq.${encodeURIComponent(id)}&room_code=eq.${encodeURIComponent(normCode(code))}`, {
-      method: 'DELETE',
+    void fetch(`${SUPABASE_URL}/rest/v1/rpc/mark_closing`, {
+      method: 'POST',
       keepalive: true,
-      headers: { apikey: SUPABASE_KEY },
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_id: getPlayerId() }),
     }).catch(() => undefined);
   } catch {
     /* ignore */
@@ -164,10 +171,11 @@ async function fetchAll(code: string): Promise<RoomSnapshot | null> {
   ]);
   if (p.error || v.error || a.error) return null;
   const rows = (p.data ?? []) as PlayerRow[];
+  const now = serverNow();
   return {
     room,
-    players: markAway(rows),
-    hostAway: hostIsAway(rows, room.host_id),
+    players: markAway(rows, now),
+    hostAway: hostIsAway(rows, room.host_id, now),
     votes: (v.data ?? []) as VoteRow[],
     answers: (a.data ?? []) as AnswerRow[],
   };

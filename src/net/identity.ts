@@ -56,16 +56,16 @@ export function clearLastRoom(): void {
 
 /**
  * pagehide(persisted=false) clears the room but remembers it here, because a reload fires the same event:
- * boot restores it only when the page was actually reloaded (see takeClosedRoom).
+ * boot rejoins when the page was reloaded, otherwise only prefills the code (see takeClosedRoom).
  */
 export function markRoomClosed(code: string): void {
   session.set(CLOSED_KEY, code);
   session.del(ROOM_KEY);
 }
 
-/** Returns (and forgets) the room the page was closed in, if this load is a reload; else null. */
-export function takeClosedRoom(isReload: boolean): string | null {
+/** Returns (and forgets) the room the page was closed in, or null. The caller decides on reload vs. fresh open. */
+export function takeClosedRoom(): string | null {
   const c = session.get(CLOSED_KEY);
   session.del(CLOSED_KEY);
-  return isReload ? c : null;
+  return c;
 }

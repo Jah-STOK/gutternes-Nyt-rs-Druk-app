@@ -86,6 +86,6 @@ Godkendt logo: `docs/brand/logo-kilde.html` (preview `logo-godkendt.png`). I app
 
 - **Væk-chip** (`.chip.away`): spiller ikke set i 60 s → indhold dæmpet (opacity .45) + lille mørk pille "væk" øverst til højre (`.chip-away`, samme placering som check-badge). Tilbage i fuld styrke når spilleren vender tilbage.
 - **Værten er væk** (`.host-gone`, `hostGoneBanner` i `game.ts`): guld-bjælke under rum-headeren for alle andre end værten, med "Bliv vært". Vises kun når værtens række mangler eller værten ikke er set i 30 s – ellers ingen "Bliv vært"-knap.
-- Logik i `src/game/presence.ts`: "nu" = nyeste `last_seen` i rummet (ingen afhængighed af klientur). Væk-spillere udelades fra nye udvælgelser/tællere via `eligible()`. Ryddes efter 10 min af værten (`prune_players`, migration 007). Rumkoden ligger i sessionStorage; `pagehide` (ikke bfcache) sletter egen række.
+- Logik i `src/game/presence.ts`: "nu" = serverur (offset fra `touch_player`), 25 s nåde efter indlæsning/vågning, og "Værten er væk" først efter 10 s uafbrudt. Væk-spillere udelades fra nye udvælgelser/tællere via `eligible()`. Ryddes efter 10 min af værten (`prune_players`, migration 007). Rumkoden ligger i sessionStorage; `pagehide` (ikke bfcache) kalder `mark_closing` (migration 008); rækken ryddes af værten efter 20 s hvis intet hjerteslag nulstiller den (reload).
 - Demo: `?demo=away`.
 

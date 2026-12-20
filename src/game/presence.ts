@@ -6,10 +6,12 @@ export const TOUCH_MS = 20_000;
 export const AWAY_MS = 60_000;
 /** Host not seen for this long → others may take over. */
 export const HOST_AWAY_MS = 30_000;
+/** Closing flag older than this → row deleted by prune_players. */
+export const CLOSING_MS = 20_000;
 /** Not seen for this long → row is deleted (same interval as prune_players in the database). */
 export const PRUNE_MS = 10 * 60_000;
 /** The host calls prune_players this often. */
-export const PRUNE_EVERY_MS = 60_000;
+export const PRUNE_EVERY_MS = 20_000;
 
 export interface PlayerRow {
   id: string;
@@ -23,29 +25,23 @@ const seenMs = (r: PlayerRow): number | undefined => {
   return Number.isNaN(t) ? undefined : t;
 };
 
-/** Newest last_seen in the room (server clock) – used as "now" so reader clock skew never matters. */
-function reference(rows: PlayerRow[]): number | undefined {
-  let ref: number | undefined;
-  for (const r of rows) {
-    const t = seenMs(r);
-    if (t !== undefined && (ref === undefined || t > ref)) ref = t;
-  }
-  return ref;
-}
-
 /** Unknown last_seen (old client) counts as present. */
 export function isAway(lastSeen: number | undefined, ref: number, limit = AWAY_MS): boolean {
   return lastSeen !== undefined && ref - lastSeen > limit;
 }
 
-/** Rows → players with `away` set (only when true), last_seen stripped so heartbeats don't change snapshots. */
-export function markAway(rows: PlayerRow[]): Player[] {
-  const ref = reference(rows);
+/** Rows → players with `away` set (only when true), last_seen stripped so heartbeats don't change snapshots. `now` = server-adjusted clock. */
+export function markAway(rows: PlayerRow[], now: number): Player[] {
   return rows.map((r) => {
-    const t = seenMs(r);
-    const away = ref !== undefined && isAway(t, ref);
+    const away = isAway(seenMs(r), now);
     return away ? { id: r.id, name: r.name, away: true } : { id: r.id, name: r.name };
   });
+}
+
+/** Server clock minus local clock, from a round trip (t0/t1 = local send/receive) and the server's `now()`. */
+export function computeOffset(t0: number, t1: number, serverNow: unknown): number | undefined {
+  const t = typeof serverNow === 'string' ? Date.parse(serverNow) : NaN;
+  return Number.isNaN(t) ? undefined : t - (t0 + t1) / 2;
 }
 
 /** Players for new selections / counts: everyone who isn't away (everybody if that would leave nobody). */
@@ -55,11 +51,37 @@ export function eligible(players: Player[]): Player[] {
 }
 
 /** Host's row exists but hasn't been seen for HOST_AWAY_MS (a missing row is handled by hostGone). */
-export function hostIsAway(rows: PlayerRow[], hostId: string): boolean {
-  const ref = reference(rows);
+export function hostIsAway(rows: PlayerRow[], hostId: string, now: number): boolean {
   const host = rows.find((r) => r.id === hostId);
-  const t = host ? seenMs(host) : undefined;
-  return ref !== undefined && isAway(t, ref, HOST_AWAY_MS);
+  return !!host && isAway(seenMs(host), now, HOST_AWAY_MS);
+}
+
+/** After waking/loading, everybody counts as present for this long (our own view of last_seen may be stale). */
+export const GRACE_MS = 25_000;
+/** hostAway must hold this long on this phone before the banner shows. */
+export const HOST_HOLD_MS = 10_000;
+
+export interface SettleState {
+  graceUntil: number;
+  hostAwaySince: number | null;
+}
+
+/** Applies grace + hold to a raw snapshot's away flags. Pure; caller keeps `state`. */
+export function settlePresence(
+  players: Player[],
+  hostAway: boolean,
+  state: SettleState,
+  now: number,
+): { players: Player[]; hostAway: boolean; state: SettleState } {
+  if (now < state.graceUntil) {
+    return { players: players.map(({ away: _a, ...p }) => p), hostAway: false, state: { ...state, hostAwaySince: null } };
+  }
+  const since = hostAway ? (state.hostAwaySince ?? now) : null;
+  return {
+    players,
+    hostAway: since !== null && now - since >= HOST_HOLD_MS,
+    state: { ...state, hostAwaySince: since },
+  };
 }
 
 /** Mirrors prune_players: gone for more than 10 minutes. */

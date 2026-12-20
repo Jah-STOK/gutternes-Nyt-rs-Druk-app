@@ -1,8 +1,8 @@
 import './styles.css';
 import { APP_VERSION } from './config';
 import { clearLastRoom, getPlayerId, takeClosedRoom } from './net/identity';
-import { getLastRoom, joinRoom, leaveOnClose, prunePlayers, readState, setState, subscribe, touchPlayer } from './net/room';
-import { PRUNE_EVERY_MS, TOUCH_MS } from './game/presence';
+import { getLastRoom, joinRoom, markClosing, prunePlayers, readState, setState, subscribe, touchPlayer } from './net/room';
+import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, settlePresence, type SettleState } from './game/presence';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
@@ -190,7 +190,14 @@ function autoDrikhvis(s: RoomSnapshot): void {
 /** Shown with the code prefilled when my row was pruned (phone slept >10 min) or removed. */
 const GONE_MSG = 'Du var væk for længe – tryk Deltag for at komme ind igen';
 
-function onSnap(s: RoomSnapshot): void {
+/** Grace after load/wake and the host-away hold (see settlePresence). */
+let presence: SettleState = { graceUntil: Date.now() + GRACE_MS, hostAwaySince: null };
+const inGrace = () => Date.now() < presence.graceUntil;
+
+function onSnap(raw: RoomSnapshot): void {
+  const r = settlePresence(raw.players, !!raw.hostAway, presence, Date.now());
+  presence = r.state;
+  const s: RoomSnapshot = { ...raw, players: r.players, hostAway: r.hostAway };
   const json = JSON.stringify(s);
   if (json === lastJson) return;
   lastJson = json;
@@ -246,8 +253,12 @@ async function boot(): Promise<void> {
     return;
   }
   const nav = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
-  // A reload fires pagehide too (row deleted, room forgotten): put the player straight back in.
-  const closed = takeClosedRoom(nav?.type === 'reload');
+  // A reload fires pagehide too (room key moved to the closed marker): put the player straight back in.
+  const closed = takeClosedRoom();
+  if (closed && nav?.type !== 'reload') {
+    showStart(undefined, closed);
+    return;
+  }
   if (closed) {
     try {
       await joinRoom(closed, localStorage.getItem(NAME_KEY) ?? '');
@@ -265,10 +276,14 @@ async function boot(): Promise<void> {
 /* Presence: heartbeat while visible; the host prunes players unseen for 10 min. */
 const visible = () => document.visibilityState === 'visible';
 setInterval(() => { if (unsub && visible()) void touchPlayer(); }, TOUCH_MS);
-setInterval(() => { if (snap && visible() && isHost(snap, getPlayerId())) void prunePlayers(code); }, PRUNE_EVERY_MS);
-document.addEventListener('visibilitychange', () => { if (unsub && visible()) void touchPlayer(); });
+setInterval(() => { if (snap && visible() && !inGrace() && isHost(snap, getPlayerId())) void prunePlayers(code); }, PRUNE_EVERY_MS);
+document.addEventListener('visibilitychange', () => {
+  if (!visible()) return;
+  presence = { graceUntil: Date.now() + GRACE_MS, hostAwaySince: null };
+  if (unsub) void touchPlayer();
+});
 // Real close only (not bfcache, not backgrounding): leave the room. iOS may skip this; the prune is the fallback.
-window.addEventListener('pagehide', (e) => { if (!e.persisted && unsub && code) leaveOnClose(code); });
+window.addEventListener('pagehide', (e) => { if (!e.persisted && unsub && code) markClosing(code); });
 
 initMidnight();
 initHaptics();
