@@ -134,11 +134,12 @@ describe('tally', () => {
 });
 
 describe('DEFAULT_CARDS', () => {
-  it('has >=25 per type, unique ids, valid placeholders', async () => {
+  it('has >=50 per type, unique ids, valid placeholders', async () => {
     const { DEFAULT_CARDS } = await import('./cards');
     for (const t of ['mest', 'udfordring', 'aldrig', 'regel'] as const) {
-      expect(DEFAULT_CARDS.filter((c) => c.type === t).length).toBeGreaterThanOrEqual(25);
+      expect(DEFAULT_CARDS.filter((c) => c.type === t).length).toBeGreaterThanOrEqual(50);
     }
+    expect(new Set(DEFAULT_CARDS.map((c) => c.text)).size).toBe(DEFAULT_CARDS.length);
     expect(new Set(DEFAULT_CARDS.map((c) => c.id)).size).toBe(DEFAULT_CARDS.length);
     for (const c of DEFAULT_CARDS) {
       expect(c.text.replace(/\{spiller2?\}/g, '')).not.toMatch(/[{}]/);
