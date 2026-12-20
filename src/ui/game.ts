@@ -3,6 +3,9 @@ import { DEFAULT_CARDS } from '../game/cards';
 import { getCustomCards, withCustom } from '../net/cards';
 import { roleFor } from '../game/imposter';
 import { h } from './render';
+import { playerChip } from './chips';
+import { confettiBurst } from './confetti';
+import { icon, type IconName } from './icons';
 import type { RoomCtx } from './types';
 import {
   TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
@@ -47,7 +50,7 @@ function voteGrid(ctx: RoomCtx): HTMLElement {
     'div',
     { class: 'grid' },
     ctx.snap.players.map((p) =>
-      h('button', { class: 'pbtn' + (mine === p.id ? ' sel' : ''), onclick: () => ctx.actions.vote(p.id) }, p.name),
+      playerChip(p, { me: p.id === ctx.me, selected: mine === p.id, onClick: () => ctx.actions.vote(p.id) }),
     ),
   );
 }
@@ -62,14 +65,14 @@ function rulesStrip(ctx: RoomCtx): HTMLElement | null {
   return h(
     'div',
     { class: 'rules' },
-    h('strong', null, 'Aktive regler'),
+    h('strong', { class: 'rules-title' }, icon('sparkles', 20), 'Aktive regler'),
     h('ul', null, rules.map((r) => h('li', null, r.text))),
   );
 }
 
 /** Host button: disabled and labelled "Vent…" while a write is in flight. */
-export function hostBtn(ctx: RoomCtx, label: string, fn: () => void, cls = 'big', off = false): HTMLElement {
-  return h('button', { class: cls, disabled: off || !!ctx.busy, onclick: fn }, ctx.busy ? 'Vent…' : label);
+export function hostBtn(ctx: RoomCtx, label: string, fn: () => void, cls = 'big', off = false, ic?: IconName): HTMLElement {
+  return h('button', { class: cls, disabled: off || !!ctx.busy, onclick: fn }, ic && !ctx.busy ? icon(ic, 22) : null, ctx.busy ? 'Vent…' : label);
 }
 
 function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElement {
@@ -78,17 +81,17 @@ function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElemen
     'div',
     { class: 'actions' },
     first,
-    hostBtn(ctx, 'Imposter-runde', () => ctx.actions.imposterRound(), 'ghost', !canImposter(n)),
+    hostBtn(ctx, 'Imposter-runde', () => ctx.actions.imposterRound(), 'ghost', !canImposter(n), 'mask'),
   );
 }
 
-const nextBtn = (ctx: RoomCtx) => hostBtn(ctx, 'Næste kort', () => ctx.actions.next());
+const nextBtn = (ctx: RoomCtx) => hostBtn(ctx, 'Næste kort', () => ctx.actions.next(), 'big', false, 'next');
 /** Always offers a takeover: a locked/dead host phone keeps its player row, so hostGone never fires. */
 export function takeoverBtn(ctx: RoomCtx): HTMLElement {
   return h('button', {
     class: 'ghost',
     onclick: () => { if (confirm('Vil du overtage som vært?')) ctx.actions.claimHost(); },
-  }, 'Værten svarer ikke? Bliv vært');
+  }, icon('crown', 22), 'Værten svarer ikke? Bliv vært');
 }
 
 export function waitingFor(ctx: RoomCtx, text = 'Venter på værten…'): HTMLElement {
@@ -103,9 +106,26 @@ export function hostGoneBox(ctx: RoomCtx): HTMLElement {
   return h(
     'div',
     { class: 'rules' },
-    h('p', { class: 'center', style: 'margin:0 0 10px' }, 'Værten er væk – tryk ⋯ → Bliv vært'),
-    h('button', { class: 'big', onclick: () => ctx.actions.claimHost() }, 'Bliv vært'),
+    h('p', { class: 'center', style: 'margin:0 0 10px' }, 'Værten er væk – åbn menuen og vælg Bliv vært'),
+    h('button', { class: 'big', onclick: () => ctx.actions.claimHost() }, icon('crown', 22), 'Bliv vært'),
   );
+}
+
+const TYPE_ICON: Record<string, IconName> = { mest: 'vote', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles' };
+let lastCardKey = '';
+let lastResultKey = '';
+
+function resultBlock(ctx: RoomCtx, loserIds: string[], key: string): HTMLElement[] {
+  const names = namesOf(ctx.snap, loserIds);
+  // Confetti once per result, not on every re-render.
+  if (names.length && key !== lastResultKey) setTimeout(() => confettiBurst(), 0);
+  lastResultKey = key;
+  const out: HTMLElement[] = [];
+  if (loserIds.length) {
+    out.push(h('div', { class: 'losers' }, ctx.snap.players.filter((p) => loserIds.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))));
+  }
+  out.push(h('div', { class: 'verdict' }, resultText(names, loserIds.length)));
+  return out;
 }
 
 function cardScreen(ctx: RoomCtx): HTMLElement {
@@ -115,10 +135,13 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   const host = isHost(ctx.snap, ctx.me);
   const isMest = cur.card.type === 'mest';
   const result = st.phase === 'result' ? st.result : undefined;
+  const key = `${st.round}:${cur.card.id}`;
+  const fresh = key !== lastCardKey;
+  lastCardKey = key;
   const cardEl = h(
     'div',
-    { class: `card card--${cur.card.type}` },
-    h('div', { class: 'card-type' }, TYPE_LABELS[cur.card.type]),
+    { class: `card card--${cur.card.type}` + (fresh ? ' flip' : '') },
+    h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
     h('div', { class: 'card-text' }, cur.text),
   );
   const parts: (HTMLElement | HTMLElement[] | null)[] = [
@@ -127,13 +150,13 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     rulesStrip(ctx),
   ];
   if (result) {
-    parts.push(h('div', { class: 'verdict' }, resultText(namesOf(ctx.snap, result.loserIds), result.loserIds.length)));
+    parts.push(resultBlock(ctx, result.loserIds, `${key}:${result.loserIds.join(',')}`));
     parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
   } else if (isMest) {
     parts.push(voteBlock(ctx));
     parts.push(
       host
-        ? hostButtons(ctx, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult()))
+        ? hostButtons(ctx, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult(), 'big', false, 'eye'))
         : waitingFor(ctx, 'Venter på værten…'),
     );
   } else {
@@ -147,7 +170,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
   const round = st.imposter;
   if (!round) return h('p', { class: 'hint center' }, '…');
   const host = isHost(ctx.snap, ctx.me);
-  const head = h('div', { class: 'card card--imposter' }, h('div', { class: 'card-type' }, 'Imposter'));
+  const head = h('div', { class: 'card card--imposter' }, h('div', { class: 'card-type' }, icon('mask', 22), 'Imposter'));
 
   if (st.phase === 'result') {
     const v = imposterView(ctx.snap)!;
@@ -158,6 +181,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       h('p', { class: 'center' }, `Imposter${v.imposterNames.length > 1 ? 'e' : ''}: `, h('strong', null, joinNames(v.imposterNames))),
       h('p', { class: 'center' }, 'Ordet var: ', h('strong', null, v.word), ` (${v.category})`),
       v.votedOutNames.length ? h('p', { class: 'hint center' }, `Afstemning pegede på ${joinNames(v.votedOutNames)}`) : null,
+      h('div', { class: 'losers' }, ctx.snap.players.filter((p) => round.imposterIds.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))),
       h('div', { class: 'verdict' }, `${v.headline} 🍻`),
       host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx),
     );
@@ -172,7 +196,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
         ? `Stem på den du mistænker mest – de ${round.imposterIds.length} med flest stemmer er ude`
         : 'Stem på den du mistænker mest'),
       voteBlock(ctx),
-      host ? h('div', { class: 'actions' }, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult())) : waitingFor(ctx, 'Venter på værten…'),
+      host ? h('div', { class: 'actions' }, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult(), 'big', false, 'eye')) : waitingFor(ctx, 'Venter på værten…'),
     );
   }
 
@@ -183,7 +207,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
     holdArea(roleFor(round, ctx.me).text),
     h('p', { class: 'center' }, 'Sig ét ord på skift – derefter afstemning'),
     host
-      ? h('div', { class: 'actions' }, hostBtn(ctx, 'Afstemning', () => ctx.actions.startVoting()))
+      ? h('div', { class: 'actions' }, hostBtn(ctx, 'Afstemning', () => ctx.actions.startVoting(), 'big', false, 'vote'))
       : waiting(ctx),
   );
 }

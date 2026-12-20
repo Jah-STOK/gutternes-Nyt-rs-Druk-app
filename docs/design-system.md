@@ -30,3 +30,22 @@ Udledt med ui-ux-pro-max-skillen og tilpasset til spillets Global Constraints.
 - Brug safe-area: `padding: env(safe-area-inset-*)` og `viewport-fit=cover`.
 - Der må ikke være vandret scroll. Spillergitteret har 2 kolonner, så 15 spillere fylder 8 rækker med lodret scroll.
 - Skærmen skal holdes vågen under spillet med Wake Lock API, hvis browseren understøtter det. Det er stille fallback, hvis ikke.
+
+## v2 – Natteleg (visuel opgradering)
+### Tokens
+| Token | Værdi |
+|---|---|
+| Baggrund | gradient `#0b0b1a → #1b1240 → #2a0f3d` (170°) + statisk stjernehimmel af `radial-gradient` (ingen billeder) |
+| `--bg-2` / `--bg-3` | `#1b1240` / `#2a0f3d` |
+| `--glass` | `rgba(255,255,255,.06)`, kant `--glass-border: rgba(255,255,255,.12)`, `backdrop-filter: blur(12px)`; solid fallback `--glass-solid: #1d1a38` via `@supports not` |
+| Guld | `#f5c542` → `--gold-2 #e8a317`; glød `rgba(245,197,66,.3–.5)` |
+| Radier | kort 24px (`--r-card`), kontroller 16px (`--r-ctl`), chips 999px |
+| Skygge | `--shadow-card` (indre highlight + 2 lag drop shadow) + farvet glød i korttypens farve |
+
+### Komponenter
+- **Knapper**: primær = guld-gradient, mørk tekst, glød; `.ghost` = glas. Ikon + label (`gap: 10px`), `:active scale(.97)` 120ms.
+- **Kort** (`.card`): glas med farvet top-gradient i korttypens farve (mest/udfordring/aldrig/regel), type-ikon + label, tekst Fredoka 28–34px/600, `text-wrap: balance`. `.flip` (rotateY 90°→0, 420ms) sættes kun når `runde:kort-id` ændres. Slås fra ved `prefers-reduced-motion`.
+- **Spillerchip** (`playerChip` i `src/ui/chips.ts`): farvet cirkel med initialer (`playerColor`, hsl lysstyrke 33 % → hvid tekst ≥4.5:1), navn; vært = krone-ikon; `me` = guld-ring; `selected` = guld-fyld. Er en `<button class="chip pbtn">` med `onClick`, ellers `<div class="chip">`. 2 kolonner; 15 spillere passer på 360px uden vandret scroll.
+- **Ikoner** (`src/ui/icons.ts`): `icon(name, size)` – inline SVG, stroke, `currentColor`. Navne: menu, crown, users, play, next, dice, cards, vote, eye, logout, back, trash, plus, sparkles, glass, mask.
+- **Konfetti** (`src/ui/confetti.ts`): `confettiBurst({count})` – canvas-overlay, fjernes efter ~2,5s, no-op ved reduced motion. Bruges på resultatskærmen (én gang pr. resultat).
+- **Resultat**: tabere som chips + stor `.verdict` ("… drikker! 🍻") i guld med glød.

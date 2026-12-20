@@ -2,6 +2,7 @@ import type { CardType } from '../game/types';
 import { DECK_KEY, MAX_TEXT, addCard, deleteCard, listCards, loadCustomCards } from '../net/cards';
 import type { CustomRow } from '../net/cards';
 import { errorMessage, h } from './render';
+import { icon } from './icons';
 
 export interface CardsApi {
   list(deck: string): Promise<CustomRow[]>;
@@ -37,12 +38,12 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     type: 'password', placeholder: 'Kortstokkens kodeord', autocomplete: 'off',
     'aria-label': 'Kodeord', value: localStorage.getItem(DECK_KEY) ?? '',
   });
-  const open = h('button', { class: 'big' }, 'Åbn kortstokken');
+  const open = h('button', { class: 'big' }, icon('eye'), 'Åbn kortstokken');
   const list = h('ul', { class: 'card-list' });
   const text = h('textarea', {
     rows: 3, maxlength: MAX_TEXT, placeholder: 'Skriv kortet…', 'aria-label': 'Kortets tekst',
   });
-  const add = h('button', { class: 'big' }, 'Tilføj kort');
+  const add = h('button', { class: 'big' }, icon('plus'), 'Tilføj kort');
   const pickers = PICKER.map(([t, label]) =>
     h('button', {
       class: 'ghost pick', 'aria-pressed': String(t === type),
@@ -74,7 +75,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     list.replaceChildren(
       ...(rows.length
         ? rows.map((r) =>
-            h('li', { class: 'card-row' },
+            h('li', { class: `card-row card-row--${r.type}` },
               h('div', null, h('b', { class: `tag ${r.type}` }, LABELS[r.type] ?? r.type), h('span', null, r.text)),
               h('button', {
                 class: 'ghost', onclick: (e: Event) => {
@@ -86,7 +87,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
                     paint(current.filter((x) => x.id !== r.id));
                   });
                 },
-              }, 'Slet')))
+              }, icon('trash', 20), 'Slet')))
         : [h('li', { class: 'hint' }, 'Ingen kort endnu – skriv jeres første internal joke ovenfor')]),
     );
   };
@@ -121,6 +122,6 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     open,
     error,
     editor,
-    h('button', { class: 'ghost', onclick: opts.onBack }, 'Tilbage'),
+    h('button', { class: 'ghost', onclick: opts.onBack }, icon('back'), 'Tilbage'),
   );
 }

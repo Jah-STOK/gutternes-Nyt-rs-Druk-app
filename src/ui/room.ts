@@ -1,18 +1,19 @@
 import { h } from './render';
+import { icon } from './icons';
 import type { RoomCtx } from './types';
 import { lobbyScreen } from './lobby';
 import { gameScreen } from './game';
 
 let menuOpen = false;
 
-/** Header with room code and the "⋯" menu; shown on every in-room screen. */
+/** Header with room code and the menu; shown on every in-room screen. */
 export function roomHeader(ctx: RoomCtx): HTMLElement {
   const panel = h(
     'div',
     { class: 'menu-panel', hidden: !menuOpen },
-    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.claimHost(); } }, 'Bliv vært'),
-    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, 'Vores kort'),
-    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, 'Forlad spil'),
+    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.claimHost(); } }, icon('crown', 22), 'Bliv vært'),
+    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, icon('cards', 22), 'Vores kort'),
+    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, icon('logout', 22), 'Forlad spil'),
   );
   const toggle = h('button', {
     class: 'menu-btn',
@@ -21,7 +22,7 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
       menuOpen = !menuOpen;
       panel.hidden = !menuOpen;
     },
-  }, '⋯');
+  }, icon('menu', 26));
   return h('header', { class: 'room-head' }, h('span', { class: 'room-tag' }, `Rum ${ctx.code}`), toggle, panel);
 }
 

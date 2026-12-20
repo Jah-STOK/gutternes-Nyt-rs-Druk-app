@@ -1,5 +1,6 @@
 import { createRoom, joinRoom } from '../net/room';
 import { errorMessage, h } from './render';
+import { icon } from './icons';
 
 const NAME_KEY = 'gn_name';
 
@@ -21,8 +22,8 @@ export function startScreen(opts: StartOpts): HTMLElement {
     autocomplete: 'off', class: 'code-input', value: opts.code ?? '',
   });
   const error = h('p', { class: 'error', role: 'alert' }, opts.message ?? '');
-  const create = h('button', { class: 'big' }, 'Opret spil');
-  const join = h('button', { class: 'big ghost' }, 'Deltag');
+  const create = h('button', { class: 'big' }, icon('sparkles'), 'Opret spil');
+  const join = h('button', { class: 'big ghost' }, icon('users'), 'Deltag');
 
   const run = async (fn: () => Promise<string>) => {
     error.textContent = '';
@@ -49,7 +50,7 @@ export function startScreen(opts: StartOpts): HTMLElement {
   return h(
     'main',
     { class: 'screen start' },
-    h('h1', null, '🎆 Gutternes Nytår 🎆'),
+    h('div', { class: 'hero' }, icon('sparkles', 44), h('h1', null, 'Gutternes Nytår')),
     h('p', { class: 'hint center' }, 'Drukspil til nytår – alle på hver sin telefon'),
     name,
     create,
@@ -57,6 +58,6 @@ export function startScreen(opts: StartOpts): HTMLElement {
     code,
     join,
     error,
-    h('button', { class: 'ghost', onclick: opts.onOurCards }, 'Vores kort'),
+    h('button', { class: 'ghost', onclick: opts.onOurCards }, icon('cards'), 'Vores kort'),
   );
 }
