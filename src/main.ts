@@ -5,7 +5,7 @@ import { getLastRoom, readState, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
-import { makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
+import { flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
@@ -144,6 +144,17 @@ function autoRodSort(s: RoomSnapshot): void {
   guardedWrite(s, next, key);
 }
 
+/** Host marks Flip the cup done as soon as a team has landed every slot. */
+function autoFlipcup(s: RoomSnapshot): void {
+  if (!isHost(s, getPlayerId())) return;
+  const next = flipcupResolveState(s);
+  if (!next) return;
+  const key = `${code}:${s.room.state.round}:flipcup`;
+  if (autoShown === key) return;
+  autoShown = key;
+  guardedWrite(s, next, key);
+}
+
 function onSnap(s: RoomSnapshot): void {
   const json = JSON.stringify(s);
   if (json === lastJson) return;
@@ -168,6 +179,7 @@ function onSnap(s: RoomSnapshot): void {
   autoResult(s);
   autoSandhed(s);
   autoRodSort(s);
+  autoFlipcup(s);
 }
 
 function enter(c: string): void {

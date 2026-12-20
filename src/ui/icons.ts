@@ -1,7 +1,7 @@
 export type IconName =
   | 'menu' | 'crown' | 'users' | 'play' | 'next' | 'dice' | 'cards' | 'vote' | 'eye' | 'logout'
   | 'back' | 'trash' | 'plus' | 'sparkles' | 'glass' | 'mask'
-  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close';
+  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close' | 'cup';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -28,6 +28,7 @@ const PATHS: Record<IconName, string[]> = {
   'rotate-ccw': ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5'],
   question: ['M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4', 'M12 18h.01'],
   bolt: ['M13 2L4 14h7l-1 8 9-12h-7z'],
+  cup: ['M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z', 'M6.4 9h11.2'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
 };
 

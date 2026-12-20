@@ -9,6 +9,7 @@ import { forsaetWriters, startGaet } from '../game/games/forsaet';
 import { isOption, nextQuiz } from '../game/games/quiz';
 import { QUIZ } from '../game/games/quizQuestions';
 import { hasNextTeller, nextTeller, revealTosandheder } from '../game/games/tosandheder';
+import { finishFlipcup, rematchFlipcup, skipActive, winnerOf, type Team } from '../game/games/flipcup';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -149,6 +150,28 @@ export function tosandhederNextState(snap: RoomSnapshot): GameState {
   return { ...st, round: n.round, game: n.game };
 }
 
+/** Host: a team's finished → stage 'done' with the winner, else null. */
+export function flipcupResolveState(snap: RoomSnapshot): GameState | null {
+  const st = snap.room.state;
+  const g = st.game;
+  if (st.phase !== 'game' || g?.kind !== 'flipcup' || g.stage !== 'play') return null;
+  const w = winnerOf(g, answersFor(snap, g.round));
+  return w ? { ...st, game: finishFlipcup(g, w) } : null;
+}
+
+export function flipcupSkipState(snap: RoomSnapshot, team: Team): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'flipcup' || g.stage !== 'play') throw new Error('Ingen Flip the cup-runde');
+  return { ...st, game: skipActive(g, team, answersFor(snap, g.round)) };
+}
+
+export function flipcupRematchState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  if (st.game?.kind !== 'flipcup') throw new Error('Ingen Flip the cup-runde');
+  return { ...st, round: st.round + 1, game: rematchFlipcup(snap.players, Math.random, st.round + 1) };
+}
+
 export function removeRuleState(snap: RoomSnapshot, index: number): GameState {
   return removeRule(snap.room.state, index);
 }
@@ -231,6 +254,8 @@ export function makeActions(
     quizNext: () => void run((s, c) => setState(c, quizNextState(s))),
     tosandhederReveal: () => void run((s, c) => setState(c, tosandhederRevealState(s))),
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
+    flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
+    flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
     removeRule: (index) => void run((s, c) => setState(c, removeRuleState(s, index))),
     answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>
