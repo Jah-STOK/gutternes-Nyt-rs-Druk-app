@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, GameState, Player } from '../game/types';
 import type { RoomSnapshot } from '../net/room';
 import { newGame } from '../game/logic';
-import { nextState, resultState, sandhedResolveState, sandhedSkipState } from './actions';
+import { nextState, quizRevealState, resultState, sandhedResolveState, sandhedSkipState } from './actions';
 
 const players: Player[] = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id.toUpperCase() }));
 const cards: Card[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, type: 'udfordring', text: `K${i}` }));
@@ -140,5 +140,43 @@ describe('rødsort/kongen host transitions', () => {
     const { kongenDrawState } = await import('./actions');
     const s = kongenDrawState(snapWith({ kind: 'kongen', deck: ['SK', 'H2'], drawn: [], kings: 0 }));
     expect(s.game).toMatchObject({ current: 'SK', kings: 1 });
+  });
+});
+
+describe('cadence on drawn-card counter', () => {
+  const ps5 = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id }));
+  it('missing cards falls back to round (v1 compat)', () => {
+    expect(nextState(snap({ ...base(), round: 6 }), cards).phase).toBe('game');
+  });
+  it('mini-game rounds do not shift the rhythm: back to cards after auto-game draws a normal card', () => {
+    let st = nextState(snap({ ...base(), round: 6, cards: 6 }), cards);
+    expect(st.phase).toBe('game');
+    expect(st.cards).toBe(7);
+    st = { ...st, round: st.round + 5 }; // skips etc. bump round
+    const back = nextState(snap(st), cards);
+    expect(back.phase).toBe('card');
+    expect(back.cards).toBe(8);
+  });
+  it('imposter still comes at the 10th drawn card despite inflated rounds', () => {
+    const s = nextState(snap({ ...base(), round: 25, cards: 9 }, [], ps5), cards);
+    expect(s.phase).toBe('imposter');
+    expect(s.cards).toBe(10);
+  });
+  it('normal draw increments cards', () => {
+    expect(nextState(snap({ ...base(), round: 3, cards: 2 }), cards).cards).toBe(3);
+  });
+});
+
+describe('quiz reveal', () => {
+  const quiz = (reveal: boolean, extra = {}) =>
+    ({ ...base(), phase: 'game', round: 8, game: { kind: 'quiz', qIndex: 0, questionIds: [0, 1], rounds: [8], reveal, ...extra } }) as GameState;
+  it('locks the answers present at reveal', () => {
+    const s = snap(quiz(false));
+    s.answers = [{ player_id: 'a', round: 8, value: '1' }, { player_id: 'b', round: 7, value: '2' }, { player_id: 'c', round: 8, value: 'zzz' }];
+    const r = quizRevealState(s);
+    expect(r.game).toMatchObject({ reveal: true, picks: [{ a: '1' }] });
+  });
+  it('throws on double reveal', () => {
+    expect(() => quizRevealState(snap(quiz(true)))).toThrow();
   });
 });

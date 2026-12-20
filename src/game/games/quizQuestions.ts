@@ -42,8 +42,15 @@ const RAW: [string, string, string, string, string, string][] = [
   ['Hvad gør man typisk med en bordbombe nytårsaften?', 'Trækker i den, så den knalder', 'Spiser den', 'Plantes i haven', 'Tænder den som et stearinlys', "Man trækker i den. Det er den eneste gang i aften, nogen kommer til at trække i noget uden at fortryde det."],
 ];
 
-export const QUIZ: QuizQ[] = RAW.map(([q, right, w1, w2, w3, quip], i) => {
-  const correct = (i % 4) as 0 | 1 | 2 | 3;
+/** Stable position of the right answer, derived from the question text (FNV-1a), so it is not a visible pattern. */
+function hashPos(text: string): 0 | 1 | 2 | 3 {
+  let hsh = 2166136261;
+  for (let k = 0; k < text.length; k++) hsh = Math.imul(hsh ^ text.charCodeAt(k), 16777619);
+  return ((hsh >>> 0) % 4) as 0 | 1 | 2 | 3;
+}
+
+export const QUIZ: QuizQ[] = RAW.map(([q, right, w1, w2, w3, quip]) => {
+  const correct = hashPos(q);
   const options = [w1, w2, w3] as string[];
   options.splice(correct, 0, right);
   return { q, options: options as QuizQ['options'], correct, quip };

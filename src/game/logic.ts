@@ -18,6 +18,11 @@ function neededPlayers(card: Card): number {
   return 0;
 }
 
+/** Cadence counter: drawn cards; v1 states without it fall back to round. */
+export function cardCount(state: GameState): number {
+  return state.cards ?? state.round;
+}
+
 export function newGame(cards: Card[], rng: Rng = Math.random): GameState {
   return {
     phase: 'lobby',
@@ -95,6 +100,7 @@ export function drawNext(
     ...state,
     phase: 'card',
     round,
+    cards: cardCount(state) + 1,
     deck,
     used,
     current: { card, text, targets },

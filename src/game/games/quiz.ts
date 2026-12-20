@@ -22,12 +22,19 @@ export function isOption(v: string): boolean {
 }
 
 /** Points per player: one for each question round where the answer equals the correct option. */
-export function quizScores(questionRounds: number[], answers: Ans[], questionIds: number[]): Record<string, number> {
+export function quizScores(
+  questionRounds: number[],
+  answers: Ans[],
+  questionIds: number[],
+  picks?: Record<string, string>[],
+): Record<string, number> {
   const scores: Record<string, number> = {};
   questionRounds.forEach((round, i) => {
     const q = QUIZ[questionIds[i]];
     if (!q) return;
-    for (const a of answers) {
+    const locked = picks?.[i];
+    const rows = locked ? Object.entries(locked).map(([player_id, value]) => ({ player_id, round, value })) : answers;
+    for (const a of rows) {
       if (a.round === round && a.value === String(q.correct)) scores[a.player_id] = (scores[a.player_id] ?? 0) + 1;
     }
   });

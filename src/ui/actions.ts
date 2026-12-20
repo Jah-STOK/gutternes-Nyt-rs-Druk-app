@@ -1,4 +1,4 @@
-import { drawNext, tally } from '../game/logic';
+import { cardCount, drawNext, tally } from '../game/logic';
 import { shouldAutoImposter, startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
 import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
@@ -6,7 +6,7 @@ import type { RoomSnapshot } from '../net/room';
 import type { Card, GameState } from '../game/types';
 import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
 import { forsaetWriters, startGaet } from '../game/games/forsaet';
-import { nextQuiz } from '../game/games/quiz';
+import { isOption, nextQuiz } from '../game/games/quiz';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -34,10 +34,10 @@ export function resultState(snap: RoomSnapshot): GameState {
 export function nextState(snap: RoomSnapshot, cards: Card[] = getRoomCards()): GameState {
   const st = snap.room.state;
   const { players } = snap;
-  if (shouldAutoImposter(st.round + 1, players.length)) return startImposter(st, players);
-  if (shouldAutoGame(st.round + 1, players.length)) {
-    return startGame(st, randomKind(players.length), players);
-  }
+  // Cadence runs on the drawn-card counter, not on round (mini-games bump round internally).
+  const c = cardCount(st) + 1;
+  if (shouldAutoImposter(c, players.length)) return { ...startImposter(st, players), cards: c };
+  if (shouldAutoGame(c, players.length)) return { ...startGame(st, randomKind(players.length), players), cards: c };
   return drawNext(st, cards, players);
 }
 
@@ -113,8 +113,12 @@ export function forsaetNextState(snap: RoomSnapshot): GameState {
 export function quizRevealState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
-  if (g?.kind !== 'quiz' || g.qIndex >= g.questionIds.length) throw new Error('Ingen quiz-runde');
-  return { ...st, game: { ...g, reveal: true } };
+  if (g?.kind !== 'quiz' || g.qIndex >= g.questionIds.length || g.reveal) throw new Error('Ingen quiz-runde');
+  const locked: Record<string, string> = {};
+  for (const a of answersFor(snap, st.round)) if (isOption(a.value)) locked[a.player_id] = a.value;
+  const picks = [...(g.picks ?? [])];
+  picks[g.qIndex] = locked;
+  return { ...st, game: { ...g, reveal: true, picks } };
 }
 
 export function quizNextState(snap: RoomSnapshot): GameState {
@@ -190,7 +194,7 @@ export function makeActions(
         return setState(c, { ...s.room.state, imposter: { ...im, revealed: false, voting: true } });
       }),
     playGame: (kind: GameKind) => void run((s, c) => setState(c, startGame(s.room.state, kind, s.players))),
-    backToCards: () => void run((s, c) => setState(c, drawNext(s.room.state, getRoomCards(), s.players))),
+    backToCards: () => void run((s, c) => setState(c, nextState(s))),
     sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
     kongenDraw: () => void run((s, c) => setState(c, kongenDrawState(s))),
     rodsortNext: () => void run((s, c) => setState(c, rodsortNextState(s))),

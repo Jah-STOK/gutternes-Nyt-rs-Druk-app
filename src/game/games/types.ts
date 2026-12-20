@@ -51,6 +51,8 @@ export interface QuizRound {
   /** Round number of each question, parallel to questionIds (grows as the quiz progresses). */
   rounds: number[];
   reveal: boolean;
+  /** Answers locked at reveal, per question (parallel to questionIds); later taps don't count. */
+  picks?: Record<string, string>[];
 }
 
 export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound;

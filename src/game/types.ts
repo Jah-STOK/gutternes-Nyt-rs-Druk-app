@@ -30,6 +30,10 @@ export interface ImposterRound {
 }
 
 export interface GameState {
+  /** Version of the host app that last wrote the state (absent in v1). */
+  v?: number;
+  /** Normal cards drawn so far (cadence for auto imposter/game); missing in v1 = round. */
+  cards?: number;
   phase: 'lobby' | 'card' | 'result' | 'midnight' | 'imposter' | 'game';
   round: number;
   deck: string[];

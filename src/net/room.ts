@@ -1,6 +1,7 @@
 import type { Card, GameState, Player } from '../game/types';
 import { DEFAULT_CARDS } from '../game/cards';
 import { newGame } from '../game/logic';
+import { APP_VERSION } from '../config';
 import { getClient } from './supabase';
 import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom } from './identity';
 
@@ -54,7 +55,7 @@ export async function createRoom(
     const code = makeRoomCode();
     const { error } = await db
       .from('rooms')
-      .insert({ code, host_id: hostId, state: newGame(cards) });
+      .insert({ code, host_id: hostId, state: { ...newGame(cards), v: APP_VERSION } });
     if (error) {
       if ((error as { code?: string }).code === '23505') continue;
       throw new Error(error.message);
@@ -108,7 +109,7 @@ async function fetchAll(code: string): Promise<RoomSnapshot | null> {
   const since = Math.max(0, room.state.round - ANSWER_WINDOW);
   const [p, v, a] = await Promise.all([
     db.from('players').select('id,name').eq('room_code', code).order('joined_at'),
-    db.from('votes').select('voter_id,target_id,round').eq('room_code', code),
+    db.from('votes').select('voter_id,target_id,round').eq('room_code', code).gte('round', since),
     db.from('answers').select('player_id,round,value').eq('room_code', code).gte('round', since),
   ]);
   if (p.error || v.error || a.error) return null;
@@ -162,7 +163,7 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): ()
 }
 
 export async function setState(code: string, state: GameState): Promise<void> {
-  const { error } = await getClient().from('rooms').update({ state }).eq('code', normCode(code));
+  const { error } = await getClient().from('rooms').update({ state: { ...state, v: APP_VERSION } }).eq('code', normCode(code));
   fail(error);
 }
 

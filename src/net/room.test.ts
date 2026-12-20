@@ -9,8 +9,9 @@ const store = new Map<string, string>();
 
 import { setClientForTests } from './supabase';
 import {
-  makeRoomCode, createRoom, joinRoom, claimHost, vote, leaveRoom, getLastRoom, subscribe,
+  makeRoomCode, createRoom, joinRoom, claimHost, setState, vote, leaveRoom, getLastRoom, subscribe,
 } from './room';
+import { APP_VERSION } from '../config';
 import { getPlayerId } from './identity';
 
 type Row = Record<string, any>;
@@ -164,6 +165,23 @@ describe('room service', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(calls[0].answers.map((a: any) => a.value)).toEqual(['new']);
     un();
+  });
+
+  it('fetchAll only returns votes from recent rounds', async () => {
+    const { code } = await createRoom('Anna');
+    f.db.rooms[0].state.round = 30;
+    f.db.votes.push({ room_code: code, round: 5, voter_id: 'x', target_id: 'y' }, { room_code: code, round: 12, voter_id: 'x', target_id: 'z' });
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls[0].votes.map((v: any) => v.target_id)).toEqual(['z']);
+    un();
+  });
+
+  it('setState stamps the app version', async () => {
+    const { code } = await createRoom('Anna');
+    await setState(code, { ...f.db.rooms[0].state, round: 2 });
+    expect(f.db.rooms[0].state.v).toBe(APP_VERSION);
   });
 
   it('subscribe fetches, refetches on event, and unsubscribes', async () => {

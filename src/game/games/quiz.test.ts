@@ -51,3 +51,19 @@ describe('quiz logic', () => {
     expect(end.round).toBe(12);
   });
 });
+
+describe('quizScores with locked picks', () => {
+  it('uses picks over live answers for revealed questions', () => {
+    const c0 = String(QUIZ[0].correct);
+    const wrong = String((QUIZ[0].correct + 1) % 4);
+    const late = [{ player_id: 'a', round: 10, value: c0 }];
+    expect(quizScores([10], late, [0], [{ a: wrong }])).toEqual({});
+    expect(quizScores([10], [], [0], [{ a: c0 }])).toEqual({ a: 1 });
+    expect(quizScores([10], late, [0])).toEqual({ a: 1 });
+  });
+  it('correct option is not always position i%4', () => {
+    expect(new Set(QUIZ.map((q) => q.correct)).size).toBe(4);
+    expect(QUIZ.some((q, i) => q.correct !== i % 4)).toBe(true);
+    for (const q of QUIZ) expect(q.options[q.correct]).toBeTruthy();
+  });
+});
