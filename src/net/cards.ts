@@ -2,7 +2,7 @@ import type { Card, CardType } from '../game/types';
 import { getClient } from './supabase';
 
 export const DECK_KEY = 'gn_deck';
-export const MIN_DECK = 6;
+export const MIN_DECK = 10;
 export const MAX_TEXT = 200;
 
 export interface CustomRow {

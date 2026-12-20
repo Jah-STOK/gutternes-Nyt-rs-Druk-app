@@ -1,5 +1,5 @@
 import type { CardType } from '../game/types';
-import { DECK_KEY, MAX_TEXT, addCard, deleteCard, listCards, loadCustomCards } from '../net/cards';
+import { DECK_KEY, MAX_TEXT, MIN_DECK, addCard, deleteCard, listCards, loadCustomCards } from '../net/cards';
 import type { CustomRow } from '../net/cards';
 import { errorMessage, h } from './render';
 import { icon } from './icons';
@@ -111,7 +111,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
       paint([...current, row]);
       void loadCustomCards();
     }));
-  if (pass.value.length >= 6) void load();
+  if (pass.value.length >= MIN_DECK) void load();
 
   return h(
     'main',
@@ -119,7 +119,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     h('h1', null, 'Vores kort'),
     h('p', { class: 'hint center' }, 'Egne kort til jeres kortstok. Samme kodeord på alle telefoner.'),
     pass,
-    h('p', { class: 'hint' }, 'Brug et langt kodeord (mindst 10 tegn anbefales) og del det kun med vennerne'),
+    h('p', { class: 'hint' }, 'Mindst 10 tegn – brug gerne tre ord, fx "kransekage-raket-gutter". Del det kun med vennerne.'),
     open,
     error,
     editor,

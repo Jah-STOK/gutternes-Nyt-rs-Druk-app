@@ -26,43 +26,43 @@ beforeEach(() => { store.clear(); setClientForTests(null); });
 
 describe('rpc wrappers', () => {
   it('listCards calls list_cards', async () => {
-    const calls = fake({ data: [{ id: 'u1', deck: 'hemmeligt', type: 'mest', text: 'x', created_at: '' }] });
-    const r = await listCards('hemmeligt');
-    expect(calls).toEqual([{ fn: 'list_cards', args: { p_deck: 'hemmeligt' } }]);
+    const calls = fake({ data: [{ id: 'u1', deck: 'hemmeligt-kodeord', type: 'mest', text: 'x', created_at: '' }] });
+    const r = await listCards('hemmeligt-kodeord');
+    expect(calls).toEqual([{ fn: 'list_cards', args: { p_deck: 'hemmeligt-kodeord' } }]);
     expect(r).toHaveLength(1);
   });
   it('addCard calls add_card with trimmed text', async () => {
-    const calls = fake({ data: { id: 'u1', deck: 'hemmeligt', type: 'aldrig', text: 'hej', created_at: '' } });
-    await addCard('hemmeligt', 'aldrig', '  hej ');
-    expect(calls[0]).toEqual({ fn: 'add_card', args: { p_deck: 'hemmeligt', p_type: 'aldrig', p_text: 'hej' } });
+    const calls = fake({ data: { id: 'u1', deck: 'hemmeligt-kodeord', type: 'aldrig', text: 'hej', created_at: '' } });
+    await addCard('hemmeligt-kodeord', 'aldrig', '  hej ');
+    expect(calls[0]).toEqual({ fn: 'add_card', args: { p_deck: 'hemmeligt-kodeord', p_type: 'aldrig', p_text: 'hej' } });
   });
   it('deleteCard calls delete_card', async () => {
     const calls = fake();
-    await deleteCard('hemmeligt', 'u1');
-    expect(calls[0]).toEqual({ fn: 'delete_card', args: { p_deck: 'hemmeligt', p_id: 'u1' } });
+    await deleteCard('hemmeligt-kodeord', 'u1');
+    expect(calls[0]).toEqual({ fn: 'delete_card', args: { p_deck: 'hemmeligt-kodeord', p_id: 'u1' } });
   });
   it('validates deck password before calling', async () => {
     const calls = fake();
-    await expect(listCards('abc')).rejects.toThrow('Kodeordet skal være mindst 6 tegn');
-    await expect(addCard('abc', 'mest', 'x')).rejects.toThrow('Kodeordet skal være mindst 6 tegn');
-    await expect(deleteCard('abc', 'u')).rejects.toThrow('Kodeordet skal være mindst 6 tegn');
+    await expect(listCards('abc')).rejects.toThrow('Kodeordet skal være mindst 10 tegn');
+    await expect(addCard('abc', 'mest', 'x')).rejects.toThrow('Kodeordet skal være mindst 10 tegn');
+    await expect(deleteCard('abc', 'u')).rejects.toThrow('Kodeordet skal være mindst 10 tegn');
     expect(calls).toHaveLength(0);
   });
   it('validates text', async () => {
     const calls = fake();
-    await expect(addCard('hemmeligt', 'mest', '   ')).rejects.toThrow('Skriv en tekst');
-    await expect(addCard('hemmeligt', 'mest', 'x'.repeat(201))).rejects.toThrow('må højst være 200 tegn');
+    await expect(addCard('hemmeligt-kodeord', 'mest', '   ')).rejects.toThrow('Skriv en tekst');
+    await expect(addCard('hemmeligt-kodeord', 'mest', 'x'.repeat(201))).rejects.toThrow('må højst være 200 tegn');
     expect(calls).toHaveLength(0);
   });
   it('surfaces rpc errors', async () => {
     fake({ error: { message: 'boom' } });
-    await expect(listCards('hemmeligt')).rejects.toThrow('boom');
+    await expect(listCards('hemmeligt-kodeord')).rejects.toThrow('boom');
   });
 });
 
 describe('custom card cache', () => {
   it('maps rows to cards; regel gets 5 rounds', async () => {
-    localStorage.setItem(DECK_KEY, 'hemmeligt');
+    localStorage.setItem(DECK_KEY, 'hemmeligt-kodeord');
     fake({ data: [
       { id: 'a1', type: 'mest', text: 'M' },
       { id: 'b2', type: 'regel', text: 'R' },
@@ -77,7 +77,7 @@ describe('custom card cache', () => {
     fake({ data: [{ id: 'a1', type: 'mest', text: 'M' }] });
     await loadCustomCards();
     expect(getCustomCards()).toEqual([]);
-    localStorage.setItem(DECK_KEY, 'hemmeligt');
+    localStorage.setItem(DECK_KEY, 'hemmeligt-kodeord');
     fake({ error: { message: 'down' } });
     await loadCustomCards();
     expect(getCustomCards()).toEqual([]);
