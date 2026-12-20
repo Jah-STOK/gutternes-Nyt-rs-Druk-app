@@ -82,7 +82,7 @@ export const STATEMENTS: string[] = [
   "Drik hvis du har sagt \"jeg ringer tilbage\" og aldrig gjort det",
   "Drik hvis du har skrevet en ting i en gruppechat og straks fortrudt det",
   "Drik hvis du har lovet at komme til en fest og aldrig dukket op",
-  "Drik hvis du har uden at sige det spist den sidste rest af noget, andre ville have",
+  "Drik hvis du i smug har spist den sidste rest af noget, andre ville have",
   "Drik hvis du har sat dig selv på mute i en samtale og talt i ti minutter",
   "Drik hvis du har taget en lur midt på dagen og påstået, at du arbejdede",
   "Drik hvis du har sendt et hjerte til én, du ikke mente det til",
