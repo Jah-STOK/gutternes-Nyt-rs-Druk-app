@@ -7,6 +7,7 @@ import { answersFor, joinNames, myVote, namesOf, voteProgress, currentVotes } fr
 import { cleanForsaet, forsaetOutcome, forsaetWriters, MAX_FORSAET, MAX_LEN, MIN_WRITERS } from '../../game/games/forsaet';
 import type { RoomCtx } from '../types';
 import type { ForsaetRound } from '../../game/games/types';
+import { sp } from '../level';
 
 let draft = '';
 let draftRound = -1;
@@ -82,7 +83,7 @@ function svar(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
   if (key !== lastRevealKey) setTimeout(() => confettiBurst(), 0);
   lastRevealKey = key;
   const drinkText = o.authorDrinks > 0
-    ? `${name} drikker ${o.authorDrinks} tår`
+    ? `${name} drikker ${sp(ctx, o.authorDrinks)}`
     : votes.length === 0
       ? 'Ingen gættede – ingen drikker'
       : `Ingen gættede det – ${joinNames(namesOf(ctx.snap, o.wrongIds))} drikker`;

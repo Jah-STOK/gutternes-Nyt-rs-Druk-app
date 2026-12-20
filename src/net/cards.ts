@@ -1,9 +1,12 @@
 import type { Card, CardType } from '../game/types';
 import { getClient } from './supabase';
+import { parseHvemvar } from '../game/hvemvar';
 
 export const DECK_KEY = 'gn_deck';
 export const MIN_DECK = 10;
 export const MAX_TEXT = 200;
+/** Hvem var det? stores question + answers in one text; the DB allows 300. */
+export const MAX_HVEMVAR_TEXT = 300;
 
 export interface CustomRow {
   id: string;
@@ -32,7 +35,13 @@ export async function addCard(deck: string, type: CardType, text: string): Promi
   checkDeck(deck);
   const t = text.trim();
   if (!t) throw new Error('Skriv en tekst til kortet');
-  if (t.length > MAX_TEXT) throw new Error(`Teksten må højst være ${MAX_TEXT} tegn`);
+  const max = type === 'hvemvar' ? MAX_HVEMVAR_TEXT : MAX_TEXT;
+  if (t.length > max) throw new Error(`Teksten må højst være ${max} tegn`);
+  if (type === 'hvemvar') {
+    const p = parseHvemvar(t);
+    if (!p.question) throw new Error('Skriv et spørgsmål til kortet');
+    if (!p.answers.length) throw new Error('Skriv mindst ét rigtigt svar');
+  }
   return rpc<CustomRow>('add_card', { p_deck: deck, p_type: type, p_text: t });
 }
 
@@ -57,7 +66,8 @@ export async function loadCustomCards(): Promise<void> {
       cache = [];
       return;
     }
-    cache = (await listCards(deck)).map(toCard);
+    // A hvemvar card without accepted answers can't be played.
+    cache = (await listCards(deck)).filter((r) => r.type !== 'hvemvar' || parseHvemvar(r.text).answers.length > 0).map(toCard);
   } catch {
     /* keep the previous cache */
   }

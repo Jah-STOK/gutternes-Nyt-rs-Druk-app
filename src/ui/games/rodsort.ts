@@ -6,6 +6,7 @@ import { answersFor } from '../viewModel';
 import type { RoomCtx } from '../types';
 import type { RodSortRound } from '../../game/games/types';
 import { playingCard } from './playingCard';
+import { tx } from '../level';
 
 const GUESS_LABEL: Record<string, string> = { rod: 'Rød', sort: 'Sort', hoj: 'Højere', lav: 'Lavere' };
 
@@ -28,7 +29,7 @@ export function rodsortScreen(ctx: RoomCtx, g: RodSortRound, host: boolean): HTM
         head,
         h('div', { class: 'card-stage two' }, cards),
         h('div', { class: `verdict-tag ${ok ? 'ok' : 'no'}` }, ok ? 'Rigtigt!' : 'Forkert!'),
-        h('div', { class: 'card-text' }, ok ? `${name} giver 2 tår væk` : `${name} drikker 2 tår`),
+        h('div', { class: 'card-text' }, tx(ctx, ok ? `${name} giver 2 tår væk` : `${name} drikker 2 tår`)),
         h('p', { class: 'hint', style: 'margin-top:6px' }, `Gættede: ${GUESS_LABEL[g.guess!] ?? g.guess}`),
         chip),
     ];

@@ -1,4 +1,5 @@
 import type { ActiveRule, Card, GameState, Player } from './types';
+import { MAX_SIPS, canBunder, drinkLevel, rollSpillerSips, sipsLabel } from './sips';
 
 type Rng = () => number;
 
@@ -135,6 +136,26 @@ export function drawNext(
   if (picked[0]) text = text.split('{spiller}').join(picked[0].name);
   if (picked[1]) text = text.split('{spiller2}').join(picked[1].name);
 
+  // Spiller card: who drinks how much is decided here, once, so every phone shows the same.
+  let spiller: { playerId: string; sips: number } | undefined;
+  let lastBunder = state.lastBunder;
+  if (card.type === 'spiller' && players.length) {
+    let n = rollSpillerSips(drinkLevel(state.settings), rng);
+    const order = shuffle(players, rng);
+    let who = order[0];
+    if (n >= MAX_SIPS) {
+      // The same player never gets a second bunder within BUNDER_GAP cards; else another player, else just under.
+      const ok = order.find((p) => canBunder(lastBunder, p.id, c));
+      if (ok) {
+        who = ok;
+        lastBunder = { ...lastBunder, [ok.id]: c };
+      } else n = MAX_SIPS - 1;
+    }
+    spiller = { playerId: who.id, sips: n };
+    targets.splice(0, targets.length, who.id);
+    text = `${who.name} drikker ${sipsLabel(n)}`;
+  }
+
   const round = state.round + 1;
   const alive = (r: ActiveRule) => (r.untilCard !== undefined ? r.untilCard >= c : r.untilRound >= round);
   let rules = state.rules.filter(alive);
@@ -153,9 +174,10 @@ export function drawNext(
     cards: c,
     deck,
     used,
-    current: { card, text, targets },
+    current: { card, text, targets, ...(spiller ? { spiller } : {}) },
     rules,
     lastRuleCard,
+    lastBunder,
     recentTypes: [...recent, card.type].slice(-2),
     expiredRules,
     result: undefined,

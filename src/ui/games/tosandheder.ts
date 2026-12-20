@@ -7,6 +7,7 @@ import { answersFor } from '../viewModel';
 import { hasNextTeller, isStatement, tosandhederOutcome } from '../../game/games/tosandheder';
 import type { RoomCtx } from '../types';
 import type { TosandhederRound } from '../../game/games/types';
+import { tx } from '../level';
 
 let lastReveal = '';
 
@@ -36,9 +37,9 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
     if (o.nobodyRight && key !== lastReveal) setTimeout(() => confettiBurst(), 0);
     lastReveal = key;
     const verdict = o.nobodyRight
-      ? `${teller.name} narrede jer alle – giv 3 tår ud`
+      ? tx(ctx, `${teller.name} narrede jer alle – giv 3 tår ud`)
       : o.allRight
-        ? `${teller.name} lyver elendigt – drik 2 tår`
+        ? tx(ctx, `${teller.name} lyver elendigt – drik 2 tår`)
         : null;
     const out: HTMLElement[] = [
       h('div', { class: 'card card--tosandheder reveal' },
@@ -53,7 +54,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
     if (verdict) out.push(h('div', { class: 'verdict' }, verdict));
     if (o.wrong.length && !o.allRight && !o.nobodyRight) {
       out.push(h('div', { class: 'rules' },
-        h('strong', { class: 'rules-title' }, icon('glass', 20), 'Drikker 1 tår hver:'), chips(ctx, o.wrong)));
+        h('strong', { class: 'rules-title' }, icon('glass', 20), tx(ctx, 'Drikker 1 tår hver:')), chips(ctx, o.wrong)));
     }
     if (host && more) out.push(hostBtn(ctx, 'Næste fortæller', () => ctx.actions.tosandhederNext(), 'big', false, 'next'));
     return out;

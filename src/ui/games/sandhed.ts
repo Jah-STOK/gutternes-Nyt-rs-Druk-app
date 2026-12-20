@@ -1,4 +1,5 @@
 import { h } from '../render';
+import { tx } from '../level';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
 import { hostBtn } from '../game';
@@ -18,7 +19,7 @@ export function sandhedScreen(ctx: RoomCtx, g: SandhedRound, host: boolean): HTM
       h('div', { class: `card card--${g.choice}` },
         head,
         h('div', { class: 'choice-tag' }, icon(sandhed ? 'eye' : 'bolt', 24), sandhed ? 'Sandhed' : 'Konsekvens'),
-        h('div', { class: 'card-text' }, g.text),
+        h('div', { class: 'card-text' }, tx(ctx, g.text)),
         chip),
     ];
   }

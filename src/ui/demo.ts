@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long] [&me=p3] [&host=pN]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long] [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -56,7 +56,38 @@ function dhDemo(s: string | null): DrikhvisRound {
   return g;
 }
 
+const HV_TEXT = 'Hvem bollede på Molly Malones toilet i byen? || Jeppe | JD | Jungle Dil';
+const hvCard = { id: 'c-demo-a', type: 'hvemvar' as const, text: HV_TEXT };
+
+function spillerDemo(s: string | null): GameState {
+  const bunder = s === 'bunder' || s === 'doed' || s === 'long';
+  const pid = s === 'long' ? 'p11' : 'p1';
+  const who = players.find((p) => p.id === pid)!.name;
+  const sips = bunder ? 10 : s === 'hygge' ? 2 : 4;
+  return { ...base, phase: 'card', round: 13, cards: 13, rules: [],
+    settings: s === 'doed' || s === 'long' ? { level: 'doed' } : s === 'hygge' ? { level: 'hygge' } : undefined,
+    current: { card: { id: 'spiller-1', type: 'spiller', text: 'x' }, text: `${who} drikker ${sips}`, targets: [pid], spiller: { playerId: pid, sips } } };
+}
+
+function hvemvarDemo(s: string | null): GameState {
+  const answering: GameState = { ...base, phase: 'card', round: 11, cards: 11, rules: [],
+    current: { card: hvCard, text: HV_TEXT, targets: [] } };
+  if (s === 'reveal' || s === 'reveal-all') {
+    const locked: Record<string, string> = s === 'reveal-all'
+      ? { p0: 'jeppe', p1: 'JD', p2: 'j.d.', p3: 'Jepe' }
+      : { p0: 'Jeppe', p1: 'Jonas', p2: 'jungle dil', p3: 'Maximilian Sebastian Kristoffer Wilhelm', p4: 'jd', p11: 'ingen idé' };
+    const present = players.slice(0, s === 'reveal-all' ? 4 : 12).map((p) => p.id);
+    const drinkers = present.filter((id) => !['Jeppe', 'jd', 'jungle dil', 'jeppe', 'JD', 'j.d.', 'Jepe'].includes(locked[id] ?? ''));
+    return { ...answering, phase: 'result', current: { ...answering.current!, answers: locked }, result: { loserIds: drinkers } };
+  }
+  return answering;
+}
+
 function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
+  if (name === 'hvemvar') {
+    if (s === 'sent') return [{ player_id: 'p3', round: 11, value: 'Jepe' }, { player_id: 'p0', round: 11, value: 'JD' }, { player_id: 'p5', round: 11, value: 'Mikkel' }];
+    return [{ player_id: 'p5', round: 11, value: 'Mikkel' }, { player_id: 'p6', round: 11, value: 'jeppe' }];
+  }
   if (name === 'flipcup') {
     if (s === 'done') return [1, 2, 3, 4].map((i) => ({ player_id: `p${i}`, round: 50, value: '1' }));
     return [{ player_id: 'p1', round: 50, value: '1' }, { player_id: 'p5', round: 50, value: '1' }];
@@ -122,6 +153,8 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       prev: 'D9', current: 'SK', guess: 'hoj', correct: true } }, []],
     forsaet: [{ ...base, phase: 'game', round: q.get('s') === 'skriv' ? 30 : 31, game: forsaetDemo(q.get('s')) }, []],
     quiz: [{ ...base, phase: 'game', round: 37, game: quizDemo(q.get('s')) }, []],
+    spiller: [spillerDemo(q.get('s')), []],
+    hvemvar: [hvemvarDemo(q.get('s')), []],
     hvem: [{ ...base, phase: 'card', round: 8, cards: 8, current: { card: { id: 'hvem-01', type: 'hvem', text: 'x' },
       text: 'Hvem i dette rum ville sælge os alle for en gratis kebab kl. 04?', targets: [] }, rules: [] }, votes(5, 8, (i) => `p${i % 3}`)],
     drikhvis_kort: [{ ...base, phase: 'card', round: 9, cards: 9, current: { card: { id: 'drikhvis-0', type: 'drikhvis', text: 'x' },
@@ -168,7 +201,7 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, hvemvarReveal: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
   const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();

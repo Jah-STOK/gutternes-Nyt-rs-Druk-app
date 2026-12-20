@@ -12,6 +12,7 @@ import {
 import type { RoomCtx } from '../types';
 import type { FlipcupRound } from '../../game/games/types';
 import type { Player } from '../../game/types';
+import { tx } from '../level';
 
 const NS = 'http://www.w3.org/2000/svg';
 let lastDone = '';
@@ -255,7 +256,7 @@ export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTM
       h('div', { class: `card card--flipcup fc-win fc-win--${w.toLowerCase()}` }, head,
         h('div', { class: 'card-text' }, `${TEAM_NAME[w]} vinder!`),
         h('p', { class: 'quip' }, mine ? 'Jeres kop står stolt – skål!' : 'Flot kæmpet – næste gang!')),
-      h('div', { class: 'verdict' }, `${TEAM_NAME[l]} taber – drik 3 tår hver`),
+      h('div', { class: 'verdict' }, tx(ctx, `${TEAM_NAME[l]} taber – drik 3 tår hver`)),
       h('div', { class: 'losers' }, losers.map((p) => playerChip(p, { me: p.id === ctx.me }))),
       ...(host ? [hostBtn(ctx, 'Omkamp', () => ctx.actions.flipcupRematch(), 'big', false, 'rotate-cw')] : []),
     ];
@@ -288,7 +289,7 @@ export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTM
   out.push(board(ctx, g, answers));
   const dbl = doubles(ctx, g);
   if (dbl.length) out.push(h('p', { class: 'hint center' }, `${dbl.join(' · ')} – så begge hold lander lige mange gange`));
-  out.push(h('p', { class: 'hint center' }, 'Bund koppen, så flip den. Første hold med alle landet vinder – taberne drikker 3 tår.'));
+  out.push(h('p', { class: 'hint center' }, tx(ctx, 'Bund koppen, så flip den. Første hold med alle landet vinder – taberne drikker 3 tår.')));
   if (host) {
     for (const t of ['A', 'B'] as Team[]) {
       const a = activeSlot(g, t, answers);

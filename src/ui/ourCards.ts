@@ -1,6 +1,7 @@
 import type { CardType } from '../game/types';
 import { DECK_KEY, MAX_TEXT, MIN_DECK, addCard, deleteCard, listCards, loadCustomCards } from '../net/cards';
 import type { CustomRow } from '../net/cards';
+import { composeHvemvar, displayAnswer, parseHvemvar } from '../game/hvemvar';
 import { errorMessage, h } from './render';
 import { icon } from './icons';
 
@@ -19,6 +20,7 @@ export const PICKER: [CardType, string][] = [
   ['aldrig', 'Jeg har aldrig…'],
   ['regel', 'Regel'],
   ['drikhvis', 'Drik hvis…'],
+  ['hvemvar', 'Hvem var det?'],
 ];
 
 const LABELS = Object.fromEntries(PICKER) as Record<string, string>;
@@ -45,12 +47,21 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
   const text = h('textarea', {
     rows: 3, maxlength: MAX_TEXT, placeholder: 'Skriv kortet…', 'aria-label': 'Kortets tekst',
   });
+  const answers = h('input', {
+    type: 'text', maxlength: '90', autocomplete: 'off', placeholder: 'Fx: Jeppe, JD, Jungle Dil', 'aria-label': 'Rigtige svar (adskil med komma)',
+  }) as HTMLInputElement;
+  const answersBox = h('div', { hidden: true },
+    h('label', { class: 'field-label' }, 'Rigtige svar (adskil med komma)'),
+    answers,
+    h('p', { class: 'hint' }, 'Alle på telefonen skriver et navn. Stavefejl på ét bogstav godkendes. Første svar vises som det rigtige.'));
   const add = h('button', { class: 'big' }, icon('plus'), 'Tilføj kort');
   const pickers = PICKER.map(([t, label]) =>
     h('button', {
       class: 'ghost pick', 'aria-pressed': String(t === type),
       onclick: () => {
         type = t;
+        answersBox.hidden = t !== 'hvemvar';
+        text.placeholder = t === 'hvemvar' ? 'Spørgsmålet, fx: Hvem bollede på Molly Malones toilet?' : 'Skriv kortet…';
         pickers.forEach((b, i) => b.setAttribute('aria-pressed', String(PICKER[i][0] === t)));
       },
     }, label));
@@ -59,6 +70,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     { class: 'actions', hidden: true },
     h('div', { class: 'pick-grid' }, pickers),
     text,
+    answersBox,
     h('p', { class: 'hint' }, 'Brug {spiller} for en tilfældig person'),
     add,
     h('h2', null, 'Jeres kort'),
@@ -72,13 +84,18 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     try { await fn(); } catch (e) { error.textContent = errorMessage(e); } finally { busy(false); }
   };
 
+  const rowBody = (r: CustomRow): HTMLElement[] => {
+    if (r.type !== 'hvemvar') return [h('span', null, r.text)];
+    const p = parseHvemvar(r.text);
+    return [h('span', null, p.question), h('span', { class: 'card-answers' }, `Svar: ${displayAnswer(p.answers) || '–'}`)];
+  };
   const paint = (rows: CustomRow[]) => {
     current = rows;
     list.replaceChildren(
       ...(rows.length
         ? rows.map((r) =>
             h('li', { class: `card-row card-row--${r.type}` },
-              h('div', null, h('b', { class: `tag ${r.type}` }, LABELS[r.type] ?? r.type), h('span', null, r.text)),
+              h('div', null, h('b', { class: `tag ${r.type}` }, LABELS[r.type] ?? r.type), ...rowBody(r)),
               h('button', {
                 class: 'ghost', onclick: (e: Event) => {
                   const btn = e.currentTarget as HTMLButtonElement;
@@ -107,8 +124,9 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
   open.addEventListener('click', () => void load());
   add.addEventListener('click', () =>
     void run(async () => {
-      const row = await api.add(deck, type, text.value);
+      const row = await api.add(deck, type, type === 'hvemvar' ? composeHvemvar(text.value, answers.value) : text.value);
       text.value = '';
+      answers.value = '';
       paint([...current, row]);
       void loadCustomCards();
     }));

@@ -7,6 +7,7 @@ import { lobbyScreen } from './lobby';
 import { gameScreen } from './game';
 import { syncMenu } from './games/menu';
 import { isHost } from './viewModel';
+import { drinkLevel } from '../game/sips';
 
 let menuOpen = false;
 
@@ -29,7 +30,12 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
       if (menuOpen) stopConfetti();
     },
   }, icon('menu', 26));
-  return h('header', { class: 'room-head' }, h('span', { class: 'room-tag' }, `Rum ${ctx.code}`), toggle, panel);
+  const doed = drinkLevel(ctx.snap.room.state.settings) === 'doed';
+  return h('header', { class: 'room-head' },
+    h('div', { class: 'room-tags' },
+      h('span', { class: 'room-tag' }, `Rum ${ctx.code}`),
+      doed ? h('span', { class: 'level-pill', title: 'Dødsdruk' }, '🔥 Dødsdruk') : null),
+    toggle, panel);
 }
 
 let lastPhase = '';

@@ -232,3 +232,25 @@ describe('drikhvis state', () => {
     expect(() => drikhvisNextState(snap(base()))).toThrow();
   });
 });
+
+describe('hvemvarRevealState', () => {
+  const card: Card = { id: 'c-1-a', type: 'hvemvar', text: 'Hvem bollede på toilettet? || Jeppe | JD | Jungle Dil' };
+  const st = (phase: GameState['phase'] = 'card'): GameState => ({ ...base(), phase, current: { card, text: card.text, targets: [] } });
+  it('locks answers from present players of this round only and lists drinkers', async () => {
+    const { hvemvarRevealState } = await import('./actions');
+    const s = snap(st());
+    s.answers = [
+      { player_id: 'a', round: 3, value: 'jeppe' }, { player_id: 'b', round: 3, value: 'Mikkel' },
+      { player_id: 'c', round: 2, value: 'jd' }, { player_id: 'zz', round: 3, value: 'jd' },
+    ];
+    const r = hvemvarRevealState(s);
+    expect(r.phase).toBe('result');
+    expect(r.current!.answers).toEqual({ a: 'jeppe', b: 'Mikkel' });
+    expect(r.result!.loserIds.sort()).toEqual(['b', 'c', 'd']);
+  });
+  it('throws unless a hvemvar card is open for answers', async () => {
+    const { hvemvarRevealState } = await import('./actions');
+    expect(() => hvemvarRevealState(snap(st('result')))).toThrow();
+    expect(() => hvemvarRevealState(snap(base()))).toThrow();
+  });
+});

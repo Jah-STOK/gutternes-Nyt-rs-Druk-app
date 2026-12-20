@@ -1,4 +1,4 @@
-export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel' | 'drikhvis';
+export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel' | 'drikhvis' | 'spiller' | 'hvemvar';
 
 /** Cards where everybody votes on a player. */
 export function isVoteCard(type: CardType | undefined): boolean {
@@ -6,6 +6,7 @@ export function isVoteCard(type: CardType | undefined): boolean {
 }
 
 import type { GameKind, GameRound } from './games/types';
+import type { DrinkLevel } from './sips';
 
 export interface Card {
   id: string;
@@ -45,6 +46,8 @@ export interface AutoSettings {
   autoChance?: number;
   /** Chance per drawn card that an imposter round starts instead (default 0.08). */
   imposterChance?: number;
+  /** Drinking intensity (default normal). */
+  level?: DrinkLevel;
 }
 
 export interface GameState {
@@ -56,7 +59,15 @@ export interface GameState {
   round: number;
   deck: string[];
   used: string[];
-  current?: { card: Card; text: string; targets: string[] };
+  current?: {
+    card: Card;
+    text: string;
+    targets: string[];
+    /** 'spiller' card: who drinks how much (final, level already applied), fixed at draw time. */
+    spiller?: { playerId: string; sips: number };
+    /** 'hvemvar' card: typed answers locked at reveal (player id → text). */
+    answers?: Record<string, string>;
+  };
   rules: ActiveRule[];
   /** Card counter of the last drawn regel card (cooldown). */
   lastRuleCard?: number;
@@ -73,4 +84,6 @@ export interface GameState {
   recentTypes?: CardType[];
   /** "Drik hvis…" statement indexes already shown in this room (no repeats across rounds). */
   drikhvisUsed?: number[];
+  /** Card counter at each player's last bunder (spiller card); the same player waits ≥10 cards. */
+  lastBunder?: Record<string, number>;
 }

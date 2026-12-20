@@ -54,6 +54,15 @@ describe('rpc wrappers', () => {
     await expect(addCard('hemmeligt-kodeord', 'mest', 'x'.repeat(201))).rejects.toThrow('må højst være 200 tegn');
     expect(calls).toHaveLength(0);
   });
+  it('hvemvar: 300 chars fit, needs a question and at least one answer', async () => {
+    const calls = fake();
+    const long = `${'q'.repeat(200)} || ${'a'.repeat(90)}`;
+    await addCard('hemmeligt-kodeord', 'hvemvar', long);
+    expect(calls).toHaveLength(1);
+    await expect(addCard('hemmeligt-kodeord', 'hvemvar', 'x'.repeat(301))).rejects.toThrow('må højst være 300 tegn');
+    await expect(addCard('hemmeligt-kodeord', 'hvemvar', 'Hvem? ||  ')).rejects.toThrow('mindst ét rigtigt svar');
+    await expect(addCard('hemmeligt-kodeord', 'hvemvar', ' || Jeppe')).rejects.toThrow('spørgsmål');
+  });
   it('surfaces rpc errors', async () => {
     fake({ error: { message: 'boom' } });
     await expect(listCards('hemmeligt-kodeord')).rejects.toThrow('boom');

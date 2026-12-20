@@ -27,6 +27,7 @@ export interface Actions {
   tosandhederNext(): void;
   flipcupSkip(team: Team): void;
   flipcupRematch(): void;
+  hvemvarReveal(): void;
   drikhvisNext(): void;
   drikhvisPause(): void;
   drikhvisAgain(): void;

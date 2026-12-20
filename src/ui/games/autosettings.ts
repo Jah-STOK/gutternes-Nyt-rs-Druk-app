@@ -5,6 +5,7 @@ import {
   GAME_CHANCE, IMPOSTER_CHANCE, LEVELS, LEVEL_LABEL, enabledGames, gameChance, imposterChance, levelOf, type Level,
 } from '../../game/autoplay';
 import type { GameKind } from '../../game/games/types';
+import { DRINK_LEVELS, DRINK_LEVEL_LABEL, drinkLevel } from '../../game/sips';
 import { isHost } from '../viewModel';
 import type { RoomCtx } from '../types';
 
@@ -20,13 +21,26 @@ function segmented(ctx: RoomCtx, label: string, current: Level, table: Record<Le
       }, LEVEL_LABEL[l])));
 }
 
+function levelSeg(ctx: RoomCtx, current: ReturnType<typeof drinkLevel>): HTMLElement {
+  return h('div', { class: 'auto-seg auto-seg--3', role: 'radiogroup', 'aria-label': 'Drikkeniveau' },
+    DRINK_LEVELS.map((l) =>
+      h('button', {
+        class: 'auto-seg-btn' + (l === current ? ' on' : ''),
+        role: 'radio',
+        'aria-checked': String(l === current),
+        disabled: !!ctx.busy,
+        onclick: () => { if (l !== current) ctx.actions.setAutoSettings({ level: l }); },
+      }, DRINK_LEVEL_LABEL[l])));
+}
+
 /** Host: "Automatiske lege" controls. Others: one-line read-only summary. */
 export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
   const st = ctx.snap.room.state;
   const gl = levelOf(gameChance(st.settings), GAME_CHANCE);
   const il = levelOf(imposterChance(st.settings), IMPOSTER_CHANCE);
+  const dl = drinkLevel(st.settings);
   if (!isHost(ctx.snap, ctx.me)) {
-    return h('p', { class: 'hint center auto-sum' }, `Lege og imposter dukker op tilfældigt – lege: ${LEVEL_LABEL[gl]}, imposter: ${LEVEL_LABEL[il]}`);
+    return h('p', { class: 'hint center auto-sum' }, `Lege og imposter dukker op tilfældigt – lege: ${LEVEL_LABEL[gl]}, imposter: ${LEVEL_LABEL[il]} · drikkeniveau: ${DRINK_LEVEL_LABEL[dl]}`);
   }
   const n = ctx.snap.players.length;
   const on = new Set<GameKind>(enabledGames(st.settings));
@@ -51,6 +65,9 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
     h('span', { class: 'auto-switch', 'aria-hidden': 'true' }, h('span', { class: 'auto-knob' })));
   });
   return h('section', { class: 'auto-panel' },
+    h('h3', { class: 'auto-h' }, 'Drikkeniveau'),
+    h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Hvor mange tår der drikkes'),
+    levelSeg(ctx, dl),
     h('h3', { class: 'auto-h' }, 'Automatiske lege'),
     h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Lege dukker op tilfældigt midt i kortene'),
     segmented(ctx, 'Hvor ofte lege dukker op', gl, GAME_CHANCE, 'autoChance'),

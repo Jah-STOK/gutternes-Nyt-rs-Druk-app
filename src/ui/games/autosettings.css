@@ -2,6 +2,7 @@
 .auto-panel { margin-top: 18px; padding-top: 14px; border-top: 3px solid var(--glass-border); text-align: left; }
 .auto-h { font-family: var(--font-head); font-size: 22px; margin: 12px 0 6px; }
 .auto-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--glass-solid); border: 2px solid var(--glass-border); }
+.auto-seg--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .auto-seg-btn { min-height: 56px; padding: 0 4px; font-size: 17px; border-radius: 12px; background: transparent; border: 0; box-shadow: none; transform: none; color: var(--fg); }
 .auto-seg-btn.on { background: var(--gold); color: var(--ink); font-weight: 800; outline: 2px solid var(--ink); }
 .auto-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }

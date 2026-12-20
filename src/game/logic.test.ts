@@ -117,7 +117,11 @@ describe('DEFAULT_CARDS', () => {
     for (const t of ['mest', 'udfordring', 'aldrig', 'regel'] as const) {
       expect(DEFAULT_CARDS.filter((c) => c.type === t).length).toBeGreaterThanOrEqual(50);
     }
-    expect(new Set(DEFAULT_CARDS.map((c) => c.text)).size).toBe(DEFAULT_CARDS.length);
+    // spiller cards are interchangeable (the player and the amount are rolled at draw time)
+    const named = DEFAULT_CARDS.filter((c) => c.type !== 'spiller');
+    expect(new Set(named.map((c) => c.text)).size).toBe(named.length);
+    expect(DEFAULT_CARDS.some((c) => c.type === 'hvemvar')).toBe(false);
+    expect(DEFAULT_CARDS.filter((c) => c.type === 'spiller').length).toBeGreaterThanOrEqual(40);
     expect(new Set(DEFAULT_CARDS.map((c) => c.id)).size).toBe(DEFAULT_CARDS.length);
     for (const c of DEFAULT_CARDS) {
       expect(c.text.replace(/\{spiller2?\}/g, '')).not.toMatch(/[{}]/);
@@ -356,5 +360,72 @@ describe('max two of the same type in a row', () => {
     const rng = mulberry32(4);
     const s = drawNext({ ...newGame(only, rng), drikhvisUsed: used }, only, players, rng);
     expect(s.current!.card.id).toBe(dh[dh.length - 1].id);
+  });
+});
+
+describe('spiller card', () => {
+  const sp: Card[] = [{ id: 's1', type: 'spiller', text: '{spiller} drikker' }];
+  const draw = (st: GameState, seed: number) => {
+    const rng = mulberry32(seed);
+    return drawNext(st, sp, players, rng);
+  };
+  it('stores a present player and sips on current, text names them', () => {
+    const rng = mulberry32(3);
+    const s = drawNext(newGame(sp, rng), sp, players, rng);
+    const sc = s.current!.spiller!;
+    expect(players.map((p) => p.id)).toContain(sc.playerId);
+    expect(sc.sips).toBeGreaterThanOrEqual(1);
+    expect(sc.sips).toBeLessThanOrEqual(10);
+    expect(s.current!.targets).toEqual([sc.playerId]);
+    expect(s.current!.text).toContain(players.find((p) => p.id === sc.playerId)!.name);
+  });
+  it('hygge never rolls a bunder, doed rolls them sometimes', () => {
+    let doedBunders = 0;
+    for (let seed = 1; seed < 300; seed++) {
+      const base = newGame(sp, mulberry32(seed));
+      expect(draw({ ...base, settings: { level: 'hygge' } }, seed).current!.spiller!.sips).toBeLessThanOrEqual(5);
+      if (draw({ ...base, settings: { level: 'doed' } }, seed).current!.spiller!.sips === 10) doedBunders++;
+    }
+    expect(doedBunders).toBeGreaterThan(10);
+  });
+  it('the same player gets no second bunder within 10 cards', () => {
+    const solo: Player[] = [{ id: 'p1', name: 'Anders' }];
+    const always = () => 0; // rng 0 → bunder roll hits
+    let st = newGame(sp, always);
+    const got: number[] = [];
+    for (let i = 0; i < 25; i++) {
+      st = drawNext({ ...st, settings: { level: 'doed' } }, sp, solo, always);
+      if (st.current!.spiller!.sips === 10) got.push(st.cards!);
+      else expect(st.current!.spiller!.sips).toBeLessThan(10);
+    }
+    expect(got.length).toBeGreaterThan(1);
+    for (let i = 1; i < got.length; i++) expect(got[i] - got[i - 1]).toBeGreaterThanOrEqual(10);
+  });
+  it('prefers another player for a bunder when one is eligible', () => {
+    const base: GameState = { ...newGame(sp, mulberry32(1)), cards: 5, lastBunder: { p1: 4, p2: 4 }, settings: { level: 'doed' } };
+    for (let seed = 1; seed < 40; seed++) {
+      const s = drawNext(base, sp, players, () => 0);
+      if (s.current!.spiller!.sips === 10) expect(s.current!.spiller!.playerId).toBe('p3');
+    }
+  });
+});
+
+describe('max 2 same type in a row incl. custom cards', () => {
+  it('never draws three of one type while others exist', () => {
+    const many: Card[] = [
+      ...Array.from({ length: 12 }, (_, i) => ({ id: `c-${i}-a`, type: 'hvemvar' as const, text: `Q${i} || a` })),
+      ...Array.from({ length: 12 }, (_, i) => ({ id: `c-${i}-b`, type: 'udfordring' as const, text: `U${i}` })),
+      ...Array.from({ length: 12 }, (_, i) => ({ id: `d${i}`, type: 'spiller' as const, text: '{spiller} drikker' })),
+    ];
+    for (let seed = 1; seed < 15; seed++) {
+      const rng = mulberry32(seed);
+      let st = newGame(many, rng);
+      const types: string[] = [];
+      for (let i = 0; i < 60; i++) {
+        st = drawNext(st, many, players, rng);
+        types.push(st.current!.card.type);
+      }
+      for (let i = 2; i < types.length; i++) expect(types[i] === types[i - 1] && types[i] === types[i - 2]).toBe(false);
+    }
   });
 });

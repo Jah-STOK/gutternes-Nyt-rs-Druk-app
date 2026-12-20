@@ -9,6 +9,10 @@ import { icon, type IconName } from './icons';
 import type { RoomCtx } from './types';
 import { ruleCardsLeft } from '../game/logic';
 import { miniGameScreen } from './games/index';
+import { spillerCard } from './games/spiller';
+import { hvemvarAnswering, hvemvarReveal } from './games/hvemvar';
+import { MAX_SIPS } from '../game/sips';
+import { tx } from './level';
 import { gameMenu } from './games/menu';
 import {
   TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
@@ -84,11 +88,11 @@ function rulesStrip(ctx: RoomCtx): HTMLElement | null {
       ? h('ul', { class: 'rule-list' }, rules.map((r) => {
           const left = ruleCardsLeft(r, st);
           return h('li', null,
-            h('span', { class: 'rule-text' }, r.text, h('small', { class: 'rule-left' }, left <= 1 ? 'sidste kort' : `${left} kort tilbage`)),
+            h('span', { class: 'rule-text' }, BUILTIN_TEXTS.has(r.text) ? tx(ctx, r.text) : r.text, h('small', { class: 'rule-left' }, left <= 1 ? 'sidste kort' : `${left} kort tilbage`)),
             host ? h('button', { class: 'ghost rule-x', 'aria-label': 'Ophæv regel', disabled: !!ctx.busy, onclick: () => ctx.actions.removeRule(r.text) }, 'Ophæv') : null);
         }))
       : null,
-    ...expired.map((t) => h('p', { class: 'rule-gone' }, `Regel ophævet: ${t}`)),
+    ...expired.map((t) => h('p', { class: 'rule-gone' }, `Regel ophævet: ${BUILTIN_TEXTS.has(t) ? tx(ctx, t) : t}`)),
   );
 }
 
@@ -135,7 +139,12 @@ export function hostGoneBox(ctx: RoomCtx): HTMLElement {
   );
 }
 
-const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles', drikhvis: 'glass' };
+const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles', drikhvis: 'glass', spiller: 'glass', hvemvar: 'question' };
+let lastBunderKey = '';
+
+/** Built-in card/rule texts follow the drinking level; custom (c-…) cards and drik hvis lines are shown as written. */
+const BUILTIN_TEXTS = new Set(DEFAULT_CARDS.filter((c) => c.type !== 'drikhvis').map((c) => c.text));
+const isBuiltin = (c: Card) => !c.id.startsWith('c-') && c.type !== 'drikhvis';
 let lastCardKey = '';
 let lastResultKey = '';
 
@@ -162,13 +171,25 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   const key = `${st.round}:${cur.card.id}`;
   const fresh = key !== lastCardKey;
   lastCardKey = key;
-  const cardEl = h(
-    'div',
-    { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '') },
-    h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
-    h('div', { class: 'card-text' }, cur.text),
-    cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
-  );
+  const tilt = (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '');
+  if (cur.card.type === 'hvemvar') {
+    const body = result ? hvemvarReveal(ctx) : hvemvarAnswering(ctx);
+    const bar = !host
+      ? waiting(ctx)
+      : hostButtons(ctx, result ? nextBtn(ctx) : hostBtn(ctx, 'Vis svar', () => ctx.actions.hvemvarReveal(), 'big', false, 'eye'));
+    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), body, rulesStrip(ctx), bar);
+  }
+  if (cur.card.type === 'spiller' && cur.spiller && cur.spiller.sips >= MAX_SIPS && key !== lastBunderKey) setTimeout(() => confettiBurst({ count: 160 }), 0);
+  if (cur.card.type === 'spiller') lastBunderKey = key;
+  const cardEl = cur.card.type === 'spiller'
+    ? spillerCard(ctx, cur, tilt.trim())
+    : h(
+        'div',
+        { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + tilt },
+        h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
+        h('div', { class: 'card-text' }, isBuiltin(cur.card) ? tx(ctx, cur.text) : cur.text),
+        cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
+      );
   const parts: (HTMLElement | HTMLElement[] | null)[] = [
     h('p', { class: 'hint center' }, `Kort ${st.round}`),
     cardEl,

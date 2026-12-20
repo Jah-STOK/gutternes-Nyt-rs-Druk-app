@@ -8,6 +8,7 @@ import { isOption, QUIZ_PRIZE, quizDrinkers, quizScores, topScorers } from '../.
 import { QUIZ } from '../../game/games/quizQuestions';
 import type { RoomCtx } from '../types';
 import type { QuizRound } from '../../game/games/types';
+import { tx } from '../level';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 let lastSummary = '';
@@ -31,7 +32,7 @@ function summary(ctx: RoomCtx, g: QuizRound): HTMLElement[] {
             h('div', { class: 'card-text' }, 'Flest rigtige:'),
             h('div', { class: tops.length === 1 ? 'losers one' : 'losers' },
               ctx.snap.players.filter((p) => tops.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))),
-            h('div', { class: 'verdict-tag ok', style: 'margin-top:14px' }, `giver ${QUIZ_PRIZE} tår ud`),
+            h('div', { class: 'verdict-tag ok', style: 'margin-top:14px' }, tx(ctx, `giver ${QUIZ_PRIZE} tår ud`)),
           ]
         : h('div', { class: 'card-text' }, 'Ingen fik noget rigtigt – ingen giver tår ud')),
     h('ol', { class: 'scoreboard' },

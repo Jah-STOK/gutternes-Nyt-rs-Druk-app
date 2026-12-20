@@ -12,6 +12,7 @@ import { QUIZ } from '../game/games/quizQuestions';
 import { hasNextTeller, nextTeller, revealTosandheder } from '../game/games/tosandheder';
 import { finishFlipcup, rematchFlipcup, skipActive, winnerOf, type Team } from '../game/games/flipcup';
 import { advanceDrikhvis, pauseDrikhvis, resumeDrikhvis } from '../game/games/drikhvis';
+import { hvemvarOutcome, parseHvemvar } from '../game/hvemvar';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -151,6 +152,18 @@ export function tosandhederNextState(snap: RoomSnapshot): GameState {
   if (!hasNextTeller(g, present)) throw new Error('Ingen flere fortællere');
   const n = nextTeller(g, st.round, present);
   return { ...st, round: n.round, game: n.game };
+}
+
+/** Host: "Vis svar" on a hvemvar card – locks the typed answers into state (late taps don't count) and lists who drinks. */
+export function hvemvarRevealState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const cur = st.current;
+  if (st.phase !== 'card' || cur?.card.type !== 'hvemvar') throw new Error('Ingen Hvem var det-runde');
+  const ids = snap.players.map((p) => p.id);
+  const locked: Record<string, string> = {};
+  for (const a of answersFor(snap, st.round)) locked[a.player_id] = a.value;
+  const { drinkers } = hvemvarOutcome(locked, parseHvemvar(cur.text).answers, ids);
+  return { ...st, phase: 'result', current: { ...cur, answers: locked }, result: { loserIds: drinkers } };
 }
 
 /** Host: a team's finished → stage 'done' with the winner, else null. */
@@ -296,6 +309,7 @@ export function makeActions(
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
     flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
+    hvemvarReveal: () => void run((s, c) => setState(c, hvemvarRevealState(s))),
     drikhvisNext: () => void run((s, c) => setState(c, drikhvisNextState(s))),
     drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),
     drikhvisAgain: () => void run((s, c) => setState(c, drikhvisAgainState(s))),

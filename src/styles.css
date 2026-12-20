@@ -32,6 +32,8 @@
   --c-tosandheder: #ff9f1c; --f-tosandheder: var(--ink);
   --c-flipcup: #ffb703; --f-flipcup: var(--ink);
   --c-drikhvis: #2ec4b6; --f-drikhvis: var(--ink);
+  --c-spiller: #7b2cbf; --f-spiller: #fff;
+  --c-hvemvar: #0077b6; --f-hvemvar: #fff;
   --c-right: #b8f25c; --f-right: var(--ink);
   --c-wrong: #d90429; --f-wrong: #fff;
 
@@ -131,6 +133,9 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
 .room-head { position: relative; display: flex; align-items: center; justify-content: space-between; }
 .room-tag { color: var(--ink); font-family: var(--font-head); font-weight: 700; letter-spacing: 0.14em; padding: 8px 16px;
   border-radius: 999px; background: var(--teal); border: var(--outline); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+.room-tags { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.level-pill { padding: 4px 12px; border-radius: 999px; background: var(--c-wrong); color: #fff; border: var(--outline); font-family: var(--font-head);
+  font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
 .menu-btn { width: var(--tap); padding: 0; }
 .menu-panel { position: absolute; right: 0; top: calc(var(--tap) + 8px); z-index: 20; display: flex; flex-direction: column;
   gap: 10px; padding: 12px; background: var(--ink); border: 3px solid var(--pink); border-radius: 22px; min-width: 240px;
@@ -253,6 +258,9 @@ button.pick[aria-pressed='true'] { background: var(--gold); color: var(--ink); b
 .card-row--aldrig { --cc: var(--c-aldrig); }
 .card-row--drikhvis { --cc: var(--c-drikhvis); }
 .card-row--regel { --cc: var(--c-regel); }
+.card-row--hvemvar { --cc: #5ec2f5; }
+.card-answers { font-size: 17px; color: var(--fg-muted); }
+.ourcards .field-label { display: block; margin: 4px 0 6px; font-size: 17px; color: var(--fg-muted); }
 .card-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .card-row .tag { font-family: var(--font-head); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cc); }
 .card-row button { flex: none; padding: 0 14px; }
