@@ -54,7 +54,7 @@ export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn
     onclick: () => ctx.actions.setReady(!mine),
   }, mine
     ? [h('span', null, 'Venter på de andre…'), h('small', null, 'tryk for at fortryde')]
-    : [icon('vote', 24), 'Klar ✓']);
+    : 'Klar ✓');
   const isHost = ctx.snap.room.host_id === ctx.me;
   return isHost ? [btn, forceBtn(ctx, forceLabel, forceFn)] : [btn];
 }

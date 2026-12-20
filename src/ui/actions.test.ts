@@ -254,3 +254,38 @@ describe('hvemvarRevealState', () => {
     expect(() => hvemvarRevealState(snap(base()))).toThrow();
   });
 });
+
+describe('Klar ✓ auto-advance', () => {
+  const ready = (ids: string[], round = 3) => ids.map((player_id) => ({ player_id, round }));
+  const card = (type: 'udfordring' | 'mest') => ({ card: { id: 'x', type, text: 't' }, text: 't', targets: [] });
+  const withReady = (state: GameState, r: { player_id: string; round: number }[]): RoomSnapshot => ({ ...snap(state), ready: r });
+
+  it('fires only when everybody eligible is ready, and the key is per round+phase+step', async () => {
+    const { autoStep } = await import('./actions');
+    const { readyProgress } = await import('../game/advance');
+    const s = withReady({ ...base(), current: card('udfordring') }, ready(['a', 'b', 'c']));
+    expect(autoStep(s, readyProgress(s.players, s.ready!, 3))).toBeNull();
+    const s2 = withReady({ ...base(), current: card('udfordring') }, ready(['a', 'b', 'c', 'd']));
+    const step = autoStep(s2, readyProgress(s2.players, s2.ready!, 3))!;
+    expect(step.key).toBe('3:card:next');
+    expect(step.next().round).toBe(4);
+  });
+
+  it('imposter intro → vote bumps the round so the intro taps do not carry over', async () => {
+    const { imposterVoteState } = await import('./actions');
+    const im = { category: 'c', word: 'w', imposterIds: ['a'], revealed: false };
+    const s = imposterVoteState(snap({ ...base(), phase: 'imposter', imposter: im }));
+    expect(s.round).toBe(4);
+    expect(s.imposter?.voting).toBe(true);
+  });
+
+  it('autoReveal waits for all answers and locks them like the host button', async () => {
+    const { autoReveal } = await import('./actions');
+    const hv = { card: { id: 'h', type: 'hvemvar' as const, text: 'Q? || Jeppe' }, text: 'Q? || Jeppe', targets: [] };
+    const state = { ...base(), current: hv };
+    const mk = (ids: string[]): RoomSnapshot => ({ ...snap(state), answers: ids.map((player_id) => ({ player_id, round: 3, value: 'Jeppe' })) });
+    expect(autoReveal(mk(['a', 'b', 'c']))).toBeNull();
+    const step = autoReveal(mk(['a', 'b', 'c', 'd']))!;
+    expect(step.next().phase).toBe('result');
+  });
+});

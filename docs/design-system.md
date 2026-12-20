@@ -82,6 +82,14 @@ Godkendt logo: `docs/brand/logo-kilde.html` (preview `logo-godkendt.png`). I app
 - **To sandheder og en løgn** (`card--tosandheder`, `#ea580c`, ikon `mask`): tre store `.quiz-opt.tos-opt`-knapper (≥64px, 22px tekst); fortællerens valg vises kun på fortællerens egen telefon. Værtsknapper (Afslør / Spring over / Næste fortæller) ligger i den sticky `.host-bar`.
 - **Regler**: max 2 aktive, hver med "x kort tilbage"/"sidste kort"; værten har en 44px "Ophæv"-knap; "Regel ophævet: …" vises på det kort, hvor en regel udløb.
 
+## Klar ✓ og Afslut spillet
+
+- **Klar ✓** (`src/ui/ready.ts`, `src/game/advance.ts`): alle skærme hvor værten før alene trykkede "Næste kort"/"Videre" (almindelige kort, resultater, imposter-ord/-resultat, sandhed/konsekvens færdig, quiz/forsæt/to-sandheder-skift) har en stor "Klar ✓"-knap til ALLE (≥64px). Efter tryk: grøn `.ready-btn.on` "Venter på de andre… / tryk for at fortryde" (kan fortrydes). Over knappen: "Klar: 4/7" og pille-avatarer (`.ready-who`) for dem der mangler. Kun tilstedeværende (`eligible`) tæller; væk-spillere blokerer aldrig. Rækker i tabellen `ready` er pr. runde, så de nulstilles af sig selv (imposter-intro bumper runden ved "Afstemning").
+- Værtens klient går selv videre (`guardedWrite`, compare-and-set på runde+fase) når alle er klar. Værtens reserveknap (`.force-btn`, ghost ≥56px): "Gå videre nu" – spørger "Ikke alle er klar endnu – gå videre alligevel?" de første 15 s, derefter uden spørgsmål.
+- **Auto-visning**: svar-skærme (hvem var det, quiz, to sandheder, forsæt skriv/gæt, stemmekort, imposter-afstemning) afslører selv, når alle tilstedeværende har svaret/stemt; værtens knap er nu den lille "Vis nu"/"Afslør nu"/"Gæt nu" (samme 15 s-regel). Flip the cup og Drik hvis uændret.
+- **Afslut spillet for alle**: værtens menu (`.end-btn`, rødlig ghost) → confirm "Spillet slettes for alle – sikker?" → fase `ended` → 3 s senere RPC `end_room` (kun værten, migration 009; cascade fjerner spillere/stemmer/svar/klar). Alle telefoner (og et forsvundet rum) viser slutskærmen (`src/ui/ended.ts`, lilla kort): "Spillet er slut – tak for i aften 🎆" + "Til forsiden"; rumkode og `gn_closed_room` ryddes. Navn og "Vores kort"-kodeord ligger i localStorage og beholdes (enhedsindstillinger).
+- Demo: `?demo=klar` (vært, 4/7), `&me=p3` / `&s=on` (efter tryk), `?demo=ended`.
+
 ## Tilstedeværelse (væk / værten væk)
 
 - **Væk-chip** (`.chip.away`): spiller ikke set i 60 s → indhold dæmpet (opacity .45) + lille mørk pille "væk" øverst til højre (`.chip-away`, samme placering som check-badge). Tilbage i fuld styrke når spilleren vender tilbage.
