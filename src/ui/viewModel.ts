@@ -45,8 +45,9 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} og ${names[names.length - 1]}`;
 }
 
-export function resultText(names: string[]): string {
-  return names.length ? `${joinNames(names)} drikker! 🍻` : 'Ingen stemte – ingen drikker 🍻';
+export function resultText(names: string[], loserCount = names.length): string {
+  if (names.length) return `${joinNames(names)} drikker! 🍻`;
+  return loserCount > 0 ? 'Ingen drikker denne gang 🍻' : 'Ingen stemte – ingen drikker 🍻';
 }
 
 export const TYPE_LABELS: Record<CardType, string> = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdownLabel, isMidnightWindow, msToMidnight } from './countdown';
+import { countdownLabel, isMidnightWindow, midnightPhase, msToMidnight } from './countdown';
 
 const d = (s: string) => new Date(s);
 
@@ -22,5 +22,17 @@ describe('countdown', () => {
   it('countdownLabel', () => {
     expect(countdownLabel(d('2026-12-31T21:45:53'))).toBe('02:14:07 til 2027');
     expect(countdownLabel(d('2026-12-20T12:00:00'))).toBe('276:00:00 til 2027');
+  });
+  it('countdownLabel on 1 January says Godt nytår', () => {
+    expect(countdownLabel(d('2027-01-01T00:06:00'))).toBe('Godt nytår! 🎆');
+    expect(countdownLabel(d('2027-01-01T23:59:59'))).toBe('Godt nytår! 🎆');
+    expect(countdownLabel(d('2027-01-02T00:00:00'))).toContain('til 2028');
+  });
+  it('midnightPhase', () => {
+    expect(midnightPhase(d('2026-12-31T23:59:00'))).toEqual({ kind: 'seconds', left: 60 });
+    expect(midnightPhase(d('2026-12-31T23:59:59'))).toEqual({ kind: 'seconds', left: 1 });
+    expect(midnightPhase(d('2027-01-01T00:00:00'))).toEqual({ kind: 'fireworks' });
+    expect(midnightPhase(d('2027-01-01T00:05:00'))).toEqual({ kind: 'none' });
+    expect(midnightPhase(d('2026-12-31T20:00:00'))).toEqual({ kind: 'none' });
   });
 });

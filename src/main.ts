@@ -20,9 +20,12 @@ let seenMe = false;
 let lastJson = '';
 let autoShown = '';
 let busy = false;
+let wakeLock: { release?: () => Promise<void> } | null = null;
 let cardsOpen = false;
 
 function stop(): void {
+  void wakeLock?.release?.().catch(() => undefined);
+  wakeLock = null;
   unsub?.();
   unsub = null;
   snap = null;
@@ -138,7 +141,7 @@ void boot();
 type WakeLockNav = Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } };
 async function requestWakeLock(): Promise<void> {
   try {
-    await (navigator as WakeLockNav).wakeLock?.request('screen');
+    wakeLock = ((await (navigator as WakeLockNav).wakeLock?.request('screen')) as typeof wakeLock) ?? null;
   } catch {
     /* not allowed / unsupported */
   }

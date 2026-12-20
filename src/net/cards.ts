@@ -51,13 +51,15 @@ let cache: Card[] = [];
 
 /** Fetches the saved deck's cards into the cache; any failure leaves defaults only. */
 export async function loadCustomCards(): Promise<void> {
-  cache = [];
   try {
     const deck = localStorage.getItem(DECK_KEY);
-    if (!deck) return;
+    if (!deck) {
+      cache = [];
+      return;
+    }
     cache = (await listCards(deck)).map(toCard);
   } catch {
-    cache = [];
+    /* keep the previous cache */
   }
 }
 

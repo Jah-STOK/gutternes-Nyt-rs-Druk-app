@@ -40,18 +40,37 @@ export function makeActions(
   onOurCards: () => void = () => undefined,
 ): Actions {
   let busy = false;
+  let token = 0;
+  /** Host state writes: one at a time, disabling host buttons; 10s safety timeout clears a stuck flag. */
   const run = async (fn: (snap: RoomSnapshot, code: string) => Promise<void> | void) => {
     const snap = getSnap();
     if (!snap || busy) return;
     busy = true;
     setBusy(true);
+    const mine = ++token;
+    const clear = () => {
+      if (token !== mine || !busy) return;
+      busy = false;
+      setBusy(false);
+    };
+    const timer = setTimeout(clear, 10_000);
     try {
       await fn(snap, getCode());
     } catch (e) {
       flash(errorMessage(e));
     } finally {
-      busy = false;
-      setBusy(false);
+      clearTimeout(timer);
+      clear();
+    }
+  };
+  /** Votes, claimHost and leave are not host writes and must never be dropped by the busy guard. */
+  const free = async (fn: (snap: RoomSnapshot, code: string) => Promise<void> | void) => {
+    const snap = getSnap();
+    if (!snap) return;
+    try {
+      await fn(snap, getCode());
+    } catch (e) {
+      flash(errorMessage(e));
     }
   };
   return {
@@ -70,15 +89,15 @@ export function makeActions(
         return setState(c, { ...s.room.state, imposter: { ...im, revealed: false, voting: true } });
       }),
     vote: (target) =>
-      void run(async (s, c) => {
+      void free(async (s, c) => {
         await vote(c, s.room.state.round, target);
         patchVotes(target);
       }),
     ourCards: onOurCards,
-    claimHost: () => void run((_s, c) => claimHost(c)),
+    claimHost: () => void free((_s, c) => claimHost(c)),
     leave: () => {
       if (!confirm('Vil du forlade spillet?')) return;
-      void run(async (_s, c) => {
+      void free(async (_s, c) => {
         await leaveRoom(c).catch(() => undefined);
         onLeave();
       });

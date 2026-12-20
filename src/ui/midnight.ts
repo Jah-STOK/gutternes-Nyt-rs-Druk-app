@@ -68,6 +68,10 @@ export function initMidnight(): void {
     if (!reduced) stopFx = startFireworks(o.querySelector('canvas')!);
   };
 
-  tick();
-  setInterval(tick, 1000);
+  // Align to second boundaries so the display never lags up to a second.
+  const loop = (): void => {
+    tick();
+    setTimeout(loop, 1000 - appNow().getMilliseconds());
+  };
+  loop();
 }

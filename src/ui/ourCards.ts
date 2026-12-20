@@ -2,7 +2,6 @@ import type { CardType } from '../game/types';
 import { DECK_KEY, MAX_TEXT, addCard, deleteCard, listCards, loadCustomCards } from '../net/cards';
 import type { CustomRow } from '../net/cards';
 import { errorMessage, h } from './render';
-import { TYPE_LABELS } from './viewModel';
 
 export interface CardsApi {
   list(deck: string): Promise<CustomRow[]>;
@@ -18,6 +17,8 @@ export const PICKER: [CardType, string][] = [
   ['aldrig', 'Jeg har aldrig…'],
   ['regel', 'Regel'],
 ];
+
+const LABELS = Object.fromEntries(PICKER) as Record<string, string>;
 
 export interface OurCardsOpts {
   onBack(): void;
@@ -74,11 +75,16 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
       ...(rows.length
         ? rows.map((r) =>
             h('li', { class: 'card-row' },
-              h('div', null, h('b', { class: `tag ${r.type}` }, TYPE_LABELS[r.type] ?? r.type), h('span', null, r.text)),
+              h('div', null, h('b', { class: `tag ${r.type}` }, LABELS[r.type] ?? r.type), h('span', null, r.text)),
               h('button', {
-                class: 'ghost', onclick: () => {
-                  if (!confirm('Slet kortet?')) return;
-                  void run(async () => { await api.del(deck, r.id); paint(rows.filter((x) => x.id !== r.id)); });
+                class: 'ghost', onclick: (e: Event) => {
+                  const btn = e.currentTarget as HTMLButtonElement;
+                  if (btn.disabled || !confirm('Slet kortet?')) return;
+                  btn.disabled = true;
+                  void run(async () => {
+                    try { await api.del(deck, r.id); } catch (err) { btn.disabled = false; throw err; }
+                    paint(current.filter((x) => x.id !== r.id));
+                  });
                 },
               }, 'Slet')))
         : [h('li', { class: 'hint' }, 'Ingen kort endnu – skriv jeres første internal joke ovenfor')]),

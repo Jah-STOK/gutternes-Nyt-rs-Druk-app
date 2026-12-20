@@ -15,6 +15,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 
 /** "HH:MM:SS til 2027" – time left until the next 1 January (hours may exceed 24 before 31 Dec). */
 export function countdownLabel(now: Date): string {
+  if (now.getMonth() === 0 && now.getDate() === 1) return 'Godt nytår! 🎆';
   const year = now.getFullYear() + 1;
   const ms = Math.max(0, new Date(year, 0, 1).getTime() - now.getTime());
   const total = Math.floor(ms / 1000);

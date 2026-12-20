@@ -22,7 +22,7 @@ body {
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
 }
-.screen { min-height: 100vh; padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; }
+.screen { min-height: calc(100vh - var(--strip-h, 0px)); min-height: calc(100dvh - var(--strip-h, 0px)); padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; }
 h1 { color: var(--gold); margin: 0; text-align: center; }
 button {
   min-height: var(--tap);
@@ -113,20 +113,21 @@ button:active:not(:disabled) { transform: scale(0.97); }
 textarea { width: 100%; font: inherit; font-size: 22px; padding: 12px 16px; color: var(--fg); background: var(--panel);
   border: 2px solid #333355; border-radius: 14px; resize: vertical; min-height: var(--tap); }
 .pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-button.pick { padding: 0 8px; font-size: 18px; }
+button.pick { padding: 0 8px; font-size: 20px; }
 button.pick[aria-pressed='true'] { background: var(--gold); color: var(--bg); border-color: var(--gold); }
 .ourcards h2 { margin: 8px 0 0; font-size: 22px; }
 .card-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .card-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 14px;
   background: var(--panel); border-radius: 14px; }
 .card-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.card-row .tag { font-size: 16px; color: var(--gold); }
+.card-row .tag { font-size: 20px; color: var(--gold); }
 .card-row button { flex: none; }
 
 /* Nytår: header strip + midnight overlay */
-body.has-strip { padding-top: 28px; }
+body.has-strip { --strip-h: calc(28px + env(safe-area-inset-top)); padding-top: var(--strip-h); }
+body.has-strip .screen { padding-top: 24px; }
 .ny-strip {
-  position: fixed; top: 0; left: 0; right: 0; height: 28px; z-index: 50;
+  position: fixed; top: 0; left: 0; right: 0; height: calc(28px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); z-index: 50;
   display: flex; align-items: center; justify-content: center;
   background: var(--surface); color: var(--gold); font-family: var(--font-head);
   font-size: 15px; font-weight: 600; letter-spacing: 0.04em; font-variant-numeric: tabular-nums;

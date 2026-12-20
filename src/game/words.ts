@@ -6,6 +6,6 @@ export const IMPOSTER_WORDS: { category: string; words: string[] }[] = [
   { category: 'Film', words: ['Titanic', 'Shrek', 'Harry Potter', 'Matador', 'Løvernes Konge', 'Frost', 'Star Wars', 'Jurassic Park', 'Olsen-banden', 'Kung Fu Panda', 'Batman', 'Toy Story'] },
   { category: 'Sport', words: ['Fodbold', 'Håndbold', 'Badminton', 'Tennis', 'Svømning', 'Golf', 'Boksning', 'Ishockey', 'Cykelløb', 'Bordtennis', 'Rugby', 'Skisport'] },
   { category: 'Job', words: ['Lærer', 'Brandmand', 'Frisør', 'Tandlæge', 'Bartender', 'Pilot', 'Elektriker', 'Bager', 'Politibetjent', 'Landmand', 'Journalist', 'Kok'] },
-  { category: 'Ting i et køkken', words: ['Gryde', 'Ske', 'Brødrister', 'Ostehøvl', 'Piskeris', 'Kaffemaskine', 'Skærebræt', 'Køleskab', 'Grydeske', 'Dørslag', 'Ovn', 'Kartoffelskræller'] },
-  { category: 'Fest og druk', words: ['Shots', 'Fadøl', 'Gin og tonic', 'Bordbombe', 'Karaoke', 'Tømmermænd', 'Natmad', 'Dansegulv', 'Fadølsanlæg', 'Drikkeleg', 'Efterfest', 'Garderobe'] },
+  { category: 'Ting i et køkken', words: ['Gryde', 'Ske', 'Brødrister', 'Ostehøvl', 'Piskeris', 'Kaffemaskine', 'Skærebræt', 'Køleskab', 'Stegepande', 'Dørslag', 'Ovn', 'Kartoffelskræller'] },
+  { category: 'Fest og druk', words: ['Shots', 'Fadøl', 'Gin og tonic', 'Bordbombe', 'Karaoke', 'Tømmermænd', 'Natmad', 'Dansegulv', 'Playliste', 'Drikkeleg', 'Efterfest', 'Garderobe'] },
 ];

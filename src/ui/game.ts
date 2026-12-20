@@ -114,7 +114,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     rulesStrip(ctx),
   ];
   if (result) {
-    parts.push(h('div', { class: 'verdict' }, resultText(namesOf(ctx.snap, result.loserIds))));
+    parts.push(h('div', { class: 'verdict' }, resultText(namesOf(ctx.snap, result.loserIds), result.loserIds.length)));
     parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
   } else if (isMest) {
     parts.push(voteBlock(ctx));

@@ -47,7 +47,8 @@ describe('viewModel', () => {
     expect(joinNames(['A', 'B'])).toBe('A og B');
     expect(joinNames(['A', 'B', 'C'])).toBe('A, B og C');
     expect(resultText(['A', 'B'])).toBe('A og B drikker! 🍻');
-    expect(resultText([])).toContain('Ingen');
+    expect(resultText([])).toContain('Ingen stemte');
+    expect(resultText([], 2)).toBe('Ingen drikker denne gang 🍻');
   });
 
   it('imposterView: caught imposter -> imposterne drikker', () => {
