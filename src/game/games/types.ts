@@ -45,8 +45,11 @@ export interface ForsaetRound {
 
 export interface QuizRound {
   kind: 'quiz';
+  /** Index of the current question; equals questionIds.length on the summary screen. */
   qIndex: number;
   questionIds: number[];
+  /** Round number of each question, parallel to questionIds (grows as the quiz progresses). */
+  rounds: number[];
   reveal: boolean;
 }
 

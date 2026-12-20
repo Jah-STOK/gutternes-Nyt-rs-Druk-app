@@ -1,7 +1,9 @@
 import type { GameState, Player } from '../types';
 import { shouldAutoImposter } from '../imposter';
+import { initForsaet } from './forsaet';
 import { initKongen } from './kongen';
 import { initRodSort } from './rodsort';
+import { initQuiz } from './quiz';
 import { initSandhed } from './sandhed';
 import type { GameKind } from './types';
 import { initVandfald } from './vandfald';
@@ -10,7 +12,7 @@ type Rng = () => number;
 
 export const ALL_KINDS: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz'];
 /** Kinds with working logic and screens. Later tasks extend this list. */
-export const IMPLEMENTED: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed'];
+export const IMPLEMENTED: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz'];
 
 const MIN: Record<GameKind, number> = { vandfald: 2, kongen: 2, rodsort: 2, sandhed: 2, forsaet: 3, quiz: 2 };
 const LABEL: Record<GameKind, string> = {
@@ -57,6 +59,8 @@ export function startGame(state: GameState, kind: GameKind, players: Player[], r
     kind === 'vandfald' ? initVandfald(players, rng)
     : kind === 'kongen' ? initKongen(rng)
     : kind === 'rodsort' ? initRodSort(players, rng)
+    : kind === 'forsaet' ? initForsaet()
+    : kind === 'quiz' ? initQuiz(rng, state.round + 1)
     : initSandhed(players, rng);
   return { ...state, phase: 'game', round: state.round + 1, current: undefined, result: undefined, imposter: undefined, game };
 }

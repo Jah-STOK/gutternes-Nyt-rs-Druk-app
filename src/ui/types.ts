@@ -16,6 +16,11 @@ export interface Actions {
   rodsortNext(): void;
   rodsortSkip(): void;
   rodsortContinue(): void;
+  forsaetGaet(): void;
+  forsaetReveal(): void;
+  forsaetNext(): void;
+  quizReveal(): void;
+  quizNext(): void;
   answer(value: string): void;
   claimHost(): void;
   leave(): void;

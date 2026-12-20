@@ -114,6 +114,28 @@ describe('rødsort/kongen host transitions', () => {
     expect(c.round).toBe(9);
     expect(c.game).toMatchObject({ playerId: 'b', stage: 'hojlav', prev: 'H5' });
   });
+  it('forsaet: gæt needs 3 writers, uses new round and keeps writeRound', async () => {
+    const { forsaetGaetState, forsaetRevealState, forsaetNextState } = await import('./actions');
+    const f = { kind: 'forsaet' as const, stage: 'skriv' as const, order: [], index: 0 };
+    expect(() => forsaetGaetState(snapWith(f, [{ player_id: 'a', round: 8, value: 'x' }]))).toThrow();
+    const s = forsaetGaetState(snapWith(f, ['a', 'b', 'c'].map((id) => ({ player_id: id, round: 8, value: 'x' }))));
+    expect(s.round).toBe(9);
+    expect(s.game).toMatchObject({ stage: 'gaet', index: 0, writeRound: 8 });
+    const r = forsaetRevealState(snapWith(s.game));
+    expect((r.game as { stage: string }).stage).toBe('svar');
+    const n = forsaetNextState(snapWith(r.game));
+    expect(n.round).toBe(9);
+    expect(n.game).toMatchObject({ stage: 'gaet', index: 1 });
+  });
+  it('quiz: reveal then next adds a round', async () => {
+    const { quizRevealState, quizNextState } = await import('./actions');
+    const q = { kind: 'quiz' as const, qIndex: 0, questionIds: [1, 2], rounds: [8], reveal: false };
+    const r = quizRevealState(snapWith(q));
+    expect((r.game as { reveal: boolean }).reveal).toBe(true);
+    const n = quizNextState(snapWith(r.game));
+    expect(n.round).toBe(9);
+    expect(n.game).toMatchObject({ qIndex: 1, reveal: false, rounds: [8, 9] });
+  });
   it('kongenDrawState draws a card', async () => {
     const { kongenDrawState } = await import('./actions');
     const s = kongenDrawState(snapWith({ kind: 'kongen', deck: ['SK', 'H2'], drawn: [], kings: 0 }));

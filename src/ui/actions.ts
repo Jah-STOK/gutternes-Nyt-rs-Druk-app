@@ -5,6 +5,8 @@ import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
 import type { RoomSnapshot } from '../net/room';
 import type { Card, GameState } from '../game/types';
 import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
+import { forsaetWriters, startGaet } from '../game/games/forsaet';
+import { nextQuiz } from '../game/games/quiz';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -85,6 +87,44 @@ export function rodsortContinueState(snap: RoomSnapshot): GameState {
   return { ...st, round: st.round + 1, game: continueRodSort(g) };
 }
 
+/** Host: "Gæt" – needs ≥3 writers. New round so the votes start clean; writeRound keeps the skriv answers. */
+export function forsaetGaetState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'forsaet' || g.stage !== 'skriv') throw new Error('Ingen forsæt-runde');
+  const writers = forsaetWriters(snap.answers, st.round, snap.players);
+  return { ...st, round: st.round + 1, game: startGaet(g, st.round, writers) };
+}
+
+export function forsaetRevealState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'forsaet' || g.stage !== 'gaet') throw new Error('Ingen forsæt-runde');
+  return { ...st, game: { ...g, stage: 'svar' } };
+}
+
+export function forsaetNextState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'forsaet' || g.stage !== 'svar' || g.index + 1 >= g.order.length) throw new Error('Ingen flere forsæt');
+  return { ...st, round: st.round + 1, game: { ...g, stage: 'gaet', index: g.index + 1 } };
+}
+
+export function quizRevealState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'quiz' || g.qIndex >= g.questionIds.length) throw new Error('Ingen quiz-runde');
+  return { ...st, game: { ...g, reveal: true } };
+}
+
+export function quizNextState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'quiz' || !g.reveal) throw new Error('Ingen quiz-runde');
+  const n = nextQuiz(g, st.round);
+  return { ...st, round: n.round, game: n.game };
+}
+
 export function kongenDrawState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
@@ -156,6 +196,11 @@ export function makeActions(
     rodsortNext: () => void run((s, c) => setState(c, rodsortNextState(s))),
     rodsortSkip: () => void run((s, c) => setState(c, rodsortNextState(s))),
     rodsortContinue: () => void run((s, c) => setState(c, rodsortContinueState(s))),
+    forsaetGaet: () => void run((s, c) => setState(c, forsaetGaetState(s))),
+    forsaetReveal: () => void run((s, c) => setState(c, forsaetRevealState(s))),
+    forsaetNext: () => void run((s, c) => setState(c, forsaetNextState(s))),
+    quizReveal: () => void run((s, c) => setState(c, quizRevealState(s))),
+    quizNext: () => void run((s, c) => setState(c, quizNextState(s))),
     answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>
       void free(async (s, c) => {

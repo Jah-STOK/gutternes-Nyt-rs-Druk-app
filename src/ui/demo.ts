@@ -3,6 +3,7 @@ import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
 import type { CustomRow } from '../net/cards';
+import { QUIZ } from '../game/games/quizQuestions';
 import { ourCardsScreen, type CardsApi } from './ourCards';
 import { roomScreen } from './room';
 import { startScreen } from './start';
@@ -17,6 +18,41 @@ const mest = { id: 'm1', type: 'mest' as const, text: 'Hvem er mest tilbøjelig 
 function kongenDemo(k: string | null): GameState['game'] {
   if (k === '4') return { kind: 'kongen', deck: ['H2'], drawn: ['SK', 'HK', 'DK', 'CK'], kings: 4, current: 'CK' };
   return { kind: 'kongen', deck: ['H2'], drawn: ['S3', 'H4'], kings: 0, current: 'H4', extra: 'alle med briller' };
+}
+
+function forsaetDemo(s: string | null): GameState['game'] {
+  const order = ['p2', 'p4', 'p1', 'p6'];
+  if (s === 'skriv') return { kind: 'forsaet', stage: 'skriv', order: [], index: 0 };
+  return { kind: 'forsaet', stage: s === 'svar' ? 'svar' : 'gaet', order, index: 0, writeRound: 30 };
+}
+
+function quizDemo(s: string | null): GameState['game'] {
+  const ids = [3, 7, 12, 0, 20, 5, 9, 15];
+  if (s === 'summary') return { kind: 'quiz', qIndex: 8, questionIds: ids, rounds: [30, 31, 32, 33, 34, 35, 36, 37], reveal: true };
+  return { kind: 'quiz', qIndex: 2, questionIds: ids, rounds: [35, 36, 37], reveal: s === 'revealed' };
+}
+
+function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
+  if (name === 'forsaet') {
+    const texts = ['Holde op med at sige "bare én til"', 'Lære at lave kransekage selv', 'Aldrig mere svare på mails efter kl. 20', 'Løbe en tur hver dag – ihvert fald i januar'];
+    if (s === 'skriv') return [{ player_id: 'p1', round: 30, value: texts[0] }, { player_id: 'p4', round: 30, value: texts[1] }];
+    return ['p2', 'p4', 'p1', 'p6'].map((id, i) => ({ player_id: id, round: 30, value: texts[i] }));
+  }
+  if (name === 'quiz' && s !== 'summary') {
+    const corr = QUIZ[12].correct;
+    return players.slice(0, 11).map((p, i) => ({ player_id: p.id, round: 37, value: String(i < 7 ? corr : (corr + 1 + (i % 2)) % 4) }));
+  }
+  if (name === 'quiz') {
+    const ids = [3, 7, 12, 0, 20, 5, 9, 15];
+    return players.slice(0, 6).flatMap((p, pi) => ids.map((qi, ri) => ({ player_id: p.id, round: 30 + ri,
+      value: String((ri + pi) % 3 === 0 ? (QUIZ[qi].correct + 1) % 4 : QUIZ[qi].correct) })));
+  }
+  return [];
+}
+
+function forsaetVotes(s: string | null): RoomSnapshot['votes'] {
+  const round = s === 'svar' ? 31 : 31;
+  return players.slice(0, 8).map((p, i) => ({ voter_id: p.id, target_id: s === 'svar' ? (i < 3 ? 'p2' : `p${3 + (i % 4)}`) : `p${i % 5}`, round }));
 }
 
 function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
@@ -52,13 +88,16 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       prev: 'D9', current: 'SQ', guess: 'lav', correct: false } }, []],
     'rodsort-hl': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
       prev: 'D9', current: 'SK', guess: 'hoj', correct: true } }, []],
+    forsaet: [{ ...base, phase: 'game', round: q.get('s') === 'skriv' ? 30 : 31, game: forsaetDemo(q.get('s')) }, []],
+    quiz: [{ ...base, phase: 'game', round: 37, game: quizDemo(q.get('s')) }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
       result: { loserIds: ['p2', 'p5', 'p9'] } }, []],
   };
   const [state, v] = states[name] ?? states.lobby;
-  return { room: { host_id: 'p0', state }, players, votes: v, answers: [] };
+  const answers = demoAnswers(name, q.get('s'));
+  return { room: { host_id: 'p0', state }, players, votes: name === 'forsaet' && q.get('s') !== 'skriv' ? forsaetVotes(q.get('s')) : v, answers };
 }
 
 export function runDemo(app: HTMLElement): void {
@@ -86,8 +125,8 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
-  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : 'p0');
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.actions .ghost:not([disabled])')?.click();
 }

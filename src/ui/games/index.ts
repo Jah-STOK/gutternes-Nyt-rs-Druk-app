@@ -2,6 +2,8 @@ import { h } from '../render';
 import { hostBtn, waitingFor } from '../game';
 import { isHost } from '../viewModel';
 import type { RoomCtx } from '../types';
+import { forsaetScreen } from './forsaet';
+import { quizScreen } from './quiz';
 import { gameMenu } from './menu';
 import { kongenScreen } from './kongen';
 import { rodsortScreen } from './rodsort';
@@ -20,6 +22,8 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
     case 'kongen': body = kongenScreen(ctx, g, host); break;
     case 'rodsort': body = rodsortScreen(ctx, g, host); break;
     case 'sandhed': body = sandhedScreen(ctx, g, host); break;
+    case 'forsaet': body = forsaetScreen(ctx, g, host); break;
+    case 'quiz': body = quizScreen(ctx, g, host); break;
     default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
   }
   const controls = host

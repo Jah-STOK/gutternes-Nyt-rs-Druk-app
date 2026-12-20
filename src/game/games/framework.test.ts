@@ -20,7 +20,7 @@ describe('startGame', () => {
     expect(['med', 'mod']).toContain(s.game.direction);
   });
   it('throws for kinds not implemented yet', () => {
-    expect(() => startGame(base(), 'quiz', players)).toThrow('Ikke klar endnu');
+    expect(() => startGame(base(), 'foo' as never, players)).toThrow('Ikke klar endnu');
   });
   it('minPlayers gates forsaet', () => {
     expect(minPlayers('forsaet')).toBe(3);
@@ -34,6 +34,21 @@ describe('startGame', () => {
     const g = startGame(base(), 'sandhed', players);
     expect(drawNext(g, [{ id: 'c1', type: 'udfordring', text: 'x' }, { id: 'c2', type: 'udfordring', text: 'y' }], players).game).toBeUndefined();
     expect(startImposter(g, players).game).toBeUndefined();
+  });
+});
+
+describe('forsaet/quiz start', () => {
+  it('both implemented; forsaet needs 3 players', () => {
+    expect(gameBlockReason('quiz', 2)).toBeNull();
+    expect(gameBlockReason('forsaet', 2)).toMatch(/mindst 3/);
+    expect(() => startGame(base(), 'forsaet', players.slice(0, 2))).toThrow(/mindst 3/);
+    const q = startGame(base(), 'quiz', players);
+    if (q.game?.kind !== 'quiz') throw new Error();
+    expect(q.game.rounds).toEqual([q.round]);
+    expect(startGame(base(), 'forsaet', players).game?.kind).toBe('forsaet');
+  });
+  it('auto-games never pick forsaet below 3 players', () => {
+    for (let i = 0; i < 50; i++) expect(randomKind(2)).not.toBe('forsaet');
   });
 });
 
