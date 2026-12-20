@@ -18,6 +18,9 @@ describe('countdown', () => {
     expect(isMidnightWindow(d('2027-01-01T00:04:59'))).toBe(true);
     expect(isMidnightWindow(d('2027-01-01T00:05:00'))).toBe(false);
     expect(isMidnightWindow(d('2026-12-31T12:00:00'))).toBe(false);
+    // Only New Year, not every night.
+    expect(isMidnightWindow(d('2026-12-20T23:59:30'))).toBe(false);
+    expect(isMidnightWindow(d('2026-12-21T00:01:00'))).toBe(false);
   });
   it('countdownLabel', () => {
     expect(countdownLabel(d('2026-12-31T21:45:53'))).toBe('⏳ 02:14:07 til 2027');

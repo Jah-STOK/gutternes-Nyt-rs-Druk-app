@@ -1,6 +1,6 @@
 import './styles.css';
 import { APP_VERSION } from './config';
-import { clearLastRoom, getPlayerId, takeClosedRoom } from './net/identity';
+import { clearLastRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
 import { getLastRoom, joinRoom, markClosing, prunePlayers, readState, setState, subscribe, touchPlayer } from './net/room';
 import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, settlePresence, type SettleState } from './game/presence';
 import type { RoomSnapshot } from './net/room';
@@ -352,6 +352,8 @@ document.addEventListener('visibilitychange', () => {
 });
 // Real close only (not bfcache, not backgrounding): leave the room. iOS may skip this; the prune is the fallback.
 window.addEventListener('pagehide', (e) => { if (!e.persisted && unsub && code) markClosing(code); });
+// The page survived after all (bfcache / iOS app switch): clear the closing flag and keep the room.
+window.addEventListener('pageshow', () => { if (unsub && code) { setLastRoom(code); void touchPlayer(); } });
 
 initMidnight();
 initHaptics();
@@ -361,7 +363,10 @@ void boot();
 type WakeLockNav = Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } };
 async function requestWakeLock(): Promise<void> {
   try {
-    wakeLock = ((await (navigator as WakeLockNav).wakeLock?.request('screen')) as typeof wakeLock) ?? null;
+    const lock = ((await (navigator as WakeLockNav).wakeLock?.request('screen')) as typeof wakeLock) ?? null;
+    // Left the room meanwhile, or a lock is already held: don't keep a stray one.
+    if (!unsub || wakeLock) { void lock?.release?.().catch(() => undefined); return; }
+    wakeLock = lock;
   } catch {
     /* not allowed / unsupported */
   }

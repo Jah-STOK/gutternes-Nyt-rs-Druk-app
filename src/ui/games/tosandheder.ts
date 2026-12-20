@@ -35,7 +35,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
   }
 
   if (g.stage === 'reveal' && g.lie !== undefined) {
-    const o = tosandhederOutcome(g, ids);
+    const o = tosandhederOutcome(g, eligible(ctx.snap.players).map((p) => p.id));
     const key = `${ctx.snap.room.state.round}:${g.idx}`;
     if (o.nobodyRight && key !== lastReveal) setTimeout(() => confettiBurst(), 0);
     lastReveal = key;

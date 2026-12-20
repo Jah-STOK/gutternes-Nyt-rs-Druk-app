@@ -6,7 +6,7 @@ import { readyStep, revealStep, revealTarget, type RevealKind, type StepKind } f
 import type { RoomSnapshot } from '../net/room';
 import type { AutoSettings, Card, GameState } from '../game/types';
 import { decideAuto } from '../game/autoplay';
-import { startGame } from '../game/games/framework';
+import { minPlayers, startGame } from '../game/games/framework';
 import { forsaetWriters, startGaet } from '../game/games/forsaet';
 import { isOption, nextQuiz } from '../game/games/quiz';
 import { QUIZ } from '../game/games/quizQuestions';
@@ -216,6 +216,7 @@ export function flipcupSkipState(snap: RoomSnapshot, team: Team): GameState {
 export function flipcupRematchState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   if (st.game?.kind !== 'flipcup') throw new Error('Ingen Flip the cup-runde');
+  if (eligible(snap.players).length < minPlayers('flipcup')) throw new Error(`Kræver mindst ${minPlayers('flipcup')} spillere`);
   return { ...st, round: st.round + 1, game: rematchFlipcup(eligible(snap.players), Math.random, st.round + 1) };
 }
 

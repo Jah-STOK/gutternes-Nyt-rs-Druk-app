@@ -19,6 +19,9 @@ let lastDone = '';
 /** Landings written this session, so the screen moves on before the realtime echo arrives. */
 const localLand = new Map<string, number>();
 let cache: { key: string; el: HTMLElement } | null = null;
+let fcRoom = '';
+/** One window blur handler for the current cup widget (replaced, not stacked, when the widget is rebuilt). */
+let onBlur: (() => void) | null = null;
 let curCtx: RoomCtx | null = null;
 
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,7 +178,9 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     raf = requestAnimationFrame(tick);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hold.addEventListener(ev, letGo);
-  window.addEventListener('blur', () => { if (root.isConnected || raf) letGo(); });
+  if (onBlur) window.removeEventListener('blur', onBlur);
+  onBlur = () => { if (root.isConnected || raf) letGo(); };
+  window.addEventListener('blur', onBlur);
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
   cup.addEventListener('lostpointercapture', () => { samples = []; });
 
@@ -233,6 +238,8 @@ function doubles(ctx: RoomCtx, g: FlipcupRound): string[] {
 
 export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTMLElement[] {
   curCtx = ctx;
+  // New room in the same page session: forget the old room's landings and widget.
+  if (fcRoom !== ctx.code) { localLand.clear(); cache = null; fcRoom = ctx.code; }
   const byId = new Map(ctx.snap.players.map((p) => [p.id, p]));
   const name = (id: string) => byId.get(id)?.name ?? 'Væk';
   const head = h('div', { class: 'card-type' }, icon('cup', 22), 'Flip the cup');

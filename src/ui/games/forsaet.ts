@@ -11,14 +11,14 @@ import type { ForsaetRound } from '../../game/games/types';
 import { sp } from '../level';
 
 let draft = '';
-let draftRound = -1;
+let draftRound = '';
 let lastRevealKey = '';
 
 const head = (extra = '') => h('div', { class: 'card-type' }, icon('sparkles', 22), `Nytårsforsæt${extra}`);
 
 function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
   const st = ctx.snap.room.state;
-  if (draftRound !== st.round) { draft = ''; draftRound = st.round; }
+  if (draftRound !== `${ctx.code}:${st.round}`) { draft = ''; draftRound = `${ctx.code}:${st.round}`; }
   const mine = answersFor(ctx.snap, st.round).find((a) => a.player_id === ctx.me);
   const writers = forsaetWriters(ctx.snap.answers, st.round, eligible(ctx.snap.players));
   const hadFocus = typeof document !== 'undefined' && document.activeElement?.classList.contains('forsaet-input');

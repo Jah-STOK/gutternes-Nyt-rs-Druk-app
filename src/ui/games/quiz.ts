@@ -84,7 +84,7 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
     if (mine !== undefined) out.push(h('p', { class: 'hint center' }, 'Dit svar er sendt – du kan stadig ændre det'));
     if (host) out.push(forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow()));
   } else {
-    const ids = ctx.snap.players.map((p) => p.id);
+    const ids = ctx.snap.players.filter((p) => !p.away || answers.some((a) => a.player_id === p.id)).map((p) => p.id);
     const drinkers = quizDrinkers(q.correct, st.round, answers, ids);
     out.splice(1, 0, h('p', { class: 'quip' }, q.quip));
     out.push(

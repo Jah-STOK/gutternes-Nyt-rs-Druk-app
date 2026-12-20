@@ -11,7 +11,7 @@ import type { RoomCtx } from '../types';
 
 export const MAX_GUESS = 40;
 let draft = '';
-let draftRound = -1;
+let draftRound = '';
 let lastReveal = '';
 
 const head = () => h('div', { class: 'card-type' }, icon('question', 22), 'Hvem var det?');
@@ -21,7 +21,7 @@ export function hvemvarAnswering(ctx: RoomCtx): HTMLElement[] {
   const st = ctx.snap.room.state;
   const cur = st.current!;
   const { question } = parseHvemvar(cur.text);
-  if (draftRound !== st.round) { draft = ''; draftRound = st.round; }
+  if (draftRound !== `${ctx.code}:${st.round}`) { draft = ''; draftRound = `${ctx.code}:${st.round}`; }
   const answers = answersFor(ctx.snap, st.round);
   const here = eligible(ctx.snap.players);
   const mine = answers.find((a) => a.player_id === ctx.me)?.value;
@@ -57,19 +57,21 @@ export function hvemvarReveal(ctx: RoomCtx): HTMLElement[] {
   const cur = st.current!;
   const { question, answers } = parseHvemvar(cur.text);
   const locked = cur.answers ?? {};
-  const ids = ctx.snap.players.map((p) => p.id);
+  // Same players as the host counted (present ones, plus anyone who answered).
+  const ids = ctx.snap.players.filter((p) => !p.away || locked[p.id] !== undefined).map((p) => p.id);
   const o = hvemvarOutcome(locked, answers, ids);
   const key = `${st.round}:${cur.card.id}`;
   if (o.right.length && key !== lastReveal) setTimeout(() => confettiBurst(), 0);
   lastReveal = key;
-  const rows = ctx.snap.players.map((p) => {
+  const rows = ctx.snap.players.filter((p) => ids.includes(p.id)).map((p) => {
     const g = locked[p.id];
     const ok = matchesAnswer(g ?? '', answers);
     return h('li', { class: 'hv-row ' + (ok ? 'ok' : 'no') },
       h('span', { class: 'hv-mark', 'aria-label': ok ? 'Rigtigt' : 'Forkert' }, ok ? '✓' : '✗'),
       h('span', { class: 'hv-who' }, h('strong', null, p.name), h('span', { class: 'hv-guess' }, g ? ` “${g}”` : ' – intet svar')));
   });
-  const drinkers = ctx.snap.players.filter((p) => o.drinkers.includes(p.id));
+  const drinkIds = st.result?.loserIds ?? o.drinkers;
+  const drinkers = ctx.snap.players.filter((p) => drinkIds.includes(p.id));
   return [
     h('div', { class: 'card card--hvemvar reveal' }, head(),
       h('div', { class: 'card-text hv-q' }, question),

@@ -15,7 +15,7 @@ const RAW: [string, string, string, string, string, string][] = [
   ['Hvad er en kransekage traditionelt lavet af?', 'Marcipan (mandler og sukker)', 'Kartofler', 'Rugbrød', 'Chokolade og nødder', "Marcipan. Ja, kransekage er bare sukkerchok med tårnambitioner."],
   ['Hvordan er en kransekage typisk formet?', 'Stablede ringe i et tårn', 'En firkantet kage', 'En lang pølse', 'En kugle', "Et tårn. Ligesom dit nytårsforsæt – flot, indtil nogen rører ved det."],
   ['Hvad gør mange danskere ved midnat for at "hoppe ind i det nye år"?', 'Hopper ned fra en stol eller sofa', 'Hopper i havet', 'Hopper op på bordet', 'Hopper over et bål', "Man hopper ind i det nye år. Det er den mest fysiske motion, vi får i januar."],
-  ['Hvilken by ligger Rådhuspladsen i?', 'København', 'Aarhus', 'Odense', 'Aalborg', "Rådhuspladsen: Danmarks eneste sted, hvor tusinder af fulde mennesker stadig er ret høflige."],
+  ['Hvilken by ligger Rådhuspladsen med Rådhusuret i?', 'København', 'Aarhus', 'Odense', 'Aalborg', "Rådhuspladsen: Danmarks eneste sted, hvor tusinder af fulde mennesker stadig er ret høflige."],
   ['Hvad er et nytårsforsæt?', 'Et løfte om at ændre noget i det nye år', 'En nytårsraket', 'En speciel nytårsret', 'En tale til kongen', "Et løfte, du giver dig selv – og bryder den 2. januar. Klassikeren."],
   ['Hvilken drik drikker mange til at skåle for det nye år?', 'Champagne eller mousserende vin', 'Kakao', 'Mælk', 'Te', "Champagne. Eller prosecco, hvis kontoen har haft et skidt år."],
   ['Hvilket land er champagne oprindeligt fra?', 'Frankrig', 'Spanien', 'Danmark', 'Italien', "Frankrig. Og nej, din prosecco tæller ikke, uanset hvor festligt du udtaler det."],

@@ -7,7 +7,7 @@ import { encodeSplit, parseSplit, splitList } from '../../game/giv';
 import type { RoomCtx } from '../types';
 
 let draft: Record<string, number> = {};
-let draftRound = -1;
+let draftRound = '';
 
 const head = () => h('div', { class: 'card-type' }, icon('glass', 22), 'Del ud');
 const tår = (n: number) => `${n} tår`;
@@ -47,7 +47,7 @@ export function givScreen(ctx: RoomCtx): HTMLElement[] {
   }
 
   // The giver: steppers per other player; the whole row set is updated in place so a snapshot never wipes the draft.
-  if (draftRound !== st.round) { draft = {}; draftRound = st.round; }
+  if (draftRound !== `${ctx.code}:${st.round}`) { draft = {}; draftRound = `${ctx.code}:${st.round}`; }
   const others = ctx.snap.players.filter((p) => p.id !== ctx.me);
   // A receiver who left can't be adjusted any more: drop them from the draft.
   for (const id of Object.keys(draft)) if (!others.some((p) => p.id === id)) delete draft[id];

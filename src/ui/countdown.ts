@@ -4,11 +4,13 @@ export function msToMidnight(now: Date): number {
   return next.getTime() - now.getTime();
 }
 
-/** True from 23:59:00 (inclusive) to 00:05:00 (exclusive), local time. */
+/** True only on New Year: 31 Dec 23:59:00 (inclusive) to 1 Jan 00:05:00 (exclusive), local time. */
 export function isMidnightWindow(now: Date): boolean {
   const h = now.getHours();
   const m = now.getMinutes();
-  return (h === 23 && m === 59) || (h === 0 && m < 5);
+  const nye = now.getMonth() === 11 && now.getDate() === 31;
+  const jan1 = now.getMonth() === 0 && now.getDate() === 1;
+  return (nye && h === 23 && m === 59) || (jan1 && h === 0 && m < 5);
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
