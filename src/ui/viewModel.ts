@@ -52,6 +52,7 @@ export function resultText(names: string[], loserCount = names.length): string {
 
 export const TYPE_LABELS: Record<CardType, string> = {
   mest: 'Mest tilbøjelig',
+  hvem: 'Hvem i dette rum…?',
   udfordring: 'Udfordring',
   aldrig: 'Jeg har aldrig',
   regel: 'Regel',

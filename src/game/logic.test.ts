@@ -129,6 +129,28 @@ describe('DEFAULT_CARDS', () => {
   });
 });
 
+describe('hvem cards', () => {
+  it('has ≥40 unique "Hvem i dette rum" cards', async () => {
+    const { DEFAULT_CARDS } = await import('./cards');
+    const hvem = DEFAULT_CARDS.filter((c) => c.type === 'hvem');
+    expect(hvem.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(hvem.map((c) => c.text)).size).toBe(hvem.length);
+    for (const c of hvem) {
+      expect(c.id).toMatch(/^hvem-\d\d$/);
+      expect(c.text.startsWith('Hvem i dette rum')).toBe(true);
+      expect(c.text.endsWith('?')).toBe(true);
+      expect(c.text).not.toContain('mest tilbøjelig');
+    }
+  });
+  it('isVoteCard covers mest and hvem only', async () => {
+    const { isVoteCard } = await import('./types');
+    expect(isVoteCard('mest')).toBe(true);
+    expect(isVoteCard('hvem')).toBe(true);
+    expect(isVoteCard('regel')).toBe(false);
+    expect(isVoteCard(undefined)).toBe(false);
+  });
+});
+
 describe('reshuffle no immediate repeat', () => {
   it('never redraws the just-played card right after a reshuffle', () => {
     for (let seed = 1; seed < 60; seed++) {

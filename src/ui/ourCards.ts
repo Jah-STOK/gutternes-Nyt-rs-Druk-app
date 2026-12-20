@@ -14,6 +14,7 @@ const realApi: CardsApi = { list: listCards, add: addCard, del: deleteCard };
 
 export const PICKER: [CardType, string][] = [
   ['mest', 'Hvem er mest…'],
+  ['hvem', 'Hvem i dette rum…?'],
   ['udfordring', 'Udfordring'],
   ['aldrig', 'Jeg har aldrig…'],
   ['regel', 'Regel'],

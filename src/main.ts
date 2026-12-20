@@ -3,7 +3,7 @@ import { APP_VERSION } from './config';
 import { clearLastRoom, getPlayerId } from './net/identity';
 import { getLastRoom, readState, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
-import type { GameState } from './game/types';
+import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
 import { makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
@@ -114,7 +114,7 @@ function autoResult(s: RoomSnapshot): void {
   const st = s.room.state;
   if (!isHost(s, getPlayerId())) return;
   const votable =
-    (st.phase === 'card' && st.current?.card.type === 'mest') || (st.phase === 'imposter' && st.imposter?.voting);
+    (st.phase === 'card' && isVoteCard(st.current?.card.type)) || (st.phase === 'imposter' && st.imposter?.voting);
   if (!votable || !voteProgress(s).all || currentVotes(s).length === 0) return;
   const key = `${code}:${st.round}`;
   if (autoShown === key) return;
