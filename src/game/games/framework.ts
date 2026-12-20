@@ -1,4 +1,5 @@
 import type { GameState, Player } from '../types';
+import { initDrikhvis } from './drikhvis';
 import { initFlipcup } from './flipcup';
 import { initForsaet } from './forsaet';
 import { initKongen } from './kongen';
@@ -11,11 +12,11 @@ import { initVandfald } from './vandfald';
 
 type Rng = () => number;
 
-export const ALL_KINDS: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz', 'tosandheder', 'flipcup'];
+export const ALL_KINDS: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz', 'tosandheder', 'flipcup', 'drikhvis'];
 /** Kinds with working logic and screens. Later tasks extend this list. */
-export const IMPLEMENTED: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz', 'tosandheder', 'flipcup'];
+export const IMPLEMENTED: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz', 'tosandheder', 'flipcup', 'drikhvis'];
 
-const MIN: Record<GameKind, number> = { vandfald: 2, kongen: 2, rodsort: 2, sandhed: 2, forsaet: 3, quiz: 2, tosandheder: 3, flipcup: 4 };
+const MIN: Record<GameKind, number> = { vandfald: 2, kongen: 2, rodsort: 2, sandhed: 2, forsaet: 3, quiz: 2, tosandheder: 3, flipcup: 4, drikhvis: 2 };
 const LABEL: Record<GameKind, string> = {
   vandfald: 'Vandfald',
   kongen: 'Kongens bæger',
@@ -25,6 +26,7 @@ const LABEL: Record<GameKind, string> = {
   quiz: 'Nytårsquiz',
   tosandheder: 'To sandheder og en løgn',
   flipcup: 'Flip the cup',
+  drikhvis: 'Drik hvis…',
 };
 
 export function minPlayers(kind: GameKind): number {
@@ -51,11 +53,13 @@ export function randomKind(n: number, rng: Rng = Math.random): GameKind {
   return ok[Math.floor(rng() * ok.length)];
 }
 
-export function startGame(state: GameState, kind: GameKind, players: Player[], rng: Rng = Math.random): GameState {
+export function startGame(state: GameState, kind: GameKind, players: Player[], rng: Rng = Math.random, now: number = Date.now()): GameState {
   if (!isImplemented(kind)) throw new Error('Ikke klar endnu');
   if (players.length < MIN[kind]) throw new Error(`${gameLabel(kind)} kræver mindst ${MIN[kind]} spillere`);
+  const dh = kind === 'drikhvis' ? initDrikhvis(state.drikhvisUsed ?? [], rng, now) : null;
   const game =
-    kind === 'vandfald' ? initVandfald(players, rng)
+    dh ? dh.game
+    : kind === 'vandfald' ? initVandfald(players, rng)
     : kind === 'kongen' ? initKongen(rng)
     : kind === 'rodsort' ? initRodSort(players, rng)
     : kind === 'forsaet' ? initForsaet()
@@ -63,5 +67,5 @@ export function startGame(state: GameState, kind: GameKind, players: Player[], r
     : kind === 'flipcup' ? initFlipcup(players, rng, state.round + 1)
     : kind === 'quiz' ? initQuiz(rng, state.round + 1)
     : initSandhed(players, rng);
-  return { ...state, phase: 'game', round: state.round + 1, current: undefined, result: undefined, imposter: undefined, game };
+  return { ...state, phase: 'game', round: state.round + 1, current: undefined, result: undefined, imposter: undefined, game, ...(dh ? { drikhvisUsed: dh.used } : {}) };
 }

@@ -15,6 +15,7 @@ export const GAME_ICON: Record<GameKind, IconName> = {
   quiz: 'glass',
   tosandheder: 'mask',
   flipcup: 'cup',
+  drikhvis: 'glass',
 };
 
 let open = false;

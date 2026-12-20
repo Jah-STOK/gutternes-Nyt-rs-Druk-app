@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|flipcup [&s=wait|done] [&me=p3] [&host=pN]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long] [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -7,7 +7,7 @@ import { QUIZ } from '../game/games/quizQuestions';
 import { ourCardsScreen, type CardsApi } from './ourCards';
 import { roomScreen } from './room';
 import { startScreen } from './start';
-import type { FlipcupRound } from '../game/games/types';
+import type { DrikhvisRound, FlipcupRound } from '../game/games/types';
 import type { Actions } from './types';
 
 const NAMES = ['Mikkel', 'Søren', 'Frederik', 'Anders', 'Christian', 'Jonathan', 'Magnus', 'Emil', 'Oliver',
@@ -46,6 +46,14 @@ function tosDemo(s: string | null): GameState['game'] {
 
 function fcDemo(): FlipcupRound {
   return { kind: 'flipcup', stage: 'play', teamA: ['p1', 'p2', 'p3', 'p4'], teamB: ['p5', 'p6', 'p7', 'p5'], skipped: [], round: 50 };
+}
+
+function dhDemo(s: string | null): DrikhvisRound {
+  const g: DrikhvisRound = { kind: 'drikhvis', stage: 'play', ids: [0, 5, 12, 3, 4, 17, 8, 9, 10, 11], idx: 2, startedAt: Date.now() - 1000 };
+  if (s === 'pause') return { ...g, paused: true, elapsedMs: 2500 };
+  if (s === 'done') return { ...g, stage: 'done', idx: 9 };
+  if (s === 'long') return { ...g, ids: [31, ...g.ids.slice(1)], idx: 0, paused: true, elapsedMs: 1500 };
+  return g;
 }
 
 function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
@@ -122,6 +130,7 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       current: { card: { id: 'u1', type: 'udfordring', text: 'x' }, text: 'Mikkel laver sit bedste hanegal. Nægger han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     tosandheder: [{ ...base, phase: 'game', round: 41, game: tosDemo(q.get('s')) }, []],
     flipcup: [{ ...base, phase: 'game', round: 50, game: q.get('s') === 'done' ? { ...fcDemo(), stage: 'done', winner: 'A' } : fcDemo() }, []],
+    drikhvis: [{ ...base, phase: 'game', round: 60, game: dhDemo(q.get('s')) }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
@@ -157,7 +166,7 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
   const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();

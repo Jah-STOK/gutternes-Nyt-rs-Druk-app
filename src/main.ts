@@ -5,7 +5,8 @@ import { getLastRoom, readState, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
-import { flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
+import { dueIn } from './game/games/drikhvis';
+import { drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { initHaptics } from './ui/haptics';
 import { h } from './ui/render';
@@ -36,6 +37,8 @@ function stop(): void {
   snap = null;
   seenMe = false;
   lastJson = '';
+  clearTimeout(dhTimer);
+  dhKey = '';
 }
 
 function showStart(message?: string, prefill?: string): void {
@@ -156,6 +159,33 @@ function autoFlipcup(s: RoomSnapshot): void {
   guardedWrite(s, next, key);
 }
 
+let dhTimer: ReturnType<typeof setTimeout> | undefined;
+let dhKey = '';
+
+/**
+ * Host drives "Drik hvis…": one timer per statement (keyed on room+round; every host write bumps the round),
+ * firing once the statement has been up STEP_MS. The write goes through guardedWrite, so a button press that
+ * got there first wins; if the write is skipped or fails we retry shortly.
+ */
+function autoDrikhvis(s: RoomSnapshot): void {
+  const st = s.room.state;
+  const g = st.game;
+  const active = isHost(s, getPlayerId()) && st.phase === 'game' && g?.kind === 'drikhvis' && g.stage === 'play' && !g.paused;
+  const key = active ? `${code}:${st.round}:drikhvis` : '';
+  if (key === dhKey) return;
+  clearTimeout(dhTimer);
+  dhKey = key;
+  if (!active || g?.kind !== 'drikhvis') return;
+  const fire = () => {
+    const cur = snap;
+    const cg = cur?.room.state.game;
+    if (!cur || dhKey !== key || cg?.kind !== 'drikhvis') return;
+    guardedWrite(cur, drikhvisNextState(cur), key);
+    dhTimer = setTimeout(() => { if (snap && dhKey === key) fire(); }, 1500);
+  };
+  dhTimer = setTimeout(fire, dueIn(g, Date.now()));
+}
+
 function onSnap(s: RoomSnapshot): void {
   const json = JSON.stringify(s);
   if (json === lastJson) return;
@@ -181,6 +211,7 @@ function onSnap(s: RoomSnapshot): void {
   autoSandhed(s);
   autoRodSort(s);
   autoFlipcup(s);
+  autoDrikhvis(s);
 }
 
 function enter(c: string): void {

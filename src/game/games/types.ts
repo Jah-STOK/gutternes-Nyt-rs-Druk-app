@@ -1,4 +1,4 @@
-export type GameKind = 'vandfald' | 'kongen' | 'rodsort' | 'sandhed' | 'forsaet' | 'quiz' | 'tosandheder' | 'flipcup';
+export type GameKind = 'vandfald' | 'kongen' | 'rodsort' | 'sandhed' | 'forsaet' | 'quiz' | 'tosandheder' | 'flipcup' | 'drikhvis';
 
 export interface VandfaldRound {
   kind: 'vandfald';
@@ -81,4 +81,18 @@ export interface FlipcupRound {
   round: number;
 }
 
-export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound | TosandhederRound | FlipcupRound;
+/** "Drik hvis…": the host reads statements aloud; the same statement shows on every phone and auto-advances. */
+export interface DrikhvisRound {
+  kind: 'drikhvis';
+  stage: 'play' | 'done';
+  /** Indexes into STATEMENTS, in the order they are shown. */
+  ids: number[];
+  idx: number;
+  /** Epoch ms when the current statement appeared (the timer bar is keyed on it). */
+  startedAt: number;
+  paused?: boolean;
+  /** Time already spent on the current statement while paused. */
+  elapsedMs?: number;
+}
+
+export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound | TosandhederRound | FlipcupRound | DrikhvisRound;

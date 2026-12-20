@@ -69,4 +69,6 @@ export interface GameState {
   /** Card counter at the last auto-started game/imposter (cooldown). */
   lastAutoCard?: number;
   lastAutoGame?: GameKind;
+  /** "Drik hvis…" statement indexes already shown in this room (no repeats across rounds). */
+  drikhvisUsed?: number[];
 }

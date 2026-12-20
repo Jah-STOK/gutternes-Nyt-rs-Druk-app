@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, GameState, Player } from '../game/types';
 import type { RoomSnapshot } from '../net/room';
 import { newGame } from '../game/logic';
-import { nextState, quizRevealState, resultState, sandhedResolveState, sandhedSkipState } from './actions';
+import { drikhvisAgainState, drikhvisNextState, drikhvisPauseState, nextState, quizRevealState, resultState, sandhedResolveState, sandhedSkipState } from './actions';
 
 const players: Player[] = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id.toUpperCase() }));
 const cards: Card[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, type: 'udfordring', text: `K${i}` }));
@@ -204,5 +204,31 @@ describe('quiz reveal', () => {
   });
   it('throws on double reveal', () => {
     expect(() => quizRevealState(snap(quiz(true)))).toThrow();
+  });
+});
+
+describe('drikhvis state', () => {
+  const dh = (over: Partial<import('../game/games/types').DrikhvisRound> = {}): GameState => ({
+    ...base(), phase: 'game', game: { kind: 'drikhvis', stage: 'play', ids: [1, 2, 3], idx: 0, startedAt: 1000, ...over } });
+  it('next bumps round (so a stale auto-advance is dropped) and moves on', () => {
+    const s = drikhvisNextState(snap(dh()), 7000);
+    expect(s.round).toBe(4);
+    expect(s.game).toMatchObject({ idx: 1, startedAt: 7000 });
+  });
+  it('pause toggles and bumps round', () => {
+    const p = drikhvisPauseState(snap(dh()), 3000);
+    expect(p.round).toBe(4);
+    expect(p.game).toMatchObject({ paused: true, elapsedMs: 2000 });
+    const r = drikhvisPauseState(snap(p), 9000);
+    expect(r.game).toMatchObject({ startedAt: 7000 });
+  });
+  it('again starts a fresh round with unused statements', () => {
+    const s = drikhvisAgainState(snap({ ...dh(), drikhvisUsed: [0, 1, 2] }), () => 0.3, 5000);
+    if (s.game?.kind !== 'drikhvis') throw new Error();
+    expect(s.game).toMatchObject({ stage: 'play', idx: 0, startedAt: 5000 });
+    expect(s.game.ids.some((i) => [0, 1, 2].includes(i))).toBe(false);
+  });
+  it('throws outside a drikhvis round', () => {
+    expect(() => drikhvisNextState(snap(base()))).toThrow();
   });
 });

@@ -11,6 +11,7 @@ import { isOption, nextQuiz } from '../game/games/quiz';
 import { QUIZ } from '../game/games/quizQuestions';
 import { hasNextTeller, nextTeller, revealTosandheder } from '../game/games/tosandheder';
 import { finishFlipcup, rematchFlipcup, skipActive, winnerOf, type Team } from '../game/games/flipcup';
+import { advanceDrikhvis, pauseDrikhvis, resumeDrikhvis } from '../game/games/drikhvis';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -174,6 +175,31 @@ export function flipcupRematchState(snap: RoomSnapshot): GameState {
   return { ...st, round: st.round + 1, game: rematchFlipcup(snap.players, Math.random, st.round + 1) };
 }
 
+/**
+ * Host: next "Drik hvis…" statement (auto timer and "Næste"). Every write bumps `round`, so a stale auto-advance
+ * that lost a race against a button press is dropped by main's compare-and-set.
+ */
+export function drikhvisNextState(snap: RoomSnapshot, now: number = Date.now()): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'drikhvis' || g.stage !== 'play') throw new Error('Ingen Drik hvis-runde');
+  return { ...st, round: st.round + 1, game: advanceDrikhvis(g, now) };
+}
+
+export function drikhvisPauseState(snap: RoomSnapshot, now: number = Date.now()): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'drikhvis' || g.stage !== 'play') throw new Error('Ingen Drik hvis-runde');
+  return { ...st, round: st.round + 1, game: g.paused ? resumeDrikhvis(g, now) : pauseDrikhvis(g, now) };
+}
+
+/** Host "Én runde til": 10 fresh statements (none already used in this room while the pool lasts). */
+export function drikhvisAgainState(snap: RoomSnapshot, rng: () => number = Math.random, now: number = Date.now()): GameState {
+  const st = snap.room.state;
+  if (st.game?.kind !== 'drikhvis') throw new Error('Ingen Drik hvis-runde');
+  return startGame(st, 'drikhvis', snap.players, rng, now);
+}
+
 /** "Tilbage til kort": always a plain card (never an auto event) and the cooldown restarts from here. */
 export function backToCardsState(snap: RoomSnapshot, cards: Card[] = getRoomCards(), rng: () => number = Math.random): GameState {
   const next = drawNext(snap.room.state, cards, snap.players, rng);
@@ -270,6 +296,9 @@ export function makeActions(
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
     flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
+    drikhvisNext: () => void run((s, c) => setState(c, drikhvisNextState(s))),
+    drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),
+    drikhvisAgain: () => void run((s, c) => setState(c, drikhvisAgainState(s))),
     setAutoSettings: (patch) => void run((s, c) => setState(c, autoSettingsState(s, patch))),
     removeRule: (text) => void run((s, c) => setState(c, removeRuleState(s, text))),
     answer: async (value) => {

@@ -27,6 +27,9 @@ export interface Actions {
   tosandhederNext(): void;
   flipcupSkip(team: Team): void;
   flipcupRematch(): void;
+  drikhvisNext(): void;
+  drikhvisPause(): void;
+  drikhvisAgain(): void;
   /** A function receives the latest settings at write time. */
   setAutoSettings(patch: AutoSettings | ((cur: AutoSettings | undefined) => AutoSettings)): void;
   removeRule(text: string): void;
