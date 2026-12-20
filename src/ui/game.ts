@@ -1,4 +1,4 @@
-import type { Card } from '../game/types';
+import { isVoteCard, type Card } from '../game/types';
 import { DEFAULT_CARDS } from '../game/cards';
 import { getCustomCards, withCustom } from '../net/cards';
 import { roleFor } from '../game/imposter';
@@ -7,6 +7,7 @@ import { playerChip } from './chips';
 import { confettiBurst } from './confetti';
 import { icon, type IconName } from './icons';
 import type { RoomCtx } from './types';
+import { ruleCardsLeft } from '../game/logic';
 import { miniGameScreen } from './games/index';
 import { gameMenu } from './games/menu';
 import {
@@ -62,13 +63,24 @@ function voteBlock(ctx: RoomCtx): HTMLElement[] {
 }
 
 function rulesStrip(ctx: RoomCtx): HTMLElement | null {
-  const { rules } = ctx.snap.room.state;
-  if (!rules.length) return null;
+  const st = ctx.snap.room.state;
+  const { rules } = st;
+  const expired = st.expiredRules ?? [];
+  if (!rules.length && !expired.length) return null;
+  const host = isHost(ctx.snap, ctx.me);
   return h(
     'div',
     { class: 'rules' },
-    h('strong', { class: 'rules-title' }, icon('sparkles', 20), 'Aktive regler'),
-    h('ul', null, rules.map((r) => h('li', null, r.text))),
+    rules.length ? h('strong', { class: 'rules-title' }, icon('sparkles', 20), rules.length === 1 ? 'Aktiv regel' : 'Aktive regler') : null,
+    rules.length
+      ? h('ul', { class: 'rule-list' }, rules.map((r, i) => {
+          const left = ruleCardsLeft(r, st);
+          return h('li', null,
+            h('span', { class: 'rule-text' }, r.text, h('small', { class: 'rule-left' }, left <= 1 ? 'sidste kort' : `${left} kort tilbage`)),
+            host ? h('button', { class: 'ghost rule-x', 'aria-label': 'Ophæv regel', disabled: !!ctx.busy, onclick: () => ctx.actions.removeRule(i) }, 'Ophæv') : null);
+        }))
+      : null,
+    ...expired.map((t) => h('p', { class: 'rule-gone' }, `Regel ophævet: ${t}`)),
   );
 }
 
@@ -114,7 +126,7 @@ export function hostGoneBox(ctx: RoomCtx): HTMLElement {
   );
 }
 
-const TYPE_ICON: Record<string, IconName> = { mest: 'vote', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles' };
+const TYPE_ICON: Record<string, IconName> = { mest: 'vote', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles' };
 let lastCardKey = '';
 let lastResultKey = '';
 
@@ -136,7 +148,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   const cur = st.current;
   if (!cur) return h('p', { class: 'hint center' }, 'Venter på næste kort…');
   const host = isHost(ctx.snap, ctx.me);
-  const isMest = cur.card.type === 'mest';
+  const isMest = isVoteCard(cur.card.type);
   const result = st.phase === 'result' ? st.result : undefined;
   const key = `${st.round}:${cur.card.id}`;
   const fresh = key !== lastCardKey;

@@ -21,6 +21,9 @@ export interface Actions {
   forsaetNext(): void;
   quizReveal(): void;
   quizNext(): void;
+  tosandhederReveal(): void;
+  tosandhederNext(): void;
+  removeRule(index: number): void;
   answer(value: string): void;
   claimHost(): void;
   leave(): void;

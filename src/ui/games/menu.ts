@@ -11,6 +11,7 @@ export const GAME_ICON: Record<GameKind, IconName> = {
   sandhed: 'question',
   forsaet: 'sparkles',
   quiz: 'vote',
+  tosandheder: 'mask',
 };
 
 let open = false;

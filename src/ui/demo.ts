@@ -32,7 +32,22 @@ function quizDemo(s: string | null): GameState['game'] {
   return { kind: 'quiz', qIndex: 2, questionIds: ids, rounds: [35, 36, 37], reveal: s === 'revealed' };
 }
 
+function tosDemo(s: string | null): GameState['game'] {
+  const order = ['p2', 'p4', 'p1', 'p6', 'p3', 'p5', 'p7', 'p8'];
+  if (s === 'reveal' || s === 'reveal-none' || s === 'reveal-all') {
+    const g: Record<string, number> = s === 'reveal-none' ? { p4: 1, p1: 3, p6: 1, p3: 3 }
+      : s === 'reveal-all' ? { p4: 2, p1: 2, p6: 2, p3: 2, p5: 2, p0: 2 }
+      : { p4: 2, p1: 3, p6: 2, p3: 1, p5: 3, p0: 2 };
+    return { kind: 'tosandheder', order, idx: 0, stage: 'reveal', rounds: [41], lie: 2, guesses: g };
+  }
+  return { kind: 'tosandheder', order, idx: 0, stage: 'tell', rounds: [41] };
+}
+
 function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
+  if (name === 'tosandheder') {
+    if (s === 'tell-open') return [{ player_id: 'p4', round: 41, value: '1' }];
+    return [{ player_id: 'p2', round: 41, value: '2' }, ...['p4', 'p1', 'p6', 'p3'].map((id, i) => ({ player_id: id, round: 41, value: String((i % 3) + 1) }))];
+  }
   if (name === 'forsaet') {
     const texts = ['Holde op med at sige "bare én til"', 'Lære at lave kransekage selv', 'Aldrig mere svare på mails efter kl. 20', 'Løbe en tur hver dag – ihvert fald i januar'];
     if (s === 'skriv') return [{ player_id: 'p1', round: 30, value: texts[0] }, { player_id: 'p4', round: 30, value: texts[1] }];
@@ -90,6 +105,13 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       prev: 'D9', current: 'SK', guess: 'hoj', correct: true } }, []],
     forsaet: [{ ...base, phase: 'game', round: q.get('s') === 'skriv' ? 30 : 31, game: forsaetDemo(q.get('s')) }, []],
     quiz: [{ ...base, phase: 'game', round: 37, game: quizDemo(q.get('s')) }, []],
+    hvem: [{ ...base, phase: 'card', round: 8, cards: 8, current: { card: { id: 'hvem-01', type: 'hvem', text: 'x' },
+      text: 'Hvem i dette rum ville sælge os alle for en gratis kebab kl. 04?', targets: [] }, rules: [] }, votes(5, 8, (i) => `p${i % 3}`)],
+    regler: [{ ...base, phase: 'card', round: 12, cards: 12, lastRuleCard: 12,
+      rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 99, untilCard: 14 }, { text: 'Drik med venstre hånd', untilRound: 99, untilCard: 12 }],
+      expiredRules: ['Man må ikke sige "nej"'],
+      current: { card: { id: 'u1', type: 'udfordring', text: 'x' }, text: 'Mikkel laver sit bedste hanegal. Nægger han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+    tosandheder: [{ ...base, phase: 'game', round: 41, game: tosDemo(q.get('s')) }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
@@ -125,8 +147,8 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
-  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : 'p0');
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.actions .ghost:not([disabled])')?.click();
 }

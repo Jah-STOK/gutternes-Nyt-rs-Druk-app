@@ -8,6 +8,7 @@ import { gameMenu } from './menu';
 import { kongenScreen } from './kongen';
 import { rodsortScreen } from './rodsort';
 import { sandhedScreen } from './sandhed';
+import { tosandhederScreen } from './tosandheder';
 import { vandfaldScreen } from './vandfald';
 
 /** Screen for phase 'game': dispatches on game.kind and adds the host controls. */
@@ -24,6 +25,7 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
     case 'sandhed': body = sandhedScreen(ctx, g, host); break;
     case 'forsaet': body = forsaetScreen(ctx, g, host); break;
     case 'quiz': body = quizScreen(ctx, g, host); break;
+    case 'tosandheder': body = tosandhederScreen(ctx, g, host); break;
     default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
   }
   // Host: the screen's own action buttons (top-level buttons / .actions rows) move into a sticky bar

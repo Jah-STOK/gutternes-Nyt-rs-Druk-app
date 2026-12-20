@@ -1,4 +1,4 @@
-import { cardCount, drawNext, tally } from '../game/logic';
+import { cardCount, drawNext, removeRule, tally } from '../game/logic';
 import { shouldAutoImposter, startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
 import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
@@ -8,6 +8,7 @@ import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
 import { forsaetWriters, startGaet } from '../game/games/forsaet';
 import { isOption, nextQuiz } from '../game/games/quiz';
 import { QUIZ } from '../game/games/quizQuestions';
+import { hasNextTeller, nextTeller, revealTosandheder } from '../game/games/tosandheder';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -130,6 +131,28 @@ export function quizNextState(snap: RoomSnapshot): GameState {
   return { ...st, round: n.round, game: n.game };
 }
 
+export function tosandhederRevealState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'tosandheder') throw new Error('Ingen runde af To sandheder og en løgn');
+  const present = snap.players.map((p) => p.id);
+  return { ...st, game: revealTosandheder(g, answersFor(snap, g.rounds[g.idx]), present) };
+}
+
+export function tosandhederNextState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'tosandheder') throw new Error('Ingen runde af To sandheder og en løgn');
+  const present = snap.players.map((p) => p.id);
+  if (!hasNextTeller(g, present)) throw new Error('Ingen flere fortællere');
+  const n = nextTeller(g, st.round, present);
+  return { ...st, round: n.round, game: n.game };
+}
+
+export function removeRuleState(snap: RoomSnapshot, index: number): GameState {
+  return removeRule(snap.room.state, index);
+}
+
 export function kongenDrawState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
@@ -206,6 +229,9 @@ export function makeActions(
     forsaetNext: () => void run((s, c) => setState(c, forsaetNextState(s))),
     quizReveal: () => void run((s, c) => setState(c, quizRevealState(s))),
     quizNext: () => void run((s, c) => setState(c, quizNextState(s))),
+    tosandhederReveal: () => void run((s, c) => setState(c, tosandhederRevealState(s))),
+    tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
+    removeRule: (index) => void run((s, c) => setState(c, removeRuleState(s, index))),
     answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>
       void free(async (s, c) => {
