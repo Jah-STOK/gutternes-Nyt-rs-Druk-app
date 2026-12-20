@@ -18,7 +18,7 @@ Et eget drukspil til nytårsaften for vennegruppen. Alle spiller på deres egen 
 - **Imposter-runde**: alle får det samme hemmelige ord på deres egen telefon, undtagen imposteren eller imposterne, der kun ser "Du er imposter" og kategorien.
   - Antal impostere: 3–6 spillere giver 1, 7–11 spillere giver 2, og 12–15 spillere giver 3.
   - Runden kører sådan: man siger et ord på skift, diskuterer og stemmer. Bliver alle impostere stemt ud, drikker imposterne. Ellers drikker alle andre.
-  - Runden kan startes af værten med en knap, og den dukker også op som kort i bunken.
+  - Runden kan startes af værten med en knap og starter automatisk cirka hver 10. runde.
   - Kræver mindst 3 spillere.
 
 ## Ikke-mål

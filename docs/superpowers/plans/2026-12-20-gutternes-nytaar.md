@@ -93,9 +93,10 @@ Folded into Task 2's `cards.ts` (content authored there); reviewer checks tone a
   - `startImposter(state: GameState, players: Player[], rng?): GameState`: increments round, sets phase `'imposter'`, picks a random word and imposters (distinct), clears `current` and `result`.
   - `roleFor(round: ImposterRound, playerId: string): { isImposter: boolean; text: string }`. A non-imposter gets the word. An imposter gets "Du er imposter! Kategori: {category}".
   - `imposterOutcome(round, votedOutIds: string[]): 'impostere_drikker' | 'alle_andre_drikker'`. If all imposters are in votedOutIds, imposters drink.
+  - `topVoted(votes: { target_id: string }[], n: number): string[]`: the n ids with the most votes (ties broken by first seen). Each player casts one vote; the imposters' "voted out" set = `topVoted(votes, imposterIds.length)`.
   - `words.ts` exports `IMPOSTER_WORDS: { category: string; words: string[] }[]`. At least 8 Danish categories (fx Nytår, Mad, Dyr, Steder i Danmark, Film, Sport, Job, Ting i et køkken) × 12 words.
 - Integration: `drawNext` treats a special card `{ id: 'imposter', type: 'udfordring' }` as a trigger. Ruling: instead, the host UI shows an "Imposter-runde" button and auto-starts one roughly every 10th round when players ≥ 3. Logic for this goes in `shouldAutoImposter(round: number, n: number): boolean`, which returns true when `round > 0 && round % 10 === 0 && n >= 3`.
-- [ ] Tests: imposterCount boundaries (2→0, 3→1, 6→1, 7→2, 11→2, 12→3, 15→3), startImposter picks distinct imposters of the right count among 15 players, roleFor texts, imposterOutcome both branches, shouldAutoImposter. RED → implement → GREEN → commit.
+- [ ] Tests: imposterCount boundaries (2→0, 3→1, 6→1, 7→2, 11→2, 12→3, 15→3), startImposter picks distinct imposters of the right count among 15 players, roleFor texts, imposterOutcome both branches, topVoted, shouldAutoImposter. RED → implement → GREEN → commit.
 
 ### Task 4: Room service (Supabase + realtime)
 
