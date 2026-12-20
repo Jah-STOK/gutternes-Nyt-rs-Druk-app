@@ -9,6 +9,7 @@ export interface Actions {
   vote(targetId: string): void;
   claimHost(): void;
   leave(): void;
+  ourCards(): void;
 }
 
 export interface RoomCtx {

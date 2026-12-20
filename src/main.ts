@@ -2,9 +2,11 @@ import './styles.css';
 import { clearLastRoom, getPlayerId } from './net/identity';
 import { getLastRoom, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
+import { loadCustomCards } from './net/cards';
 import { makeActions, resultState } from './ui/actions';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
+import { ourCardsScreen } from './ui/ourCards';
 import { startScreen } from './ui/start';
 import { currentVotes, isHost, voteProgress } from './ui/viewModel';
 
@@ -17,6 +19,7 @@ let seenMe = false;
 let lastJson = '';
 let autoShown = '';
 let busy = false;
+let cardsOpen = false;
 
 function stop(): void {
   unsub?.();
@@ -28,7 +31,14 @@ function stop(): void {
 
 function showStart(message?: string, prefill?: string): void {
   stop();
-  app.replaceChildren(startScreen({ code: prefill, message, onEnter: enter }));
+  cardsOpen = false;
+  app.replaceChildren(startScreen({ code: prefill, message, onEnter: enter, onOurCards: () => openCards(() => showStart(undefined, prefill)) }));
+}
+
+/** "Vores kort" screen; snapshots keep arriving in the background but never replace it. */
+function openCards(back: () => void): void {
+  cardsOpen = true;
+  app.replaceChildren(ourCardsScreen({ onBack: () => { cardsOpen = false; back(); } }));
 }
 
 const actions = makeActions(
@@ -48,10 +58,11 @@ const actions = makeActions(
     busy = b;
     render();
   },
+  () => openCards(render),
 );
 
 function render(): void {
-  if (!snap) return;
+  if (!snap || cardsOpen) return;
   const y = window.scrollY;
   app.replaceChildren(roomScreen({ code, me: getPlayerId(), snap, actions, busy }));
   window.scrollTo(0, y);
@@ -103,6 +114,7 @@ function enter(c: string): void {
       h('button', { class: 'ghost', onclick: () => { clearLastRoom(); showStart(); } }, 'Tilbage'),
     ),
   );
+  void loadCustomCards();
   void requestWakeLock();
   unsub = subscribe(c, onSnap);
 }

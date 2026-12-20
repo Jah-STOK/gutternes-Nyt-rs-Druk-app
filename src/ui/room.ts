@@ -11,6 +11,7 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
     'div',
     { class: 'menu-panel', hidden: !menuOpen },
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.claimHost(); } }, 'Bliv vært'),
+    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, 'Vores kort'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, 'Forlad spil'),
   );
   const toggle = h('button', {

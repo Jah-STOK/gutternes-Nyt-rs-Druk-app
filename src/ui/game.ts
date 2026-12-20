@@ -1,5 +1,6 @@
 import type { Card } from '../game/types';
 import { DEFAULT_CARDS } from '../game/cards';
+import { getCustomCards, withCustom } from '../net/cards';
 import { roleFor } from '../game/imposter';
 import { h } from './render';
 import type { RoomCtx } from './types';
@@ -7,9 +8,9 @@ import {
   TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
 } from './viewModel';
 
-/** Single source of the card list the host plays with. Task 6 extends this with custom cards. */
+/** Single source of the card list the host plays with: defaults plus the deck's custom cards (2× weight). */
 export function getRoomCards(): Card[] {
-  return DEFAULT_CARDS;
+  return withCustom(DEFAULT_CARDS, getCustomCards());
 }
 
 let holding = false;

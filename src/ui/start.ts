@@ -7,6 +7,7 @@ export interface StartOpts {
   code?: string;
   message?: string;
   onEnter(code: string): void;
+  onOurCards(): void;
 }
 
 /** Built once; never re-rendered from snapshots so typed text/focus survive. */
@@ -56,5 +57,6 @@ export function startScreen(opts: StartOpts): HTMLElement {
     code,
     join,
     error,
+    h('button', { class: 'ghost', onclick: opts.onOurCards }, 'Vores kort'),
   );
 }

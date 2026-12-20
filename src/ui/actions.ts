@@ -1,5 +1,6 @@
 import { drawNext, tally } from '../game/logic';
 import { shouldAutoImposter, startImposter, topVoted } from '../game/imposter';
+import { loadCustomCards } from '../net/cards';
 import { claimHost, leaveRoom, setState, vote } from '../net/room';
 import type { RoomSnapshot } from '../net/room';
 import type { Card, GameState } from '../game/types';
@@ -36,6 +37,7 @@ export function makeActions(
   patchVotes: (target: string) => void,
   onLeave: () => void,
   setBusy: (b: boolean) => void = () => undefined,
+  onOurCards: () => void = () => undefined,
 ): Actions {
   let busy = false;
   const run = async (fn: (snap: RoomSnapshot, code: string) => Promise<void> | void) => {
@@ -53,7 +55,11 @@ export function makeActions(
     }
   };
   return {
-    start: () => void run((s, c) => setState(c, drawNext(s.room.state, getRoomCards(), s.players))),
+    start: () =>
+      void run(async (s, c) => {
+        await loadCustomCards();
+        await setState(c, drawNext(s.room.state, getRoomCards(), s.players));
+      }),
     next: () => void run((s, c) => setState(c, nextState(s))),
     imposterRound: () => void run((s, c) => setState(c, startImposter(s.room.state, s.players))),
     showResult: () => void run((s, c) => setState(c, resultState(s))),
@@ -68,6 +74,7 @@ export function makeActions(
         await vote(c, s.room.state.round, target);
         patchVotes(target);
       }),
+    ourCards: onOurCards,
     claimHost: () => void run((_s, c) => claimHost(c)),
     leave: () => {
       if (!confirm('Vil du forlade spillet?')) return;

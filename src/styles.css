@@ -108,3 +108,17 @@ button:active:not(:disabled) { transform: scale(0.97); }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   button:active:not(:disabled) { transform: none; }
 }
+
+/* ---- Task 6: Vores kort ---- */
+textarea { width: 100%; font: inherit; font-size: 22px; padding: 12px 16px; color: var(--fg); background: var(--panel);
+  border: 2px solid #333355; border-radius: 14px; resize: vertical; min-height: var(--tap); }
+.pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button.pick { padding: 0 8px; font-size: 18px; }
+button.pick[aria-pressed='true'] { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+.ourcards h2 { margin: 8px 0 0; font-size: 22px; }
+.card-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.card-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 14px;
+  background: var(--panel); border-radius: 14px; }
+.card-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.card-row .tag { font-size: 16px; color: var(--gold); }
+.card-row button { flex: none; }

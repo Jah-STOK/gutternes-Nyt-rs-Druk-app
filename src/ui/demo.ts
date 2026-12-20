@@ -1,6 +1,9 @@
-// Dev-only: ?demo=lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result [&me=p3]
+// Dev-only: ?demo=ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result [&me=p3]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
+import type { CardType } from '../game/types';
+import type { CustomRow } from '../net/cards';
+import { ourCardsScreen, type CardsApi } from './ourCards';
 import { roomScreen } from './room';
 import type { Actions } from './types';
 
@@ -41,8 +44,24 @@ function snapFor(name: string): RoomSnapshot {
 export function runDemo(app: HTMLElement): void {
   const q = new URLSearchParams(location.search);
   const name = q.get('demo') || 'lobby';
+  if (name === 'ourcards') {
+    const rows: CustomRow[] = [
+      ['mest', 'Hvem er mest tilbøjelig til at ende i fontænen ved Rådhuspladsen?'],
+      ['udfordring', '{spiller} skal imitere Jens-Peters berømte "jeg kan godt køre" – ellers 3 slurke'],
+      ['aldrig', 'Jeg har aldrig grædt til Mikkels karaoke'],
+      ['regel', 'Alle skal sige "mon dog" efter hver sætning'],
+    ].map(([type, text], i) => ({ id: `d${i}`, deck: 'demodemo', type: type as CardType, text, created_at: '' }));
+    const api: CardsApi = {
+      list: async () => [...rows],
+      add: async (_d, type, text) => { const r = { id: `n${rows.length}`, deck: 'demodemo', type, text, created_at: '' }; rows.push(r); return r; },
+      del: async (_d, id) => { rows.splice(rows.findIndex((r) => r.id === id), 1); },
+    };
+    localStorage.setItem('gn_deck', 'demodemo');
+    app.replaceChildren(ourCardsScreen({ onBack: () => undefined, api }));
+    return;
+  }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, claimHost: noop, leave: noop };
+    vote: noop, claimHost: noop, leave: noop, ourCards: noop };
   app.replaceChildren(roomScreen({ code: 'KXMT', me: q.get('me') || 'p0', snap: snapFor(name), actions }));
 }
