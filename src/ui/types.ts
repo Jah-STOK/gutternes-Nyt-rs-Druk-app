@@ -15,5 +15,7 @@ export interface RoomCtx {
   code: string;
   me: string;
   snap: RoomSnapshot;
+  /** A host write is in flight: host buttons are disabled. */
+  busy?: boolean;
   actions: Actions;
 }

@@ -6,6 +6,11 @@ export function isHost(snap: RoomSnapshot, playerId: string): boolean {
   return snap.room.host_id === playerId;
 }
 
+/** Host's player row is gone (phone died / left): somebody must take over. */
+export function hostGone(snap: RoomSnapshot): boolean {
+  return !snap.players.some((p) => p.id === snap.room.host_id);
+}
+
 export function canStart(playerCount: number): boolean {
   return playerCount >= 2;
 }
@@ -31,7 +36,7 @@ export function myVote(snap: RoomSnapshot, playerId: string): string | undefined
 }
 
 export function namesOf(snap: RoomSnapshot, ids: string[]): string[] {
-  return ids.map((id) => snap.players.find((p) => p.id === id)?.name ?? '?');
+  return ids.flatMap((id) => snap.players.find((p) => p.id === id)?.name ?? []);
 }
 
 /** "A", "A og B", "A, B og C". */

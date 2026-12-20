@@ -1,6 +1,7 @@
 import { h } from './render';
 import type { RoomCtx } from './types';
-import { canStart, isHost } from './viewModel';
+import { hostBtn, hostGoneBox } from './game';
+import { canStart, hostGone, isHost } from './viewModel';
 
 export function playerGrid(ctx: RoomCtx): HTMLElement {
   const { players, room } = ctx.snap;
@@ -24,8 +25,10 @@ export function lobbyScreen(ctx: RoomCtx): HTMLElement {
     h('p', { class: 'hint' }, `${n}/15 spillere`),
     playerGrid(ctx),
     host
-      ? h('button', { class: 'big', disabled: !canStart(n), onclick: () => ctx.actions.start() }, 'Start')
-      : h('p', { class: 'hint' }, 'Venter på at værten starter…'),
+      ? hostBtn(ctx, 'Start', () => ctx.actions.start(), 'big', !canStart(n))
+      : hostGone(ctx.snap)
+        ? hostGoneBox(ctx)
+        : h('p', { class: 'hint' }, 'Venter på at værten starter…'),
     host && !canStart(n) ? h('p', { class: 'hint' }, 'Der skal mindst være 2 spillere') : null,
   );
 }

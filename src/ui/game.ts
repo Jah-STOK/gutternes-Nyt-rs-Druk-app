@@ -4,7 +4,7 @@ import { roleFor } from '../game/imposter';
 import { h } from './render';
 import type { RoomCtx } from './types';
 import {
-  TYPE_LABELS, canImposter, imposterView, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
+  TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
 } from './viewModel';
 
 /** Single source of the card list the host plays with. Task 6 extends this with custom cards. */
@@ -66,18 +66,33 @@ function rulesStrip(ctx: RoomCtx): HTMLElement | null {
   );
 }
 
+/** Host button: disabled and labelled "Vent…" while a write is in flight. */
+export function hostBtn(ctx: RoomCtx, label: string, fn: () => void, cls = 'big', off = false): HTMLElement {
+  return h('button', { class: cls, disabled: off || !!ctx.busy, onclick: fn }, ctx.busy ? 'Vent…' : label);
+}
+
 function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElement {
   const n = ctx.snap.players.length;
   return h(
     'div',
     { class: 'actions' },
     first,
-    h('button', { class: 'ghost', disabled: !canImposter(n), onclick: () => ctx.actions.imposterRound() }, 'Imposter-runde'),
+    hostBtn(ctx, 'Imposter-runde', () => ctx.actions.imposterRound(), 'ghost', !canImposter(n)),
   );
 }
 
-const nextBtn = (ctx: RoomCtx) => h('button', { class: 'big', onclick: () => ctx.actions.next() }, 'Næste kort');
-const waiting = () => h('p', { class: 'hint center' }, 'Venter på værten…');
+const nextBtn = (ctx: RoomCtx) => hostBtn(ctx, 'Næste kort', () => ctx.actions.next());
+const waiting = (ctx: RoomCtx) =>
+  hostGone(ctx.snap) ? hostGoneBox(ctx) : h('p', { class: 'hint center' }, 'Venter på værten…');
+
+export function hostGoneBox(ctx: RoomCtx): HTMLElement {
+  return h(
+    'div',
+    { class: 'rules' },
+    h('p', { class: 'center', style: 'margin:0 0 10px' }, 'Værten er væk – tryk ⋯ → Bliv vært'),
+    h('button', { class: 'big', onclick: () => ctx.actions.claimHost() }, 'Bliv vært'),
+  );
+}
 
 function cardScreen(ctx: RoomCtx): HTMLElement {
   const st = ctx.snap.room.state;
@@ -99,16 +114,16 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   ];
   if (result) {
     parts.push(h('div', { class: 'verdict' }, resultText(namesOf(ctx.snap, result.loserIds))));
-    parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting());
+    parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
   } else if (isMest) {
     parts.push(voteBlock(ctx));
     parts.push(
       host
-        ? hostButtons(ctx, h('button', { class: 'big', onclick: () => ctx.actions.showResult() }, 'Vis resultat'))
-        : null,
+        ? hostButtons(ctx, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult()))
+        : hostGone(ctx.snap) ? hostGoneBox(ctx) : null,
     );
   } else {
-    parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting());
+    parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
   }
   return h('section', { class: 'game' }, parts);
 }
@@ -130,7 +145,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       h('p', { class: 'center' }, 'Ordet var: ', h('strong', null, v.word), ` (${v.category})`),
       v.votedOutNames.length ? h('p', { class: 'hint center' }, `Afstemning pegede på ${joinNames(v.votedOutNames)}`) : null,
       h('div', { class: 'verdict' }, `${v.headline} 🍻`),
-      host ? hostButtons(ctx, nextBtn(ctx)) : waiting(),
+      host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx),
     );
   }
 
@@ -141,7 +156,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       head,
       h('p', { class: 'center' }, `Hvem er imposter? Stem på ${round.imposterIds.length > 1 ? `de ${round.imposterIds.length} der er mest mistænkelige` : 'den mest mistænkelige'}`),
       voteBlock(ctx),
-      host ? h('div', { class: 'actions' }, h('button', { class: 'big', onclick: () => ctx.actions.showResult() }, 'Vis resultat')) : null,
+      host ? h('div', { class: 'actions' }, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult())) : hostGone(ctx.snap) ? hostGoneBox(ctx) : null,
     );
   }
 
@@ -152,8 +167,8 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
     holdArea(roleFor(round, ctx.me).text),
     h('p', { class: 'center' }, 'Sig ét ord på skift – derefter afstemning'),
     host
-      ? h('div', { class: 'actions' }, h('button', { class: 'big', onclick: () => ctx.actions.startVoting() }, 'Afstemning'))
-      : waiting(),
+      ? h('div', { class: 'actions' }, hostBtn(ctx, 'Afstemning', () => ctx.actions.startVoting()))
+      : waiting(ctx),
   );
 }
 

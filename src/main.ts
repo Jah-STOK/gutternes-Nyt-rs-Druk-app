@@ -16,6 +16,7 @@ let unsub: (() => void) | null = null;
 let seenMe = false;
 let lastJson = '';
 let autoShown = '';
+let busy = false;
 
 function stop(): void {
   unsub?.();
@@ -43,12 +44,16 @@ const actions = makeActions(
     render();
   },
   () => showStart(),
+  (b) => {
+    busy = b;
+    render();
+  },
 );
 
 function render(): void {
   if (!snap) return;
   const y = window.scrollY;
-  app.replaceChildren(roomScreen({ code, me: getPlayerId(), snap, actions }));
+  app.replaceChildren(roomScreen({ code, me: getPlayerId(), snap, actions, busy }));
   window.scrollTo(0, y);
 }
 
@@ -77,6 +82,10 @@ function onSnap(s: RoomSnapshot): void {
       return;
     }
     seenMe = true;
+  } else if (!s.players.some((p) => p.id === me)) {
+    clearLastRoom();
+    showStart('Du er ikke længere med i rummet', code);
+    return;
   }
   snap = s;
   render();
@@ -94,6 +103,7 @@ function enter(c: string): void {
       h('button', { class: 'ghost', onclick: () => { clearLastRoom(); showStart(); } }, 'Tilbage'),
     ),
   );
+  void requestWakeLock();
   unsub = subscribe(c, onSnap);
 }
 
@@ -109,3 +119,16 @@ async function boot(): Promise<void> {
 }
 
 void boot();
+
+/** Keep the screen on while playing; silently ignored where unsupported. */
+type WakeLockNav = Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } };
+async function requestWakeLock(): Promise<void> {
+  try {
+    await (navigator as WakeLockNav).wakeLock?.request('screen');
+  } catch {
+    /* not allowed / unsupported */
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && unsub) void requestWakeLock();
+});
