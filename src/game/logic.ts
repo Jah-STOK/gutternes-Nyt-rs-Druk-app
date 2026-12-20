@@ -49,7 +49,12 @@ export function drawNext(
 
   if (idx === -1) {
     // Deck empty (or only unplayable cards left): reshuffle used cards back in.
-    deck = [...deck, ...shuffle(used, rng)];
+    const reshuffled = shuffle(used, rng);
+    const last = state.current?.card.id;
+    if (last && reshuffled.length > 1 && reshuffled[0] === last) {
+      reshuffled.push(reshuffled.shift()!);
+    }
+    deck = [...deck, ...reshuffled];
     used = [];
     idx = deck.findIndex(playable);
   }

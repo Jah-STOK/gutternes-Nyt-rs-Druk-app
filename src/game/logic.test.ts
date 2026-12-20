@@ -149,3 +149,18 @@ describe('DEFAULT_CARDS', () => {
     }
   });
 });
+
+describe('reshuffle no immediate repeat', () => {
+  it('never redraws the just-played card right after a reshuffle', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const rng = mulberry32(seed);
+      let s = newGame(cards, rng);
+      let prev = '';
+      for (let i = 0; i < 12; i++) {
+        s = drawNext(s, cards, players, rng);
+        expect(s.current!.card.id).not.toBe(prev);
+        prev = s.current!.card.id;
+      }
+    }
+  });
+});
