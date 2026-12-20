@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { drawNext, newGame, tally } from './logic';
+import type { Card, Player } from './types';
+
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const players: Player[] = [
+  { id: 'p1', name: 'Anders' },
+  { id: 'p2', name: 'Bo' },
+  { id: 'p3', name: 'Carsten' },
+];
+
+const cards: Card[] = [
+  { id: 'a', type: 'mest', text: 'Hvem er mest tilbøjelig til at sove til 12-slag?' },
+  { id: 'b', type: 'udfordring', text: '{spiller} og {spiller2} skåler. {spiller} drikker først.' },
+  { id: 'c', type: 'aldrig', text: 'Jeg har aldrig kysset nogen kl. 00.' },
+];
+
+describe('newGame', () => {
+  it('shuffles all ids into deck', () => {
+    const s = newGame(cards, mulberry32(1));
+    expect([...s.deck].sort()).toEqual(['a', 'b', 'c']);
+    expect(s.phase).toBe('lobby');
+    expect(s.round).toBe(0);
+    expect(s.used).toEqual([]);
+    expect(s.rules).toEqual([]);
+  });
+});
+
+describe('drawNext', () => {
+  it('substitutes distinct players and all occurrences', () => {
+    const only: Card[] = [cards[1]];
+    for (let seed = 1; seed < 20; seed++) {
+      const rng = mulberry32(seed);
+      const s = drawNext(newGame(only, rng), only, players, rng);
+      expect(s.phase).toBe('card');
+      expect(s.round).toBe(1);
+      expect(s.current!.text).not.toContain('{');
+      const [t1, t2] = s.current!.targets;
+      expect(t1).not.toBe(t2);
+      const n1 = players.find((p) => p.id === t1)!.name;
+      const n2 = players.find((p) => p.id === t2)!.name;
+      expect(s.current!.text).toBe(`${n1} og ${n2} skåler. ${n1} drikker først.`);
+    }
+  });
+
+  it('clears result and moves id from deck to used', () => {
+    const rng = mulberry32(3);
+    let s = newGame(cards, rng);
+    s = { ...s, result: { loserIds: ['p1'] }, phase: 'result' };
+    s = drawNext(s, cards, players, rng);
+    expect(s.result).toBeUndefined();
+    expect(s.phase).toBe('card');
+    expect(s.deck).toHaveLength(2);
+    expect(s.used).toEqual([s.current!.card.id]);
+  });
+
+  it('reshuffles when empty', () => {
+    const rng = mulberry32(5);
+    let s = newGame(cards, rng);
+    const seen: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      s = drawNext(s, cards, players, rng);
+      seen.push(s.current!.card.id);
+    }
+    expect(s.round).toBe(7);
+    expect(new Set(seen.slice(0, 3)).size).toBe(3);
+    expect(new Set(seen.slice(3, 6)).size).toBe(3);
+  });
+
+  it('skips cards needing two players when only one exists', () => {
+    const one = [players[0]];
+    for (let seed = 1; seed < 15; seed++) {
+      const rng = mulberry32(seed);
+      let s = newGame(cards, rng);
+      for (let i = 0; i < 6; i++) {
+        s = drawNext(s, cards, one, rng);
+        expect(s.current!.card.id).not.toBe('b');
+      }
+    }
+  });
+
+  it('regel card adds rule that expires', () => {
+    const regel: Card = { id: 'r', type: 'regel', text: '{spiller} er dommer.', rounds: 2 };
+    const fillers: Card[] = [0, 1, 2, 3, 4].map((i) => ({
+      id: `f${i}`,
+      type: 'mest' as const,
+      text: 'x',
+    }));
+    const all = [regel, ...fillers];
+    const rng = mulberry32(9);
+    let s = newGame(all, rng);
+    // force regel first
+    s = { ...s, deck: ['r', ...s.deck.filter((d) => d !== 'r')] };
+    s = drawNext(s, all, players, rng);
+    expect(s.rules).toHaveLength(1);
+    expect(s.rules[0].untilRound).toBe(3);
+    expect(s.rules[0].text).not.toContain('{');
+    s = drawNext(s, all, players, rng); // round 2
+    s = drawNext(s, all, players, rng); // round 3
+    expect(s.rules).toHaveLength(1);
+    s = drawNext(s, all, players, rng); // round 4
+    expect(s.rules).toHaveLength(0);
+  });
+
+  it('regel defaults to 5 rounds', () => {
+    const regel: Card = { id: 'r', type: 'regel', text: 'Ingen siger navne.' };
+    const rng = mulberry32(2);
+    const s = drawNext(newGame([regel], rng), [regel], players, rng);
+    expect(s.rules[0].untilRound).toBe(6);
+  });
+});
+
+describe('tally', () => {
+  it('with tie picks all tied', () => {
+    expect(
+      tally([{ target_id: 'a' }, { target_id: 'b' }, { target_id: 'a' }, { target_id: 'b' }, { target_id: 'c' }]).sort(),
+    ).toEqual(['a', 'b']);
+  });
+  it('single winner', () => {
+    expect(tally([{ target_id: 'a' }, { target_id: 'b' }, { target_id: 'a' }])).toEqual(['a']);
+  });
+  it('empty returns []', () => {
+    expect(tally([])).toEqual([]);
+  });
+});
+
+describe('DEFAULT_CARDS', () => {
+  it('has >=25 per type, unique ids, valid placeholders', async () => {
+    const { DEFAULT_CARDS } = await import('./cards');
+    for (const t of ['mest', 'udfordring', 'aldrig', 'regel'] as const) {
+      expect(DEFAULT_CARDS.filter((c) => c.type === t).length).toBeGreaterThanOrEqual(25);
+    }
+    expect(new Set(DEFAULT_CARDS.map((c) => c.id)).size).toBe(DEFAULT_CARDS.length);
+    for (const c of DEFAULT_CARDS) {
+      expect(c.text.replace(/\{spiller2?\}/g, '')).not.toMatch(/[{}]/);
+      if (c.text.includes('{spiller2}')) expect(c.text).toContain('{spiller}');
+      if (c.type === 'regel') expect(c.rounds).toBeGreaterThanOrEqual(3);
+      if (c.type === 'regel') expect(c.rounds).toBeLessThanOrEqual(8);
+      if (c.type === 'aldrig') expect(c.text.startsWith('Jeg har aldrig ')).toBe(true);
+    }
+  });
+});
