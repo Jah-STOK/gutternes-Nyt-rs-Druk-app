@@ -1,6 +1,7 @@
 import { ALL_KINDS, gameBlockReason, gameLabel, minPlayers } from '../../game/games/framework';
 import type { GameKind } from '../../game/games/types';
 import { h } from '../render';
+import { stopConfetti } from '../confetti';
 import { icon, type IconName } from '../icons';
 import type { RoomCtx } from '../types';
 import { autoSettingsPanel } from './autosettings';
@@ -11,7 +12,7 @@ export const GAME_ICON: Record<GameKind, IconName> = {
   rodsort: 'cards',
   sandhed: 'question',
   forsaet: 'sparkles',
-  quiz: 'vote',
+  quiz: 'glass',
   tosandheder: 'mask',
   flipcup: 'cup',
 };
@@ -29,7 +30,7 @@ export function syncMenu(host: boolean, phase: string): void {
 export function gameMenu(ctx: RoomCtx): HTMLElement[] {
   const n = ctx.snap.players.length;
   const sheet = h('div', { class: 'sheet-wrap', hidden: !open });
-  const setOpen = (v: boolean) => { open = v; sheet.hidden = !v; };
+  const setOpen = (v: boolean) => { open = v; sheet.hidden = !v; if (v) stopConfetti(); };
   const rows = ALL_KINDS.map((kind) => {
     const reason = gameBlockReason(kind, n);
     return h(

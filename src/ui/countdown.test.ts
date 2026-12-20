@@ -20,8 +20,9 @@ describe('countdown', () => {
     expect(isMidnightWindow(d('2026-12-31T12:00:00'))).toBe(false);
   });
   it('countdownLabel', () => {
-    expect(countdownLabel(d('2026-12-31T21:45:53'))).toBe('02:14:07 til 2027');
-    expect(countdownLabel(d('2026-12-20T12:00:00'))).toBe('276:00:00 til 2027');
+    expect(countdownLabel(d('2026-12-31T21:45:53'))).toBe('⏳ 02:14:07 til 2027');
+    expect(countdownLabel(d('2026-12-20T12:00:00'))).toBe('⏳ 11 dage 12:00:00 til 2027');
+    expect(countdownLabel(d('2026-12-30T12:00:00'))).toBe('⏳ 1 dag 12:00:00 til 2027');
   });
   it('countdownLabel on 1 January says Godt nytår', () => {
     expect(countdownLabel(d('2027-01-01T00:06:00'))).toBe('Godt nytår! 🎆');

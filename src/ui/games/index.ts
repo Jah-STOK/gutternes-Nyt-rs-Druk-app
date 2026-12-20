@@ -41,6 +41,6 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
         h('div', { class: 'host-bar-row' },
           hostBtn(ctx, 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
           ...gameMenu(ctx)))
-    : waitingFor(ctx, 'Venter på værten…');
-  return h('section', { class: 'game' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
+    : g.kind === 'flipcup' && g.stage === 'play' ? null : waitingFor(ctx, 'Venter på værten…');
+  return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
 }

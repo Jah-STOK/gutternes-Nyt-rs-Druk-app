@@ -186,8 +186,8 @@ export function autoSettingsState(snap: RoomSnapshot, patch: AutoSettings | ((cu
   return { ...st, settings: { ...st.settings, ...p } };
 }
 
-export function removeRuleState(snap: RoomSnapshot, index: number): GameState {
-  return removeRule(snap.room.state, index);
+export function removeRuleState(snap: RoomSnapshot, text: string): GameState {
+  return removeRule(snap.room.state, text);
 }
 
 export function kongenDrawState(snap: RoomSnapshot): GameState {
@@ -271,7 +271,7 @@ export function makeActions(
     flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
     setAutoSettings: (patch) => void run((s, c) => setState(c, autoSettingsState(s, patch))),
-    removeRule: (index) => void run((s, c) => setState(c, removeRuleState(s, index))),
+    removeRule: (text) => void run((s, c) => setState(c, removeRuleState(s, text))),
     answer: async (value) => {
       const s = getSnap();
       if (!s) return false;

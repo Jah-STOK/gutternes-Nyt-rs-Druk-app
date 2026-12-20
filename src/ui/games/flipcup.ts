@@ -209,8 +209,9 @@ function board(ctx: RoomCtx, g: FlipcupRound, answers: { player_id: string; roun
       const twice = o.filter((x) => x === id).length > 1;
       return h('div', { class: 'fc-slot' + (i < prog ? ' done' : '') + (i === act ? ' active' : '') },
         h('span', { class: 'fc-tick' }, i < prog ? '✓' : String(i + 1)),
-        h('span', { class: 'fc-name' + (id === ctx.me ? ' me' : ''), title: p.name }, p.name),
-        twice ? h('span', { class: 'fc-x2' }, `${n}/2`) : null);
+        h('span', { class: 'fc-who' },
+          h('span', { class: 'fc-name' + (id === ctx.me ? ' me' : ''), title: p.name }, p.name),
+          twice ? h('span', { class: 'fc-x2' }, `${n}/2 flip`) : null));
     });
     return h('div', { class: `fc-col fc-col--${t.toLowerCase()}` },
       h('div', { class: 'fc-colhead' }, h('strong', null, TEAM_NAME[t]), h('span', { class: 'fc-count' }, `${prog}/${o.length}`)),

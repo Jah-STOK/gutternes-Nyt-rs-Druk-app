@@ -294,8 +294,13 @@ describe('ruleCardsLeft / removeRule', () => {
     expect(ruleCardsLeft({ text: 'x', untilRound: 11 }, st({ round: 9 }))).toBe(3);
   });
   it('removeRule drops one and reports it', () => {
-    const s = removeRule(st({ rules: [{ text: 'a', untilRound: 9 }, { text: 'b', untilRound: 9 }] }), 0);
+    const s = removeRule(st({ rules: [{ text: 'a', untilRound: 9 }, { text: 'b', untilRound: 9 }] }), 'a');
     expect(s.rules.map((r) => r.text)).toEqual(['b']);
     expect(s.expiredRules).toEqual(['a']);
+  });
+  it('removeRule is by text, not position, and ignores unknown text', () => {
+    const base = st({ rules: [{ text: 'a', untilRound: 9 }, { text: 'b', untilRound: 9 }] });
+    expect(removeRule(base, 'b').rules.map((r) => r.text)).toEqual(['a']);
+    expect(removeRule(base, 'zzz')).toBe(base);
   });
 });

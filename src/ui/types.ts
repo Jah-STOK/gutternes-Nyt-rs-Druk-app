@@ -29,7 +29,7 @@ export interface Actions {
   flipcupRematch(): void;
   /** A function receives the latest settings at write time. */
   setAutoSettings(patch: AutoSettings | ((cur: AutoSettings | undefined) => AutoSettings)): void;
-  removeRule(index: number): void;
+  removeRule(text: string): void;
   /** Resolves true when the write succeeded (demo noop returns undefined). */
   answer(value: string): Promise<boolean> | void;
   claimHost(): void;
