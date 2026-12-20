@@ -245,26 +245,35 @@ button.game-row:disabled { opacity: 0.5; }
 .game-info small { font-size: 20px; color: var(--fg-muted); }
 .card-type .icon { flex: none; }
 
+/* ---- Sticky host action bar (game screens) ---- */
+.host-bar { margin-top: auto; position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; margin-left: -20px; margin-right: -20px; margin-bottom: -24px; padding: 28px 20px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 30%); }
+.host-bar .actions { gap: 8px; }
+.host-bar-row { display: flex; gap: 8px; }
+.host-bar-row button { flex: 1; min-height: 48px; padding: 0 12px; white-space: nowrap; }
+.host-bar button { min-height: 52px; }
+.host-bar .host-bar-row button { min-height: 48px; }
+
 /* ---- Playing cards ---- */
-.pcard { position: relative; flex: none; width: 152px; aspect-ratio: 5 / 7; border-radius: 14px; background: #fffdf7; color: #14131f;
+.pcard { position: relative; flex: none; width: 120px; aspect-ratio: 5 / 7; border-radius: 14px; background: #fffdf7; color: #14131f;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.25); font-family: var(--font-head); }
 .pcard-red { color: #d11f3a; }
 .pcard-black { color: #14131f; }
-.pcard-pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 80px; line-height: 1; }
+.pcard-pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 62px; line-height: 1; }
 .pcard-corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.pcard-corner b { font-size: 28px; font-weight: 700; }
-.pcard-corner i { font-style: normal; font-size: 22px; }
-.pcard-corner.tl { top: 8px; left: 9px; }
-.pcard-corner.br { bottom: 8px; right: 9px; }
+.pcard-corner b { font-size: 22px; font-weight: 700; }
+.pcard-corner i { font-style: normal; font-size: 17px; }
+.pcard-corner.tl { top: 6px; left: 8px; }
+.pcard-corner.br { bottom: 6px; right: 8px; }
 .pcard-back { background: #2a1a5e;
   background-image: repeating-linear-gradient(45deg, rgba(245, 197, 66, 0.55) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(245, 197, 66, 0.55) 0 2px, transparent 2px 10px);
   border: 6px solid #fffdf7; outline: 2px solid var(--gold); outline-offset: -10px; display: grid; place-items: center; }
-.pcard-back-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-size: 30px; color: #1a1205;
+.pcard-back-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; color: #1a1205;
   background: radial-gradient(circle, #ffd96b, var(--gold-2)); box-shadow: 0 0 0 3px #2a1a5e; }
 .pcard-flip { animation: flip-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.card-stage { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 4px 0 18px; }
-.card-stage.two .pcard { width: 118px; }
-.card-stage.two .pcard-pip { font-size: 62px; }
+.card-stage { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.card-stage.two .pcard { width: 104px; }
+.card-stage.two .pcard-pip { font-size: 54px; }
 
 /* Kongens bæger */
 .card--kongen { --cc: #b45309; }
@@ -317,3 +326,4 @@ button.quiz-opt:disabled { opacity: 1; }
 .scoreboard li { display: flex; gap: 10px; padding: 8px 14px; border-radius: var(--r-ctl); background: var(--glass); border: 1px solid var(--glass-border); }
 .sb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-score { font-family: var(--font-head); font-weight: 700; color: var(--gold); }
+.screen > .game { flex: 1; }

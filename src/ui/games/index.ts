@@ -26,10 +26,17 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
     case 'quiz': body = quizScreen(ctx, g, host); break;
     default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
   }
+  // Host: the screen's own action buttons (top-level buttons / .actions rows) move into a sticky bar
+  // together with "Tilbage til kort" + "Lege", so the primary action never sits below the fold.
+  const isAct = (el: HTMLElement) => el.tagName === 'BUTTON' || el.classList.contains('actions');
+  const acts = host ? body.filter(isAct) : [];
+  if (host) body = body.filter((el) => !isAct(el));
   const controls = host
-    ? h('div', { class: 'actions' },
-        hostBtn(ctx, 'Tilbage til kort', () => ctx.actions.backToCards(), 'big', false, 'cards'),
-        ...gameMenu(ctx))
+    ? h('div', { class: 'host-bar' },
+        acts,
+        h('div', { class: 'host-bar-row' },
+          hostBtn(ctx, 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
+          ...gameMenu(ctx)))
     : waitingFor(ctx, 'Venter på værten…');
   return h('section', { class: 'game' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
 }
