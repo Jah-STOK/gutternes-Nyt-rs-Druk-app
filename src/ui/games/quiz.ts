@@ -74,6 +74,7 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
   } else {
     const ids = ctx.snap.players.map((p) => p.id);
     const drinkers = quizDrinkers(q.correct, st.round, answers, ids);
+    out.splice(1, 0, h('p', { class: 'quip' }, q.quip));
     out.push(
       drinkers.length
         ? h('div', { class: 'rules' },

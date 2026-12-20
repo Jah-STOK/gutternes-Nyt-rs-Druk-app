@@ -3,17 +3,20 @@ import { newDeck, rankOf } from './cards52';
 
 type Rng = () => number;
 
-/** Neutral groups for the "4 = Gruppe" card (8+). */
+/** Cheeky behaviour-based groups for the "4 = Gruppe" card (8+). Never about appearance or identity. */
 export const GROUPS = [
-  'alle med briller',
-  'alle i sort tøj',
-  'alle der er yngre end værten',
-  'alle der har sko på',
-  'alle der har fødselsdag i første halvår',
-  'alle med ur på',
-  'alle der kom i bil i dag',
-  'alle med kort hår',
-  'alle der har rejst til udlandet i år',
+  "alle der har sendt en SMS til en eks i år",
+  "alle der har ghostet nogen",
+  "alle der har grædt til en reklame",
+  "alle der har sovet i tøjet i weekenden",
+  "alle der aldrig har holdt et nytårsforsæt",
+  "alle der har googlet sig selv",
+  "alle der har lyttet til en playliste om et brud",
+  "alle der har kysset nogen, de fortrød, ved en fest",
+  "alle der har skrevet \"vi ses!\" uden at mene det",
+  "alle der har skiftet profilbillede på Tinder i år",
+  "alle der har været på tømmermænds-Netto nytårsdag",
+  "alle der har drukket mere end planlagt i aften",
 ];
 
 export function initKongen(rng: Rng = Math.random): KongenRound {
