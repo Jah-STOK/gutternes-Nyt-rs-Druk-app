@@ -162,6 +162,12 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): ()
   };
 }
 
+/** Fresh read of the room's current state (used to compare-and-set before auto-writes). */
+export async function readState(code: string): Promise<GameState | null> {
+  const r = await getClient().from('rooms').select('state').eq('code', normCode(code)).maybeSingle();
+  return r.error || !r.data ? null : (r.data as { state: GameState }).state;
+}
+
 export async function setState(code: string, state: GameState): Promise<void> {
   const { error } = await getClient().from('rooms').update({ state: { ...state, v: APP_VERSION } }).eq('code', normCode(code));
   fail(error);

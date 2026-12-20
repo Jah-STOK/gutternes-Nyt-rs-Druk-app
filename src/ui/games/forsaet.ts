@@ -4,7 +4,7 @@ import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
 import { hostBtn } from '../game';
 import { answersFor, joinNames, myVote, namesOf, voteProgress, currentVotes } from '../viewModel';
-import { cleanForsaet, forsaetOutcome, forsaetWriters, MAX_LEN, MIN_WRITERS } from '../../game/games/forsaet';
+import { cleanForsaet, forsaetOutcome, forsaetWriters, MAX_FORSAET, MAX_LEN, MIN_WRITERS } from '../../game/games/forsaet';
 import type { RoomCtx } from '../types';
 import type { ForsaetRound } from '../../game/games/types';
 
@@ -42,6 +42,7 @@ function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
     send,
   ];
   if (mine) out.push(h('p', { class: 'hint center' }, 'Sendt – du kan stadig rette det'));
+  if (writers.length > MAX_FORSAET) out.push(h('p', { class: 'hint center' }, `Maks ${MAX_FORSAET} forsæt bliver læst op`));
   if (host) {
     out.push(hostBtn(ctx, 'Gæt', () => ctx.actions.forsaetGaet(), 'big', writers.length < MIN_WRITERS, 'eye'));
     if (writers.length < MIN_WRITERS) out.push(h('p', { class: 'hint center' }, `Mindst ${MIN_WRITERS} skal have skrevet`));
@@ -81,7 +82,7 @@ function svar(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
   if (key !== lastRevealKey) setTimeout(() => confettiBurst(), 0);
   lastRevealKey = key;
   const drinkText = o.authorDrinks > 0
-    ? `${name} drikker ${o.authorDrinks} ${o.authorDrinks === 1 ? 'tår' : 'tåre'}`
+    ? `${name} drikker ${o.authorDrinks} tår`
     : votes.length === 0
       ? 'Ingen gættede – ingen drikker'
       : `Ingen gættede det – ${joinNames(namesOf(ctx.snap, o.wrongIds))} drikker`;

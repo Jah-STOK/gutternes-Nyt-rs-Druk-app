@@ -46,8 +46,8 @@ export function drawKongen(r: KongenRound, rng: Rng = Math.random): KongenRound 
 
 const RULES: Record<string, { title: string; text: string }> = {
   A: { title: 'Vandfald', text: 'Alle drikker – ingen stopper før den foran dig.' },
-  '2': { title: 'Du', text: 'Giv 2 tåre til én.' },
-  '3': { title: 'Mig', text: 'Drik 3 tåre selv.' },
+  '2': { title: 'Du', text: 'Giv 2 tår til én.' },
+  '3': { title: 'Mig', text: 'Drik 3 tår selv.' },
   '4': { title: 'Gruppe', text: 'Drik, hvis du hører til gruppen.' },
   '5': { title: 'Tommelfinger', text: 'Læg tommelen på bordet – den sidste drikker.' },
   '6': { title: 'Kategori', text: 'Vælg en kategori – den der fejler, drikker.' },
@@ -62,6 +62,6 @@ const RULES: Record<string, { title: string; text: string }> = {
 
 export function ruleFor(code: string, kings: number): { title: string; text: string } {
   const rank = rankOf(code);
-  if (rank === 'K' && kings >= 4) return { title: 'Kongens bæger', text: 'Du drikker kongens bæger! 👑' };
+  if (rank === 'K' && kings >= 4) return { title: 'Kongens bæger', text: 'Du drikker 3 tår af kongens bæger! 👑' };
   return RULES[rank] ?? { title: 'Kort', text: '' };
 }

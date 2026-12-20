@@ -26,7 +26,7 @@ describe('kongen', () => {
     r = drawKongen(r);
     expect(r.kings).toBe(4);
     expect(kongenDone(r)).toBe(true);
-    expect(ruleFor(r.current!, r.kings).text).toBe('Du drikker kongens bæger! 👑');
+    expect(ruleFor(r.current!, r.kings).text).toBe('Du drikker 3 tår af kongens bæger! 👑');
   });
   it('extra set on 4 and cleared after', () => {
     let r = drawKongen(round(['H4', 'S9']), () => 0);

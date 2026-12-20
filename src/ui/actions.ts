@@ -7,6 +7,7 @@ import type { Card, GameState } from '../game/types';
 import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
 import { forsaetWriters, startGaet } from '../game/games/forsaet';
 import { isOption, nextQuiz } from '../game/games/quiz';
+import { QUIZ } from '../game/games/quizQuestions';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
@@ -124,7 +125,7 @@ export function quizRevealState(snap: RoomSnapshot): GameState {
 export function quizNextState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
-  if (g?.kind !== 'quiz' || !g.reveal) throw new Error('Ingen quiz-runde');
+  if (g?.kind !== 'quiz' || (!g.reveal && QUIZ[g.questionIds[g.qIndex]])) throw new Error('Ingen quiz-runde');
   const n = nextQuiz(g, st.round);
   return { ...st, round: n.round, game: n.game };
 }

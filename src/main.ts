@@ -1,7 +1,9 @@
 import './styles.css';
+import { APP_VERSION } from './config';
 import { clearLastRoom, getPlayerId } from './net/identity';
-import { getLastRoom, setState, subscribe } from './net/room';
+import { getLastRoom, readState, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
+import type { GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
 import { makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
@@ -67,11 +69,44 @@ const actions = makeActions(
   () => openCards(render),
 );
 
+function updateBanner(): HTMLElement {
+  return h('button', { class: 'update-banner', onclick: () => location.reload() }, 'Ny version – genindlæs');
+}
+
 function render(): void {
   if (!snap || cardsOpen) return;
   const y = window.scrollY;
-  app.replaceChildren(roomScreen({ code, me: getPlayerId(), snap, actions, busy }));
+  try {
+    const screen = roomScreen({ code, me: getPlayerId(), snap, actions, busy });
+    const newer = (snap.room.state.v ?? 0) > APP_VERSION;
+    app.replaceChildren(...(newer ? [updateBanner(), screen] : [screen]));
+  } catch (e) {
+    console.error('render failed', e);
+    app.replaceChildren(
+      h('main', { class: 'screen' }, h('button', { class: 'ghost', onclick: () => location.reload() }, 'Noget gik galt – tryk for at genindlæse')),
+    );
+  }
   window.scrollTo(0, y);
+}
+
+/**
+ * Auto-writes must not resurrect a state the host has already left: skip while a host button write is
+ * in flight, and compare round+phase against a fresh read right before writing.
+ */
+function guardedWrite(s: RoomSnapshot, next: GameState, key: string): void {
+  const c = code;
+  const reset = () => { if (autoShown === key) autoShown = ''; };
+  if (busy) { reset(); return; }
+  const was = s.room.state;
+  void (async () => {
+    try {
+      const cur = await readState(c);
+      if (busy || c !== code || !cur || cur.round !== was.round || cur.phase !== was.phase) { reset(); return; }
+      await setState(c, next);
+    } catch {
+      reset();
+    }
+  })();
 }
 
 /** Host auto-reveals the result once everyone has voted. */
@@ -84,7 +119,7 @@ function autoResult(s: RoomSnapshot): void {
   const key = `${code}:${st.round}`;
   if (autoShown === key) return;
   autoShown = key;
-  setState(code, resultState(s)).catch(() => (autoShown = ''));
+  guardedWrite(s, resultState(s), key);
 }
 
 /** Host fills in the sandhed/konsekvens text once, as soon as the chosen player has answered. */
@@ -95,7 +130,7 @@ function autoSandhed(s: RoomSnapshot): void {
   const key = `${code}:${s.room.state.round}:sandhed`;
   if (autoShown === key) return;
   autoShown = key;
-  setState(code, next).catch(() => (autoShown = ''));
+  guardedWrite(s, next, key);
 }
 
 /** Host draws the rød/sort card once, as soon as the chosen player has guessed. */
@@ -106,7 +141,7 @@ function autoRodSort(s: RoomSnapshot): void {
   const key = `${code}:${s.room.state.round}:rodsort`;
   if (autoShown === key) return;
   autoShown = key;
-  setState(code, next).catch(() => (autoShown = ''));
+  guardedWrite(s, next, key);
 }
 
 function onSnap(s: RoomSnapshot): void {
@@ -129,6 +164,7 @@ function onSnap(s: RoomSnapshot): void {
   clearTimeout(connectTimer);
   snap = s;
   render();
+  // render() never throws, so the host's auto-actions always run
   autoResult(s);
   autoSandhed(s);
   autoRodSort(s);

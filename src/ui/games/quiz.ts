@@ -17,7 +17,7 @@ const head = (g: QuizRound) =>
 
 function summary(ctx: RoomCtx, g: QuizRound): HTMLElement[] {
   const ids = ctx.snap.players.map((p) => p.id);
-  const scores = quizScores(g.rounds, ctx.snap.answers, g.questionIds);
+  const scores = quizScores(g.rounds, ctx.snap.answers, g.questionIds, g.picks);
   const tops = topScorers(scores, ids);
   const key = `${ctx.snap.room.state.round}:${g.questionIds.join(',')}`;
   if (tops.length && key !== lastSummary) setTimeout(() => confettiBurst(), 0);
@@ -28,12 +28,12 @@ function summary(ctx: RoomCtx, g: QuizRound): HTMLElement[] {
       head(g),
       tops.length
         ? [
-            h('div', { class: 'card-text' }, tops.length > 1 ? 'Flest rigtige:' : 'Flest rigtige:'),
+            h('div', { class: 'card-text' }, 'Flest rigtige:'),
             h('div', { class: tops.length === 1 ? 'losers one' : 'losers' },
               ctx.snap.players.filter((p) => tops.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))),
-            h('div', { class: 'verdict-tag ok', style: 'margin-top:14px' }, `giver ${QUIZ_PRIZE} tåre ud`),
+            h('div', { class: 'verdict-tag ok', style: 'margin-top:14px' }, `giver ${QUIZ_PRIZE} tår ud`),
           ]
-        : h('div', { class: 'card-text' }, 'Ingen fik noget rigtigt – ingen giver tåre ud')),
+        : h('div', { class: 'card-text' }, 'Ingen fik noget rigtigt – ingen giver tår ud')),
     h('ol', { class: 'scoreboard' },
       ranked.map((p) => h('li', null, h('span', { class: 'sb-name' }, p.name), h('span', { class: 'sb-score' }, `${scores[p.id] ?? 0}/${g.questionIds.length}`)))),
   ];
@@ -43,7 +43,16 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
   if (g.qIndex >= g.questionIds.length) return summary(ctx, g);
   const st = ctx.snap.room.state;
   const q = QUIZ[g.questionIds[g.qIndex]];
-  const answers = answersFor(ctx.snap, st.round).filter((a) => isOption(a.value));
+  if (!q) {
+    return [
+      h('div', { class: 'card card--quiz' }, head(g), h('div', { class: 'card-text quiz-q' }, 'Spørgsmålet kunne ikke findes – spring videre.')),
+      ...(host ? [hostBtn(ctx, 'Spring over', () => ctx.actions.quizNext(), 'big', false, 'next')] : []),
+    ];
+  }
+  const live = answersFor(ctx.snap, st.round).filter((a) => isOption(a.value));
+  // After reveal only the answers locked by the host count (late taps from stale phones are ignored).
+  const locked = g.reveal ? g.picks?.[g.qIndex] : undefined;
+  const answers = locked ? Object.entries(locked).map(([player_id, value]) => ({ player_id, round: st.round, value })) : live;
   const mine = answers.find((a) => a.player_id === ctx.me)?.value;
   const total = ctx.snap.players.length;
   const counts = [0, 0, 0, 0];

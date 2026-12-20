@@ -28,7 +28,7 @@ export function rodsortScreen(ctx: RoomCtx, g: RodSortRound, host: boolean): HTM
         head,
         h('div', { class: 'card-stage two' }, cards),
         h('div', { class: `verdict-tag ${ok ? 'ok' : 'no'}` }, ok ? 'Rigtigt!' : 'Forkert!'),
-        h('div', { class: 'card-text' }, ok ? `${name} giver 2 tåre væk` : `${name} drikker 2 tåre`),
+        h('div', { class: 'card-text' }, ok ? `${name} giver 2 tår væk` : `${name} drikker 2 tår`),
         h('p', { class: 'hint', style: 'margin-top:6px' }, `Gættede: ${GUESS_LABEL[g.guess!] ?? g.guess}`),
         chip),
     ];

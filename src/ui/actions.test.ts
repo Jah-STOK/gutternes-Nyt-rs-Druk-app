@@ -176,6 +176,12 @@ describe('quiz reveal', () => {
     const r = quizRevealState(s);
     expect(r.game).toMatchObject({ reveal: true, picks: [{ a: '1' }] });
   });
+  it('quizNext may skip a question that no longer exists', async () => {
+    const { quizNextState } = await import('./actions');
+    const missing = quiz(false, { questionIds: [9999, 1] });
+    expect(quizNextState(snap(missing)).game).toMatchObject({ qIndex: 1 });
+    expect(() => quizNextState(snap(quiz(false)))).toThrow();
+  });
   it('throws on double reveal', () => {
     expect(() => quizRevealState(snap(quiz(true)))).toThrow();
   });
