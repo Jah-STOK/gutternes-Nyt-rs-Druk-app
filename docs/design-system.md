@@ -12,7 +12,7 @@ Udledt med ui-ux-pro-max-skillen og tilpasset til spillets Global Constraints.
 | `--fg-muted` sekundær tekst | `#a9a8c0` (≥4.5:1 mod `--bg`) |
 | `--gold` accent/CTA | `#f5c542` (tekst på guld: `#0b0b1a`) |
 | `--danger` | `#ef4444` |
-| Korttyper | mest `#7c3aed`, udfordring `#e11d48`, aldrig `#0d9488`, regel `#f5c542` (mørk tekst) |
+| Korttyper | mest `#7c3aed`, hvem `#c026d3` (label "Hvem i dette rum…?", ikon `users`), udfordring `#e11d48`, aldrig `#0d9488`, regel `#f5c542` (mørk tekst) |
 
 ## Typografi
 - Overskrifter: **Fredoka** 600/700 (rund, festlig, læsbar efter et par drinks).
@@ -49,3 +49,8 @@ Udledt med ui-ux-pro-max-skillen og tilpasset til spillets Global Constraints.
 - **Ikoner** (`src/ui/icons.ts`): `icon(name, size)` – inline SVG, stroke, `currentColor`. Navne: menu, crown, users, play, next, dice, cards, vote, eye, logout, back, trash, plus, sparkles, glass, mask.
 - **Konfetti** (`src/ui/confetti.ts`): `confettiBurst({count})` – canvas-overlay, fjernes efter ~2,5s, no-op ved reduced motion. Bruges på resultatskærmen (én gang pr. resultat).
 - **Resultat**: tabere som chips + stor `.verdict` ("… drikker! 🍻") i guld med glød.
+
+### Task 8 – hvem, To sandheder og en løgn, regler
+- **Hvem i dette rum…?** (`card--hvem`, `--c-hvem: #c026d3`, ikon `users`): stemmekort som `mest` (helper `isVoteCard`). Hvid tekst på glaskortets mørke bund ≥4.5:1.
+- **To sandheder og en løgn** (`card--tosandheder`, `#ea580c`, ikon `mask`): tre store `.quiz-opt.tos-opt`-knapper (≥64px, 22px tekst); fortællerens valg vises kun på fortællerens egen telefon. Værtsknapper (Afslør / Spring over / Næste fortæller) ligger i den sticky `.host-bar`.
+- **Regler**: max 2 aktive, hver med "x kort tilbage"/"sidste kort"; værten har en 44px "Ophæv"-knap; "Regel ophævet: …" vises på det kort, hvor en regel udløb.
