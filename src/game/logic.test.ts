@@ -164,3 +164,32 @@ describe('reshuffle no immediate repeat', () => {
     }
   });
 });
+
+describe('custom cards entering a running deck', () => {
+  const defaults: Card[] = Array.from({ length: 10 }, (_, i) => ({ id: `d${i}`, type: 'udfordring', text: `D${i}` }));
+  const custom: Card[] = Array.from({ length: 4 }, (_, i) => ({ id: `c-${i}-a`, type: 'udfordring', text: `C${i}` }));
+  const ps = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }];
+
+  it('cards missing from the deck are mixed in and eventually drawn', () => {
+    const rng = mulberry32(7);
+    let s = newGame(defaults, rng);
+    const all = [...defaults, ...custom];
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      s = drawNext(s, all, ps, rng);
+      seen.add(s.current!.card.id);
+    }
+    expect(custom.some((c) => seen.has(c.id))).toBe(true);
+  });
+
+  it('ids unknown to this phone are kept, never drawn', () => {
+    const rng = mulberry32(3);
+    let s = newGame([...defaults, ...custom], rng);
+    for (let i = 0; i < 40; i++) {
+      s = drawNext(s, defaults, ps, rng);
+      expect(s.current!.card.id.startsWith('d')).toBe(true);
+    }
+    const ids = new Set([...s.deck, ...s.used]);
+    for (const c of custom) expect(ids.has(c.id)).toBe(true);
+  });
+});

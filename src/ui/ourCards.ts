@@ -34,7 +34,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
 
   const error = h('p', { class: 'error', role: 'alert' });
   const pass = h('input', {
-    type: 'password', placeholder: 'Kortstokkens kodeord (mindst 6 tegn)', autocomplete: 'off',
+    type: 'password', placeholder: 'Kortstokkens kodeord', autocomplete: 'off',
     'aria-label': 'Kodeord', value: localStorage.getItem(DECK_KEY) ?? '',
   });
   const open = h('button', { class: 'big' }, 'Åbn kortstokken');
@@ -117,6 +117,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     h('h1', null, 'Vores kort'),
     h('p', { class: 'hint center' }, 'Egne kort til jeres kortstok. Samme kodeord på alle telefoner.'),
     pass,
+    h('p', { class: 'hint' }, 'Brug et langt kodeord (mindst 10 tegn anbefales) og del det kun med vennerne'),
     open,
     error,
     editor,

@@ -43,8 +43,16 @@ export function drawNext(
     return !!c && neededPlayers(c) <= players.length;
   };
 
-  let deck = state.deck.filter((id) => byId.has(id));
-  let used = state.used.filter((id) => byId.has(id));
+  // Ids unknown to this phone's card list (e.g. custom cards after a host handover) stay in
+  // deck/used but are never chosen. Cards added since the deck was built enter at random spots.
+  let deck = [...state.deck];
+  let used = [...state.used];
+  const known = new Set([...deck, ...used]);
+  for (const c of cards) {
+    if (known.has(c.id)) continue;
+    known.add(c.id);
+    deck.splice(Math.floor(rng() * (deck.length + 1)), 0, c.id);
+  }
   let idx = deck.findIndex(playable);
 
   if (idx === -1) {
@@ -60,10 +68,7 @@ export function drawNext(
   }
   if (idx === -1) {
     // Still nothing: start over from every card.
-    deck = shuffle(
-      cards.map((c) => c.id),
-      rng,
-    );
+    deck = shuffle([...new Set([...cards.map((c) => c.id), ...deck])], rng);
     idx = deck.findIndex(playable);
   }
   if (idx === -1) throw new Error('Ingen kort kan spilles med det antal spillere');

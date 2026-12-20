@@ -20,10 +20,12 @@ let seenMe = false;
 let lastJson = '';
 let autoShown = '';
 let busy = false;
+let connectTimer: ReturnType<typeof setTimeout> | undefined;
 let wakeLock: { release?: () => Promise<void> } | null = null;
 let cardsOpen = false;
 
 function stop(): void {
+  clearTimeout(connectTimer);
   void wakeLock?.release?.().catch(() => undefined);
   wakeLock = null;
   unsub?.();
@@ -102,6 +104,7 @@ function onSnap(s: RoomSnapshot): void {
     showStart('Du er ikke længere med i rummet', code);
     return;
   }
+  clearTimeout(connectTimer);
   snap = s;
   render();
   autoResult(s);
@@ -121,6 +124,10 @@ function enter(c: string): void {
   void loadCustomCards();
   void requestWakeLock();
   unsub = subscribe(c, onSnap);
+  connectTimer = setTimeout(() => {
+    if (snap) return;
+    app.querySelector('h1')!.textContent = 'Kan ikke forbinde – tjek nettet eller tryk Tilbage';
+  }, 8000);
 }
 
 async function boot(): Promise<void> {

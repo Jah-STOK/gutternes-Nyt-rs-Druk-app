@@ -83,8 +83,21 @@ function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElemen
 }
 
 const nextBtn = (ctx: RoomCtx) => hostBtn(ctx, 'Næste kort', () => ctx.actions.next());
-const waiting = (ctx: RoomCtx) =>
-  hostGone(ctx.snap) ? hostGoneBox(ctx) : h('p', { class: 'hint center' }, 'Venter på værten…');
+/** Always offers a takeover: a locked/dead host phone keeps its player row, so hostGone never fires. */
+export function takeoverBtn(ctx: RoomCtx): HTMLElement {
+  return h('button', {
+    class: 'ghost',
+    onclick: () => { if (confirm('Vil du overtage som vært?')) ctx.actions.claimHost(); },
+  }, 'Værten svarer ikke? Bliv vært');
+}
+
+export function waitingFor(ctx: RoomCtx, text = 'Venter på værten…'): HTMLElement {
+  return hostGone(ctx.snap)
+    ? hostGoneBox(ctx)
+    : h('div', { class: 'actions' }, h('p', { class: 'hint center' }, text), takeoverBtn(ctx));
+}
+
+const waiting = (ctx: RoomCtx) => waitingFor(ctx);
 
 export function hostGoneBox(ctx: RoomCtx): HTMLElement {
   return h(
@@ -121,7 +134,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     parts.push(
       host
         ? hostButtons(ctx, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult()))
-        : hostGone(ctx.snap) ? hostGoneBox(ctx) : null,
+        : waitingFor(ctx, 'Venter på værten…'),
     );
   } else {
     parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
@@ -155,9 +168,11 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       'section',
       { class: 'game' },
       head,
-      h('p', { class: 'center' }, `Hvem er imposter? Stem på ${round.imposterIds.length > 1 ? `de ${round.imposterIds.length} der er mest mistænkelige` : 'den mest mistænkelige'}`),
+      h('p', { class: 'center' }, round.imposterIds.length > 1
+        ? `Stem på den du mistænker mest – de ${round.imposterIds.length} med flest stemmer er ude`
+        : 'Stem på den du mistænker mest'),
       voteBlock(ctx),
-      host ? h('div', { class: 'actions' }, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult())) : hostGone(ctx.snap) ? hostGoneBox(ctx) : null,
+      host ? h('div', { class: 'actions' }, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult())) : waitingFor(ctx, 'Venter på værten…'),
     );
   }
 
