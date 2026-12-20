@@ -1,0 +1,173 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const store = new Map<string, string>();
+(globalThis as any).localStorage = {
+  getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+  setItem: (k: string, v: string) => void store.set(k, String(v)),
+  removeItem: (k: string) => void store.delete(k),
+};
+
+import { setClientForTests } from './supabase';
+import {
+  makeRoomCode, createRoom, joinRoom, claimHost, vote, leaveRoom, getLastRoom, subscribe,
+} from './room';
+import { getPlayerId } from './identity';
+
+type Row = Record<string, any>;
+function makeFake() {
+  const db: Record<string, Row[]> = { rooms: [], players: [], votes: [] };
+  const pk: Record<string, string[]> = {
+    rooms: ['code'], players: ['id'], votes: ['room_code', 'round', 'voter_id'],
+  };
+  const forceInsertErrors: any[] = [];
+  const channels: any[] = [];
+  const removed: any[] = [];
+  function from(t: string) {
+    const filters: [string, any][] = [];
+    let op: () => any = () => ({ data: db[t], error: null });
+    const b: any = {
+      select() { return b; },
+      order() { return b; },
+      eq(k: string, v: any) { filters.push([k, v]); return b; },
+      insert(row: Row) {
+        op = () => {
+          if (forceInsertErrors.length) return { data: null, error: forceInsertErrors.shift() };
+          if (db[t].some((r) => pk[t].every((k) => r[k] === row[k])))
+            return { data: null, error: { code: '23505', message: 'dup' } };
+          db[t].push({ ...row }); return { data: null, error: null };
+        }; return b;
+      },
+      upsert(row: Row) {
+        op = () => {
+          const i = db[t].findIndex((r) => pk[t].every((k) => r[k] === row[k]));
+          if (i >= 0) db[t][i] = { ...db[t][i], ...row }; else db[t].push({ ...row });
+          return { data: null, error: null };
+        }; return b;
+      },
+      update(patch: Row) {
+        op = () => { match().forEach((r) => Object.assign(r, patch)); return { data: null, error: null }; };
+        return b;
+      },
+      delete() {
+        op = () => { const m = match(); db[t] = db[t].filter((r) => !m.includes(r)); return { data: null, error: null }; };
+        return b;
+      },
+      maybeSingle() {
+        const prev = op; op = () => ({ data: match()[0] ?? null, error: null }); void prev; return b;
+      },
+      then(res: any, rej: any) { return Promise.resolve(op()).then((r) => (op === undefined ? r : r)).then(res, rej); },
+    };
+    const match = () => db[t].filter((r) => filters.every(([k, v]) => r[k] === v));
+    // plain select returns filtered rows
+    const origSelect = b.select;
+    b.select = () => { op = () => ({ data: match(), error: null }); return origSelect(); };
+    return b;
+  }
+  const client = {
+    from,
+    channel: (name: string) => {
+      const ch: any = { name, handlers: [] as any[], on(_t: string, cfg: any, cb: any) { ch.handlers.push({ cfg, cb }); return ch; }, subscribe() { return ch; } };
+      channels.push(ch); return ch;
+    },
+    removeChannel: vi.fn(async (ch: any) => { removed.push(ch); }),
+  };
+  return { client, db, channels, removed, forceInsertErrors };
+}
+
+let f: ReturnType<typeof makeFake>;
+beforeEach(() => {
+  store.clear();
+  f = makeFake();
+  setClientForTests(f.client);
+});
+
+describe('room service', () => {
+  it('makeRoomCode uses allowed alphabet', () => {
+    for (let i = 0; i < 200; i++) expect(makeRoomCode()).toMatch(/^[ABCDEFGHJKLMNPRSTUVWXYZ]{4}$/);
+  });
+
+  it('rejoin keeps player id', async () => {
+    const { code } = await createRoom('Anna');
+    const id = getPlayerId();
+    expect(getPlayerId()).toBe(id);
+    await joinRoom(code.toLowerCase() + ' ', 'Anna2');
+    expect(f.db.players).toHaveLength(1);
+    expect(f.db.players[0].id).toBe(id);
+    expect(f.db.players[0].name).toBe('Anna2');
+    expect(getLastRoom()).toBe(code);
+    expect(f.db.rooms[0].state.phase).toBe('lobby');
+    expect(f.db.rooms[0].host_id).toBe(id);
+  });
+
+  it('joinRoom rejects taken name', async () => {
+    const { code } = await createRoom('Anna');
+    store.set('gn_player_id', 'other-id');
+    await expect(joinRoom(code, ' Anna ')).rejects.toThrow('Navnet er taget');
+  });
+
+  it('joinRoom rejects missing room and empty name', async () => {
+    await expect(joinRoom('ABCD', 'X')).rejects.toThrow('Rummet findes ikke');
+    const { code } = await createRoom('Anna');
+    await expect(joinRoom(code, '  ')).rejects.toThrow('Skriv dit navn');
+  });
+
+  it('joinRoom rejects 16th player', async () => {
+    const { code } = await createRoom('P0');
+    for (let i = 1; i < 15; i++) {
+      store.set('gn_player_id', 'id' + i);
+      await joinRoom(code, 'P' + i);
+    }
+    expect(f.db.players).toHaveLength(15);
+    store.set('gn_player_id', 'id16');
+    await expect(joinRoom(code, 'P16')).rejects.toThrow('Rummet er fuldt (max 15)');
+    store.set('gn_player_id', 'id3');
+    await joinRoom(code, 'P3b'); // existing player may rename when full
+    expect(f.db.players).toHaveLength(15);
+  });
+
+  it('createRoom retries on code collision', async () => {
+    f.forceInsertErrors.push({ code: '23505', message: 'dup' }, { code: '23505', message: 'dup' });
+    const { code } = await createRoom('Anna');
+    expect(f.db.rooms.map((r) => r.code)).toEqual([code]);
+  });
+
+  it('claimHost sets host_id', async () => {
+    const { code } = await createRoom('Anna');
+    store.set('gn_player_id', 'new-host');
+    await claimHost(code);
+    expect(f.db.rooms[0].host_id).toBe('new-host');
+  });
+
+  it('vote upserts so vote can change', async () => {
+    const { code } = await createRoom('Anna');
+    await vote(code, 1, 'a');
+    await vote(code, 1, 'b');
+    expect(f.db.votes).toHaveLength(1);
+    expect(f.db.votes[0].target_id).toBe('b');
+  });
+
+  it('leaveRoom deletes player and clears last room', async () => {
+    const { code } = await createRoom('Anna');
+    await leaveRoom(code);
+    expect(f.db.players).toHaveLength(0);
+    expect(getLastRoom()).toBeNull();
+  });
+
+  it('subscribe fetches, refetches on event, and unsubscribes', async () => {
+    const { code } = await createRoom('Anna');
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(1);
+    expect(calls[0].players).toHaveLength(1);
+    const ch = f.channels[0];
+    expect(ch.handlers).toHaveLength(3);
+    expect(ch.handlers[0].cfg.filter).toBe(`code=eq.${code}`);
+    expect(ch.handlers[1].cfg.filter).toBe(`room_code=eq.${code}`);
+    ch.handlers[1].cb({});
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(2);
+    un();
+    expect(f.removed).toContain(ch);
+  });
+});
