@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { drawNext, newGame, tally } from './logic';
-import type { Card, Player } from './types';
+import { drawNext, newGame, removeRule, ruleCardsLeft, tally } from './logic';
+import type { Card, GameState, Player } from './types';
 
 function mulberry32(seed: number): () => number {
   let a = seed;
@@ -88,34 +88,12 @@ describe('drawNext', () => {
     }
   });
 
-  it('regel card adds rule that expires', () => {
-    const regel: Card = { id: 'r', type: 'regel', text: '{spiller} er dommer.', rounds: 2 };
-    const fillers: Card[] = [0, 1, 2, 3, 4].map((i) => ({
-      id: `f${i}`,
-      type: 'mest' as const,
-      text: 'x',
-    }));
-    const all = [regel, ...fillers];
-    const rng = mulberry32(9);
-    let s = newGame(all, rng);
-    // force regel first
-    s = { ...s, deck: ['r', ...s.deck.filter((d) => d !== 'r')] };
-    s = drawNext(s, all, players, rng);
-    expect(s.rules).toHaveLength(1);
-    expect(s.rules[0].untilRound).toBe(3);
-    expect(s.rules[0].text).not.toContain('{');
-    s = drawNext(s, all, players, rng); // round 2
-    s = drawNext(s, all, players, rng); // round 3
-    expect(s.rules).toHaveLength(1);
-    s = drawNext(s, all, players, rng); // round 4
-    expect(s.rules).toHaveLength(0);
-  });
-
-  it('regel defaults to 5 rounds', () => {
+  it('regel defaults to 4 cards', () => {
     const regel: Card = { id: 'r', type: 'regel', text: 'Ingen siger navne.' };
     const rng = mulberry32(2);
     const s = drawNext(newGame([regel], rng), [regel], players, rng);
-    expect(s.rules[0].untilRound).toBe(6);
+    expect(s.rules[0].untilCard).toBe(4);
+    expect(s.rules[0].text).not.toContain('{');
   });
 });
 
@@ -192,5 +170,110 @@ describe('custom cards entering a running deck', () => {
     }
     const ids = new Set([...s.deck, ...s.used]);
     for (const c of custom) expect(ids.has(c.id)).toBe(true);
+  });
+});
+
+describe('regler v2', () => {
+  const mk = (n: number, type: Card['type'], extra: Partial<Card> = {}): Card[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `${type}${i}`, type, text: `${type} ${i}`, ...extra }));
+  const draw = (s: GameState, all: Card[], first?: string) => {
+    if (first) s = { ...s, deck: [first, ...s.deck.filter((d) => d !== first)] };
+    return drawNext(s, all, players, mulberry32(1));
+  };
+  const fresh = (all: Card[]) => newGame(all, mulberry32(4));
+
+  it('rule lasts min(rounds,4) cards, counted in cards not rounds', () => {
+    const all = [...mk(1, 'regel', { rounds: 8 }), ...mk(12, 'mest')];
+    let s = draw(fresh(all), all, 'regel0');
+    expect(s.rules[0].untilCard).toBe(4);
+    expect(s.cards).toBe(1);
+    s = { ...s, round: s.round + 5 }; // a mini-game bumps round, not cards
+    for (let i = 0; i < 3; i++) s = draw(s, all);
+    expect(s.cards).toBe(4);
+    expect(s.rules).toHaveLength(1);
+    expect(s.expiredRules).toEqual([]);
+    s = draw(s, all);
+    expect(s.rules).toHaveLength(0);
+    expect(s.expiredRules).toEqual([expect.stringContaining('regel')]);
+    s = draw(s, all);
+    expect(s.expiredRules).toEqual([]);
+  });
+  it('short rounds respected', () => {
+    const all = [...mk(1, 'regel', { rounds: 2 }), ...mk(5, 'mest')];
+    expect(draw(fresh(all), all, 'regel0').rules[0].untilCard).toBe(2);
+  });
+  it('max 2 rules, oldest dropped when a third arrives (fallback)', () => {
+    const only = mk(3, 'regel', { rounds: 4 });
+    let s = draw(fresh(only), only);
+    s = draw(s, only);
+    expect(s.rules).toHaveLength(2);
+    const oldest = s.rules[0].text;
+    s = draw(s, only);
+    expect(s.rules).toHaveLength(2);
+    expect(s.rules.map((r) => r.text)).not.toContain(oldest);
+    expect(s.rules[1].text).toBe(s.current!.text);
+    expect(s.expiredRules).toContain(oldest);
+  });
+  it('regel skipped while 2 rules are active', () => {
+    const all = [...mk(2, 'regel'), ...mk(8, 'mest')];
+    const base = fresh(all);
+    const s0: GameState = { ...base, cards: 20, rules: [
+      { text: 'a', untilRound: 99, untilCard: 25 }, { text: 'b', untilRound: 99, untilCard: 25 }] };
+    const s = draw(s0, all, 'regel0');
+    expect(s.current!.card.type).toBe('mest');
+    expect(s.deck).toContain('regel0');
+    expect(s.rules).toHaveLength(2);
+  });
+  it('cooldown: regel skipped within 4 cards, stays in deck', () => {
+    const all = [...mk(2, 'regel'), ...mk(10, 'mest')];
+    let s = draw(fresh(all), all, 'regel0');
+    expect(s.lastRuleCard).toBe(1);
+    s = draw({ ...s, rules: [] }, all, 'regel1'); // card 2
+    expect(s.current!.card.type).toBe('mest');
+    expect(s.deck).toContain('regel1');
+    s = draw(s, all, 'regel1'); // card 3
+    s = draw(s, all, 'regel1'); // card 4
+    s = draw(s, all, 'regel1'); // card 5: 5-1=4 still cooling
+    expect(s.cards).toBe(5);
+    expect(s.current!.card.type).toBe('mest');
+  });
+  it('after cooldown a regel may be drawn', () => {
+    const all = [...mk(2, 'regel'), ...mk(10, 'mest')];
+    let s = draw(fresh(all), all, 'regel0');
+    s = { ...s, cards: 5, rules: [] };
+    s = draw(s, all, 'regel1');
+    expect(s.current!.card.type).toBe('regel');
+    expect(s.lastRuleCard).toBe(6);
+  });
+  it('deadlock fallback: only regel cards playable', () => {
+    const only = mk(3, 'regel');
+    let s = draw(fresh(only), only);
+    s = draw(s, only);
+    expect(s.current!.card.type).toBe('regel');
+  });
+  it('v1 rules (no untilCard) expire by round', () => {
+    const all = mk(8, 'mest');
+    let s: GameState = { ...fresh(all), round: 2, rules: [{ text: 'gammel', untilRound: 4 }] };
+    s = draw(s, all); // round 3
+    expect(s.rules).toHaveLength(1);
+    s = draw(s, all); // round 4
+    expect(s.rules).toHaveLength(1);
+    s = draw(s, all); // round 5
+    expect(s.rules).toHaveLength(0);
+    expect(s.expiredRules).toEqual(['gammel']);
+  });
+});
+
+describe('ruleCardsLeft / removeRule', () => {
+  const st = (over: Partial<GameState>): GameState => ({ phase: 'card', round: 9, deck: [], used: [], rules: [], ...over });
+  it('counts cards (v2) and rounds (v1)', () => {
+    expect(ruleCardsLeft({ text: 'x', untilRound: 99, untilCard: 6 }, st({ cards: 6 }))).toBe(1);
+    expect(ruleCardsLeft({ text: 'x', untilRound: 12, untilCard: 8 }, st({ cards: 6 }))).toBe(3);
+    expect(ruleCardsLeft({ text: 'x', untilRound: 11 }, st({ round: 9 }))).toBe(3);
+  });
+  it('removeRule drops one and reports it', () => {
+    const s = removeRule(st({ rules: [{ text: 'a', untilRound: 9 }, { text: 'b', untilRound: 9 }] }), 0);
+    expect(s.rules.map((r) => r.text)).toEqual(['b']);
+    expect(s.expiredRules).toEqual(['a']);
   });
 });

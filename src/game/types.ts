@@ -1,4 +1,9 @@
-export type CardType = 'mest' | 'udfordring' | 'aldrig' | 'regel';
+export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel';
+
+/** Cards where everybody votes on a player. */
+export function isVoteCard(type: CardType | undefined): boolean {
+  return type === 'mest' || type === 'hvem';
+}
 
 import type { GameRound } from './games/types';
 
@@ -17,7 +22,10 @@ export interface Player {
 
 export interface ActiveRule {
   text: string;
+  /** v1 rules expire by round. */
   untilRound: number;
+  /** v2 rules expire by the drawn-card counter (mini-games don't distort it). */
+  untilCard?: number;
 }
 
 export interface ImposterRound {
@@ -40,6 +48,10 @@ export interface GameState {
   used: string[];
   current?: { card: Card; text: string; targets: string[] };
   rules: ActiveRule[];
+  /** Card counter of the last drawn regel card (cooldown). */
+  lastRuleCard?: number;
+  /** Rules that ran out on the latest draw; cleared by the next draw. */
+  expiredRules?: string[];
   result?: { loserIds: string[] };
   imposter?: ImposterRound;
   game?: GameRound;

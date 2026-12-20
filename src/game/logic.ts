@@ -1,6 +1,22 @@
-import type { Card, GameState, Player } from './types';
+import type { ActiveRule, Card, GameState, Player } from './types';
 
 type Rng = () => number;
+
+export const MAX_RULES = 2;
+export const RULE_COOLDOWN = 4;
+export const RULE_MAX_CARDS = 4;
+
+/** Cards left for a rule, current card included (v1 rules: by round). */
+export function ruleCardsLeft(rule: ActiveRule, state: GameState): number {
+  return rule.untilCard !== undefined ? rule.untilCard - cardCount(state) + 1 : rule.untilRound - state.round + 1;
+}
+
+/** Host removes a rule early. */
+export function removeRule(state: GameState, index: number): GameState {
+  const r = state.rules[index];
+  if (!r) return state;
+  return { ...state, rules: state.rules.filter((_, i) => i !== index), expiredRules: [...(state.expiredRules ?? []), r.text] };
+}
 
 function shuffle<T>(items: T[], rng: Rng): T[] {
   const a = [...items];
@@ -58,24 +74,36 @@ export function drawNext(
     known.add(c.id);
     deck.splice(Math.floor(rng() * (deck.length + 1)), 0, c.id);
   }
-  let idx = deck.findIndex(playable);
+  const c = cardCount(state) + 1;
+  // Regel cooldown: no regel within 4 cards of the last one, nor while 2 rules are still active.
+  const activeAfter = state.rules.filter((r) => (r.untilCard !== undefined ? r.untilCard >= c : r.untilRound >= state.round + 1));
+  const skipRegel =
+    activeAfter.length >= MAX_RULES || (state.lastRuleCard !== undefined && c - state.lastRuleCard <= RULE_COOLDOWN);
 
-  if (idx === -1) {
-    // Deck empty (or only unplayable cards left): reshuffle used cards back in.
-    const reshuffled = shuffle(used, rng);
-    const last = state.current?.card.id;
-    if (last && reshuffled.length > 1 && reshuffled[0] === last) {
-      reshuffled.push(reshuffled.shift()!);
+  const select = (okCard: (id: string) => boolean): number => {
+    let idx = deck.findIndex(okCard);
+    if (idx === -1) {
+      // Deck empty (or only unplayable cards left): reshuffle used cards back in.
+      const reshuffled = shuffle(used, rng);
+      const last = state.current?.card.id;
+      if (last && reshuffled.length > 1 && reshuffled[0] === last) {
+        reshuffled.push(reshuffled.shift()!);
+      }
+      deck = [...deck, ...reshuffled];
+      used = [];
+      idx = deck.findIndex(okCard);
     }
-    deck = [...deck, ...reshuffled];
-    used = [];
-    idx = deck.findIndex(playable);
-  }
-  if (idx === -1) {
-    // Still nothing: start over from every card.
-    deck = shuffle([...new Set([...cards.map((c) => c.id), ...deck])], rng);
-    idx = deck.findIndex(playable);
-  }
+    if (idx === -1) {
+      // Still nothing: start over from every card.
+      deck = shuffle([...new Set([...cards.map((c2) => c2.id), ...deck])], rng);
+      idx = deck.findIndex(okCard);
+    }
+    return idx;
+  };
+  const notRegel = (id: string) => playable(id) && byId.get(id)!.type !== 'regel';
+  let idx = skipRegel ? select(notRegel) : select(playable);
+  // Never deadlock: if only regel cards can be played, draw one anyway.
+  if (idx === -1) idx = select(playable);
   if (idx === -1) throw new Error('Ingen kort kan spilles med det antal spillere');
 
   const id = deck[idx];
@@ -91,20 +119,27 @@ export function drawNext(
   if (picked[1]) text = text.split('{spiller2}').join(picked[1].name);
 
   const round = state.round + 1;
-  const rules = state.rules.filter((r) => r.untilRound >= round);
+  const alive = (r: ActiveRule) => (r.untilCard !== undefined ? r.untilCard >= c : r.untilRound >= round);
+  let rules = state.rules.filter(alive);
+  const expiredRules = state.rules.filter((r) => !alive(r)).map((r) => r.text);
+  let lastRuleCard = state.lastRuleCard;
   if (card.type === 'regel') {
-    rules.push({ text, untilRound: round + (card.rounds ?? 5) });
+    rules = [...rules, { text, untilRound: round + RULE_MAX_CARDS, untilCard: c + Math.min(card.rounds ?? RULE_MAX_CARDS, RULE_MAX_CARDS) - 1 }];
+    while (rules.length > MAX_RULES) expiredRules.push(rules.shift()!.text);
+    lastRuleCard = c;
   }
 
   return {
     ...state,
     phase: 'card',
     round,
-    cards: cardCount(state) + 1,
+    cards: c,
     deck,
     used,
     current: { card, text, targets },
     rules,
+    lastRuleCard,
+    expiredRules,
     result: undefined,
     imposter: undefined,
     game: undefined,
