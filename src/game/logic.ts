@@ -53,6 +53,9 @@ export function newGame(cards: Card[], rng: Rng = Math.random): GameState {
   };
 }
 
+/** Chance per draw to pick one of the room's own cards first, while any are left in the deck. */
+export const CUSTOM_CHANCE = 0.2;
+
 export function drawNext(
   state: GameState,
   cards: Card[],
@@ -117,7 +120,10 @@ export function drawNext(
     const c2 = byId.get(id)!;
     return c2.type !== 'drikhvis' || !(state.drikhvisUsed ?? []).includes(Number(c2.id.split('-')[1]));
   };
-  let idx = deck.findIndex((id) => strict(id) && fresh(id));
+  // Own ("Vores kort") cards are few among hundreds of built-ins: give them a fair chance to show up.
+  let idx = -1;
+  if (deck.some((id) => id.startsWith('c-')) && rng() < CUSTOM_CHANCE) idx = deck.findIndex((id) => id.startsWith('c-') && strict(id));
+  if (idx === -1) idx = deck.findIndex((id) => strict(id) && fresh(id));
   if (idx === -1) idx = select(strict);
   // Regel cooldown beats the type rule; never deadlock: a regel is drawn if nothing else can be.
   if (idx === -1 && skipRegel) idx = select(notRegel);

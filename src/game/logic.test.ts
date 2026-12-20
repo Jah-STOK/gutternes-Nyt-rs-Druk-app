@@ -429,3 +429,20 @@ describe('max 2 same type in a row incl. custom cards', () => {
     }
   });
 });
+
+describe('own cards are boosted', () => {
+  it('draws a custom card within the first ~20 draws in most games', async () => {
+    const { DEFAULT_CARDS: CARDS } = await import('./cards');
+    const custom = { id: 'c-1', type: 'udfordring' as const, text: 'Intern joke' };
+    const players = Array.from({ length: 6 }, (_, i) => ({ id: 'p' + i, name: 'P' + i })) as never;
+    let hits = 0;
+    for (let g = 0; g < 200; g++) {
+      let st = newGame([...CARDS, custom]);
+      for (let i = 0; i < 20; i++) {
+        st = drawNext(st, [...CARDS, custom], players);
+        if (st.current?.card.id === 'c-1') { hits++; break; }
+      }
+    }
+    expect(hits).toBeGreaterThan(150);
+  });
+});
