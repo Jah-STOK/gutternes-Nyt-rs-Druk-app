@@ -39,8 +39,12 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
       'aria-checked': String(checked),
       disabled: short || !!ctx.busy,
       onclick: () => {
-        const next = checked ? ALL_KINDS.filter((k) => on.has(k) && k !== kind) : ALL_KINDS.filter((k) => on.has(k) || k === kind);
-        ctx.actions.setAutoSettings({ autoGames: next });
+        // Computed from the latest settings at write time, so two quick toggles can't overwrite each other.
+        ctx.actions.setAutoSettings((cur) => {
+          const now = new Set(enabledGames(cur));
+          if (now.has(kind)) now.delete(kind); else now.add(kind);
+          return { autoGames: ALL_KINDS.filter((k) => now.has(k)) };
+        });
       },
     },
     h('span', { class: 'auto-label' }, h('strong', null, gameLabel(kind)), short ? h('small', null, `Kræver mindst ${minPlayers(kind)} spillere`) : null),

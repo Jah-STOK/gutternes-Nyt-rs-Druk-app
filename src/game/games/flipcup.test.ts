@@ -74,6 +74,12 @@ describe('skip', () => {
     const n = skipActive(g(), 'B', []);
     expect(teamProgress(n, 'B', [ans('e', 1)])).toBe(2);
   });
+  it('skipping a double flipper\'s first slot: they only need one landing for the last slot', () => {
+    const n = skipActive(g(), 'B', []); // slot 0 (d) skipped
+    expect(teamProgress(n, 'B', [ans('e', 1)])).toBe(2);
+    expect(teamProgress(n, 'B', [ans('e', 1), ans('d', 1)])).toBe(3);
+    expect(winnerOf(n, [ans('e', 1), ans('d', 1)])).toBe('B');
+  });
   it('throws when the team is already done', () => {
     expect(() => skipActive(g({ skipped: [0, 1, 2] }), 'A', [])).toThrow();
   });

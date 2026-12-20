@@ -55,9 +55,11 @@ function slotDone(g: FlipcupRound, team: Team, i: number, answers: Ans[]): boole
   if (g.skipped.includes(slotKey(team, i))) return true;
   const o = order(g, team);
   const p = o[i];
-  let occ = 0;
-  for (let k = 0; k <= i; k++) if (o[k] === p) occ++;
-  return landedCount(answers, p, g.round) >= occ;
+  // Landings needed = this player's not-skipped slots up to and including this one
+  // (a skipped earlier slot of a double flipper must not demand an extra landing later).
+  let need = 0;
+  for (let k = 0; k <= i; k++) if (o[k] === p && !g.skipped.includes(slotKey(team, k))) need++;
+  return landedCount(answers, p, g.round) >= need;
 }
 
 /** Number of leading slots that are satisfied. */

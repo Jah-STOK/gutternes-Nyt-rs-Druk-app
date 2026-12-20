@@ -41,6 +41,7 @@ function cupSvg(): SVGElement {
   return svg;
 }
 
+const SIP = 'Kun en lille tår i koppen – det er et kapløb, ikke en druk-konkurrence.';
 const HINT = 'Swipe koppen opad – eller hold knappen';
 
 /** The active flipper's widget. Cached across re-renders so snapshots don't wipe a flick in progress. */
@@ -73,6 +74,16 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     return a.finished.then(() => undefined, () => undefined);
   };
 
+  function reset(): void {
+    cup.getAnimations?.().forEach((a) => a.cancel());
+    pop.classList.remove('show', 'bad');
+    mark.classList.remove('on');
+    zone = randomZone();
+    setZone();
+    status.textContent = HINT;
+    busy = false;
+  }
+
   /** Shared by the flick and the hold button. */
   const attemptFlip = async (power: number): Promise<void> => {
     if (busy) return;
@@ -88,21 +99,29 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
       status.textContent = 'Landede! Sender videre…';
       const k = `${round}:${myId}`;
       const n = Math.max(base, localLand.get(k) ?? 0) + 1;
-      localLand.set(k, n);
-      curCtx?.actions.answer(String(n));
+      let ok = false;
+      for (let t = 0; t < 3 && !ok; t++) {
+        if (t) await new Promise((r) => setTimeout(r, 800));
+        ok = (await curCtx?.actions.answer(String(n))) !== false;
+      }
+      if (ok) {
+        localLand.set(k, n);
+        // Normally the next snapshot swaps this widget out; if we're still the active flipper (e.g. host
+        // changed the slots meanwhile), come back to a usable cup instead of freezing.
+        setTimeout(() => { if (cache?.el === root && root.isConnected) reset(); }, 2500);
+        return;
+      }
+      pop.classList.remove('show');
+      status.textContent = 'Kunne ikke sende landingen – prøv igen';
+      await new Promise((r) => setTimeout(r, 600));
+      reset();
       return;
     }
     pop.textContent = res === 'hard' ? 'For hårdt!' : 'For blødt!';
     pop.classList.add('show', 'bad');
     status.textContent = 'Prøv igen';
     await new Promise((r) => setTimeout(r, reduced() ? 400 : 900));
-    cup.getAnimations?.().forEach((a) => a.cancel());
-    pop.classList.remove('show', 'bad');
-    mark.classList.remove('on');
-    zone = randomZone();
-    setZone();
-    status.textContent = HINT;
-    busy = false;
+    reset();
   };
 
   // Flick: pointer samples of the last ~80ms → upward velocity.
@@ -137,23 +156,27 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     raf = requestAnimationFrame(tick);
   };
   const hold = h('button', { class: 'big fc-hold', type: 'button' }, icon('bolt', 22), 'Hold for kraft');
-  hold.addEventListener('pointerdown', (e) => {
-    if (busy) return;
-    e.preventDefault();
-    try { hold.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    t0 = performance.now();
-    mark.classList.add('on');
-    raf = requestAnimationFrame(tick);
-  });
   const letGo = () => {
     if (!raf) return;
     cancelAnimationFrame(raf);
     raf = 0;
-    void attemptFlip(holdPower);
+    // fresh power at the release instant (a quick tap must not reuse the previous attempt's value)
+    void attemptFlip(pendulum(performance.now() - t0));
   };
-  hold.addEventListener('pointerup', letGo);
-  hold.addEventListener('pointercancel', letGo);
+  hold.addEventListener('pointerdown', (e) => {
+    if (busy) return;
+    e.preventDefault();
+    if (raf) { cancelAnimationFrame(raf); raf = 0; } // never two loops
+    try { hold.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    t0 = performance.now();
+    holdPower = 0;
+    mark.classList.add('on');
+    raf = requestAnimationFrame(tick);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hold.addEventListener(ev, letGo);
+  window.addEventListener('blur', () => { if (root.isConnected || raf) letGo(); });
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
+  cup.addEventListener('lostpointercapture', () => { samples = []; });
 
   const scene = h('div', { class: 'fc-scene' }, gauge, h('div', { class: 'fc-stage' }, pop, cup, h('div', { class: 'fc-table' })));
   const show = () => {
@@ -164,6 +187,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
             h('div', { class: 'fc-big' }, 'Din tur!'),
             h('h2', { class: 'fc-title' }, 'Bund din kop!'),
             h('p', { class: 'hint center' }, 'Først skal koppen bundes – så må du flippe.'),
+            h('p', { class: 'hint center' }, SIP),
             h('button', { class: 'big fc-bundbtn', type: 'button', onclick: () => { drank = true; show(); } }, icon('glass', 24), 'Jeg har bundet')),
     );
   };
@@ -254,12 +278,11 @@ export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTM
       const mineAt = act === -1 ? -1 : o.indexOf(ctx.me, act);
       if (act === -1) line = 'Jeres hold er færdigt – hep!';
       else if (mineAt === -1) line = `${name(o[act])} flipper`;
-      else if (mineAt - act === 1) line = `${name(o[act])} flipper – du er næste!`;
-      else line = `${name(o[act])} flipper – ${mineAt - act} foran dig`;
+      else line = `${name(o[act])} flipper nu · du er nr. ${mineAt - act + 1} (${mineAt - act} før dig)`;
     }
     out.push(h('div', { class: `card card--flipcup${myTeam ? ` fc-me fc-me--${myTeam.toLowerCase()}` : ''}` }, head,
       h('div', { class: 'card-text' }, line),
-      h('p', { class: 'quip' }, 'Fyld en lille tår i koppen – det er et kapløb, ikke en druk-konkurrence.')));
+      h('p', { class: 'quip' }, SIP)));
   }
   out.push(board(ctx, g, answers));
   const dbl = doubles(ctx, g);

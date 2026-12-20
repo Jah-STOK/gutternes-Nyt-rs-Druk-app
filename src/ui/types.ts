@@ -27,9 +27,11 @@ export interface Actions {
   tosandhederNext(): void;
   flipcupSkip(team: Team): void;
   flipcupRematch(): void;
-  setAutoSettings(patch: AutoSettings): void;
+  /** A function receives the latest settings at write time. */
+  setAutoSettings(patch: AutoSettings | ((cur: AutoSettings | undefined) => AutoSettings)): void;
   removeRule(index: number): void;
-  answer(value: string): void;
+  /** Resolves true when the write succeeded (demo noop returns undefined). */
+  answer(value: string): Promise<boolean> | void;
   claimHost(): void;
   leave(): void;
   ourCards(): void;

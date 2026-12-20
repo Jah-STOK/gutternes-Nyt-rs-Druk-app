@@ -180,9 +180,10 @@ export function backToCardsState(snap: RoomSnapshot, cards: Card[] = getRoomCard
   return { ...next, lastAutoCard: cardCount(next) };
 }
 
-export function autoSettingsState(snap: RoomSnapshot, patch: AutoSettings): GameState {
+export function autoSettingsState(snap: RoomSnapshot, patch: AutoSettings | ((cur: AutoSettings | undefined) => AutoSettings)): GameState {
   const st = snap.room.state;
-  return { ...st, settings: { ...st.settings, ...patch } };
+  const p = typeof patch === 'function' ? patch(st.settings) : patch;
+  return { ...st, settings: { ...st.settings, ...p } };
 }
 
 export function removeRuleState(snap: RoomSnapshot, index: number): GameState {
@@ -271,7 +272,17 @@ export function makeActions(
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
     setAutoSettings: (patch) => void run((s, c) => setState(c, autoSettingsState(s, patch))),
     removeRule: (index) => void run((s, c) => setState(c, removeRuleState(s, index))),
-    answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
+    answer: async (value) => {
+      const s = getSnap();
+      if (!s) return false;
+      try {
+        await answer(getCode(), s.room.state.round, value);
+        return true;
+      } catch (e) {
+        flash(errorMessage(e));
+        return false;
+      }
+    },
     vote: (target) =>
       void free(async (s, c) => {
         await vote(c, s.room.state.round, target);
