@@ -53,9 +53,9 @@ function makeFake() {
         return b;
       },
       maybeSingle() {
-        const prev = op; op = () => ({ data: match()[0] ?? null, error: null }); void prev; return b;
+        op = () => ({ data: match()[0] ?? null, error: null }); return b;
       },
-      then(res: any, rej: any) { return Promise.resolve(op()).then((r) => (op === undefined ? r : r)).then(res, rej); },
+      then(res: any, rej: any) { return Promise.resolve(op()).then(res, rej); },
     };
     const match = () => db[t].filter((r) => filters.every(([k, v]) => r[k] === v));
     // plain select returns filtered rows
@@ -66,7 +66,7 @@ function makeFake() {
   const client = {
     from,
     channel: (name: string) => {
-      const ch: any = { name, handlers: [] as any[], on(_t: string, cfg: any, cb: any) { ch.handlers.push({ cfg, cb }); return ch; }, subscribe() { return ch; } };
+      const ch: any = { name, handlers: [] as any[], on(_t: string, cfg: any, cb: any) { ch.handlers.push({ cfg, cb }); return ch; }, subscribe(cb?: any) { ch.statusCb = cb; return ch; } };
       channels.push(ch); return ch;
     },
     removeChannel: vi.fn(async (ch: any) => { removed.push(ch); }),
@@ -161,7 +161,8 @@ describe('room service', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].players).toHaveLength(1);
     const ch = f.channels[0];
-    expect(ch.handlers).toHaveLength(3);
+    expect(ch.handlers).toHaveLength(4);
+    expect(ch.handlers[3].cfg).toEqual({ event: 'DELETE', schema: 'public', table: 'players' });
     expect(ch.handlers[0].cfg.filter).toBe(`code=eq.${code}`);
     expect(ch.handlers[1].cfg.filter).toBe(`room_code=eq.${code}`);
     ch.handlers[1].cb({});
@@ -169,5 +170,40 @@ describe('room service', () => {
     expect(calls).toHaveLength(2);
     un();
     expect(f.removed).toContain(ch);
+  });
+
+  it('refetches on SUBSCRIBED, polls every 5s, stops after unsubscribe', async () => {
+    vi.useFakeTimers();
+    try {
+      const { code } = await createRoom('Anna');
+      const calls: any[] = [];
+      const un = subscribe(code, (s) => calls.push(s));
+      await vi.advanceTimersByTimeAsync(0);
+      const base = calls.length;
+      f.channels[0].statusCb('SUBSCRIBED');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls.length).toBe(base + 1);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(calls.length).toBe(base + 2);
+      un();
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(calls.length).toBe(base + 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ignores stale out-of-order refetch results', async () => {
+    const { code } = await createRoom('Anna');
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    calls.length = 0;
+    const ch = f.channels[0];
+    ch.handlers[1].cb({});
+    ch.handlers[1].cb({});
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(1);
+    un();
   });
 });

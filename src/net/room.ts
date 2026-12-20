@@ -109,27 +109,36 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): ()
   const c = normCode(code);
   const db = getClient();
   let active = true;
+  let seq = 0;
   const refetch = async () => {
+    const mine = ++seq;
     try {
       const snap = await fetchAll(c);
-      if (active && snap) onChange(snap);
+      if (active && snap && mine === seq) onChange(snap);
     } catch {
       /* transient network error; next event retries */
     }
   };
+  const onEvent = () => void refetch();
   const channel = db
     .channel(`room-${c}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${c}` }, refetch)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_code=eq.${c}` }, refetch)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `room_code=eq.${c}` }, refetch)
-    .subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${c}` }, onEvent)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_code=eq.${c}` }, onEvent)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `room_code=eq.${c}` }, onEvent)
+    // Realtime does not deliver filtered DELETE events, so listen unfiltered.
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, onEvent)
+    .subscribe((status: string) => {
+      if (status === 'SUBSCRIBED') void refetch();
+    });
   const onVis = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') void refetch();
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+  const poll = setInterval(() => void refetch(), 5000);
   void refetch();
   return () => {
     active = false;
+    clearInterval(poll);
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
     void db.removeChannel(channel);
   };
