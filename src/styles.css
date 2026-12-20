@@ -168,18 +168,18 @@ button.chip:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: tra
 /* ---- Pop cards: solid colour blocks, ink outline, hard shadow ---- */
 .card {
   --cc: var(--c-mest); --cf: var(--f-mest); --tilt: -1deg;
-  position: relative; margin-top: 14px; padding: 36px 18px 26px; border-radius: var(--r-card); text-align: center;
+  position: relative; margin-top: 14px; padding: 44px 18px 26px; border-radius: var(--r-card); text-align: center;
   color: var(--cf); background: var(--cc); border: var(--outline);
   box-shadow: var(--hard), 0 0 60px -6px var(--cc);
   rotate: var(--tilt);
 }
 .card.tilt-l { --tilt: -1.5deg; }
 .card.tilt-r { --tilt: 1.5deg; }
-.card .hint, .card .hint.center { color: inherit; opacity: 0.85; }
+.card .hint, .card .hint.center { color: inherit; }
 .card-type {
   position: absolute; top: -17px; left: 12px; max-width: calc(100% - 24px); rotate: -4deg;
   display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 10px; border-radius: 999px;
-  font-family: var(--font-head); font-size: 18px; line-height: 1.15; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-align: left;
+  font-family: var(--font-head); font-size: 16px; line-height: 1.15; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; text-align: left;
   color: var(--ink); background: #fff; border: var(--outline); box-shadow: 3px 3px 0 var(--ink);
 }
 .card-text { font-family: var(--font-head); font-size: clamp(28px, 8.5vw, 34px); font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
@@ -395,3 +395,10 @@ button.tos-opt { min-height: 64px; font-size: 22px; }
 button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 14px; font-size: 18px; }
 .rule-gone { margin: 8px 0 0; font-size: 18px; font-style: italic; color: var(--fg-muted); overflow-wrap: anywhere; }
 .rules .rule-gone:first-child { margin-top: 0; }
+.hint.center, .verdict, .card-text { text-wrap: balance; }
+.host-bar .hint { margin: 0; }
+.card--tosandheder { padding-top: 52px; }
+/* Short phones: the host bar sits after the content instead of floating over it, so nothing is ever hidden. */
+@media (max-height: 700px) {
+  .host-bar { position: static; background: none; padding-top: 16px; }
+}

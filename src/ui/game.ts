@@ -92,12 +92,13 @@ export function hostBtn(ctx: RoomCtx, label: string, fn: () => void, cls = 'big'
 
 function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElement {
   const n = ctx.snap.players.length;
+  const [lege, sheet] = gameMenu(ctx);
   return h(
     'div',
-    { class: 'actions' },
+    { class: 'host-bar' },
     first,
-    ...gameMenu(ctx),
-    hostBtn(ctx, 'Imposter-runde', () => ctx.actions.imposterRound(), 'ghost', !canImposter(n), 'mask'),
+    h('div', { class: 'host-bar-row' }, lege, hostBtn(ctx, 'Imposter', () => ctx.actions.imposterRound(), 'ghost', !canImposter(n), 'mask')),
+    sheet,
   );
 }
 
@@ -127,7 +128,7 @@ export function hostGoneBox(ctx: RoomCtx): HTMLElement {
   );
 }
 
-const TYPE_ICON: Record<string, IconName> = { mest: 'vote', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles' };
+const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles' };
 let lastCardKey = '';
 let lastResultKey = '';
 
@@ -178,7 +179,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   } else {
     parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
   }
-  return h('section', { class: 'game' }, parts);
+  return h('section', { class: 'game has-bar' }, parts);
 }
 
 function imposterScreen(ctx: RoomCtx): HTMLElement {

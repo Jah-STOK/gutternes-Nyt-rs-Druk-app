@@ -10,7 +10,7 @@ export const GAME_ICON: Record<GameKind, IconName> = {
   rodsort: 'cards',
   sandhed: 'question',
   forsaet: 'sparkles',
-  quiz: 'vote',
+  quiz: 'glass',
   tosandheder: 'mask',
 };
 

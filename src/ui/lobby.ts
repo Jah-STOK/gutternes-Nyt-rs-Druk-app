@@ -31,8 +31,9 @@ export function lobbyScreen(ctx: RoomCtx): HTMLElement {
     h('p', { class: 'hint count' }, icon('users', 20), `${n}/${MAX_PLAYERS} spillere`),
     playerGrid(ctx),
     host
-      ? hostBtn(ctx, 'Start', () => ctx.actions.start(), 'big', !canStart(n), 'play')
+      ? h('div', { class: 'host-bar' },
+          !canStart(n) ? h('p', { class: 'hint center' }, 'Der skal mindst være 2 spillere') : null,
+          hostBtn(ctx, 'Start', () => ctx.actions.start(), 'big', !canStart(n), 'play'))
       : waitingFor(ctx, 'Venter på at værten starter…'),
-    host && !canStart(n) ? h('p', { class: 'hint' }, 'Der skal mindst være 2 spillere') : null,
   );
 }

@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl [&me=p3]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -119,7 +119,7 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
   };
   const [state, v] = states[name] ?? states.lobby;
   const answers = demoAnswers(name, q.get('s'));
-  return { room: { host_id: 'p0', state }, players, votes: name === 'forsaet' && q.get('s') !== 'skriv' ? forsaetVotes(q.get('s')) : v, answers };
+  return { room: { host_id: q.get('host') || 'p0', state }, players, votes: name === 'forsaet' && q.get('s') !== 'skriv' ? forsaetVotes(q.get('s')) : v, answers };
 }
 
 export function runDemo(app: HTMLElement): void {
