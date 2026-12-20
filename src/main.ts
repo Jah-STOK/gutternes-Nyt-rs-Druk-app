@@ -4,6 +4,7 @@ import { getLastRoom, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
 import { loadCustomCards } from './net/cards';
 import { makeActions, resultState } from './ui/actions';
+import { initMidnight } from './ui/midnight';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
 import { ourCardsScreen } from './ui/ourCards';
@@ -130,6 +131,7 @@ async function boot(): Promise<void> {
   else showStart();
 }
 
+initMidnight();
 void boot();
 
 /** Keep the screen on while playing; silently ignored where unsupported. */
