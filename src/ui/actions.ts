@@ -1,7 +1,7 @@
 import { cardCount, drawNext, removeRule, tally } from '../game/logic';
 import { startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
-import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
+import { answer, claimHost, leaveRoom, readState, setState, vote } from '../net/room';
 import type { RoomSnapshot } from '../net/room';
 import type { AutoSettings, Card, GameState } from '../game/types';
 import { decideAuto } from '../game/autoplay';
@@ -270,7 +270,13 @@ export function makeActions(
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
     flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
-    setAutoSettings: (patch) => void run((s, c) => setState(c, autoSettingsState(s, patch))),
+    setAutoSettings: (patch) =>
+      void run(async (s, c) => {
+        // Re-read so a quick second click builds on the first write even before its realtime echo.
+        const fresh = await readState(c);
+        const base = fresh ? { ...s, room: { ...s.room, state: fresh } } : s;
+        await setState(c, autoSettingsState(base, patch));
+      }),
     removeRule: (text) => void run((s, c) => setState(c, removeRuleState(s, text))),
     answer: async (value) => {
       const s = getSnap();
