@@ -1,0 +1,27 @@
+import { h } from '../render';
+import { hostBtn, waitingFor } from '../game';
+import { isHost } from '../viewModel';
+import type { RoomCtx } from '../types';
+import { gameMenu } from './menu';
+import { sandhedScreen } from './sandhed';
+import { vandfaldScreen } from './vandfald';
+
+/** Screen for phase 'game': dispatches on game.kind and adds the host controls. */
+export function miniGameScreen(ctx: RoomCtx): HTMLElement {
+  const st = ctx.snap.room.state;
+  const g = st.game;
+  if (!g) return h('p', { class: 'hint center' }, 'Venter på næste kort…');
+  const host = isHost(ctx.snap, ctx.me);
+  let body: HTMLElement[];
+  switch (g.kind) {
+    case 'vandfald': body = vandfaldScreen(ctx, g); break;
+    case 'sandhed': body = sandhedScreen(ctx, g, host); break;
+    default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
+  }
+  const controls = host
+    ? h('div', { class: 'actions' },
+        hostBtn(ctx, 'Tilbage til kort', () => ctx.actions.backToCards(), 'big', false, 'cards'),
+        ...gameMenu(ctx))
+    : waitingFor(ctx, 'Venter på værten…');
+  return h('section', { class: 'game' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
+}

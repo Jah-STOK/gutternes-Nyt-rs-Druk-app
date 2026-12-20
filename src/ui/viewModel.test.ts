@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import {
-  canImposter, canStart, currentVotes, imposterView, isHost, joinNames, myVote, resultText, voteProgress,
+  answersFor, canImposter, canStart, currentVotes, imposterView, isHost, joinNames, myVote, resultText, voteProgress,
 } from './viewModel';
 
 const players = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase() }));
@@ -11,6 +11,7 @@ function snap(state: Partial<GameState> = {}, votes: RoomSnapshot['votes'] = [])
     room: { host_id: 'a', state: { phase: 'card', round: 2, deck: [], used: [], rules: [], ...state } },
     players,
     votes,
+    answers: [],
   };
 }
 
@@ -68,5 +69,17 @@ describe('viewModel', () => {
     ]);
     expect(imposterView(s)!.headline).toBe('Alle andre drikker!');
     expect(imposterView(snap())).toBeNull();
+  });
+});
+
+describe('answersFor', () => {
+  it('filters by round and present players', () => {
+    const s = snap({ round: 2 });
+    s.answers = [
+      { player_id: 'a', round: 2, value: 'sandhed' },
+      { player_id: 'b', round: 1, value: 'x' },
+      { player_id: 'zz', round: 2, value: 'x' },
+    ];
+    expect(answersFor(s, 2)).toEqual([{ player_id: 'a', round: 2, value: 'sandhed' }]);
   });
 });

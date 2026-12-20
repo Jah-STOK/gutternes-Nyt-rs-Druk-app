@@ -7,6 +7,8 @@ import { playerChip } from './chips';
 import { confettiBurst } from './confetti';
 import { icon, type IconName } from './icons';
 import type { RoomCtx } from './types';
+import { miniGameScreen } from './games/index';
+import { gameMenu } from './games/menu';
 import {
   TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
 } from './viewModel';
@@ -81,6 +83,7 @@ function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElemen
     'div',
     { class: 'actions' },
     first,
+    ...gameMenu(ctx),
     hostBtn(ctx, 'Imposter-runde', () => ctx.actions.imposterRound(), 'ghost', !canImposter(n), 'mask'),
   );
 }
@@ -214,6 +217,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
 
 export function gameScreen(ctx: RoomCtx): HTMLElement {
   const st = ctx.snap.room.state;
+  if (st.phase === 'game') return miniGameScreen(ctx);
   if (st.imposter && (st.phase === 'imposter' || st.phase === 'result')) return imposterScreen(ctx);
   return cardScreen(ctx);
 }

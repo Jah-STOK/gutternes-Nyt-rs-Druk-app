@@ -101,6 +101,7 @@ export function drawNext(
     rules,
     result: undefined,
     imposter: undefined,
+    game: undefined,
   };
 }
 

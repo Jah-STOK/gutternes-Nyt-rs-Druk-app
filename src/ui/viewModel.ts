@@ -1,4 +1,4 @@
-import type { RoomSnapshot, VoteRow } from '../net/room';
+import type { AnswerRow, RoomSnapshot, VoteRow } from '../net/room';
 import type { CardType } from '../game/types';
 import { imposterOutcome, topVoted } from '../game/imposter';
 
@@ -80,4 +80,10 @@ export function imposterView(snap: RoomSnapshot): ImposterView | null {
     outcome,
     headline: outcome === 'impostere_drikker' ? 'Imposterne drikker!' : 'Alle andre drikker!',
   };
+}
+
+/** Answers for one round from players still in the room. */
+export function answersFor(snap: RoomSnapshot, round: number): AnswerRow[] {
+  const ids = new Set(snap.players.map((p) => p.id));
+  return snap.answers.filter((a) => a.round === round && ids.has(a.player_id));
 }

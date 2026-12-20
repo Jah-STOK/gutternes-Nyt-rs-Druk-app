@@ -32,6 +32,7 @@ export function startImposter(state: GameState, players: Player[], rng: Rng = Ma
     round: state.round + 1,
     current: undefined,
     result: undefined,
+    game: undefined,
     imposter: { category: cat.category, word, imposterIds, revealed: false },
   };
 }

@@ -15,10 +15,17 @@ export interface VoteRow {
   round: number;
 }
 
+export interface AnswerRow {
+  player_id: string;
+  round: number;
+  value: string;
+}
+
 export interface RoomSnapshot {
   room: { host_id: string; state: GameState };
   players: Player[];
   votes: VoteRow[];
+  answers: AnswerRow[];
 }
 
 export function makeRoomCode(rng: () => number = Math.random): string {
@@ -92,16 +99,18 @@ export async function joinRoom(code: string, name: string): Promise<void> {
 
 async function fetchAll(code: string): Promise<RoomSnapshot | null> {
   const db = getClient();
-  const [r, p, v] = await Promise.all([
+  const [r, p, v, a] = await Promise.all([
     db.from('rooms').select('host_id,state').eq('code', code).maybeSingle(),
     db.from('players').select('id,name').eq('room_code', code).order('joined_at'),
     db.from('votes').select('voter_id,target_id,round').eq('room_code', code),
+    db.from('answers').select('player_id,round,value').eq('room_code', code),
   ]);
-  if (r.error || p.error || v.error || !r.data) return null;
+  if (r.error || p.error || v.error || a.error || !r.data) return null;
   return {
     room: r.data as RoomSnapshot['room'],
     players: (p.data ?? []) as Player[],
     votes: (v.data ?? []) as VoteRow[],
+    answers: (a.data ?? []) as AnswerRow[],
   };
 }
 
@@ -127,6 +136,8 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): ()
     .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `room_code=eq.${c}` }, onEvent)
     // Realtime does not deliver filtered DELETE events, so listen unfiltered.
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, onEvent)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'answers', filter: `room_code=eq.${c}` }, onEvent)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'answers' }, onEvent)
     .subscribe((status: string) => {
       if (status === 'SUBSCRIBED') void refetch();
     });
@@ -155,6 +166,16 @@ export async function vote(code: string, round: number, targetId: string): Promi
     .upsert(
       { room_code: normCode(code), round, voter_id: getPlayerId(), target_id: targetId },
       { onConflict: 'room_code,round,voter_id' },
+    );
+  fail(error);
+}
+
+export async function answer(code: string, round: number, value: string): Promise<void> {
+  const { error } = await getClient()
+    .from('answers')
+    .upsert(
+      { room_code: normCode(code), round, player_id: getPlayerId(), value },
+      { onConflict: 'room_code,round,player_id' },
     );
   fail(error);
 }

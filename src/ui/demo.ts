@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result [&me=p3]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal [&me=p3]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -35,11 +35,17 @@ function snapFor(name: string): RoomSnapshot {
     imposter: [{ ...base, phase: 'imposter', round: 10, imposter }, []],
     'imposter-vote': [{ ...base, phase: 'imposter', round: 10, imposter: { ...imposter, voting: true } },
       votes(6, 10, (i) => `p${[2, 5, 9, 2, 1, 5][i]}`)],
+    vandfald: [{ ...base, phase: 'game', round: 7, game: { kind: 'vandfald', starterId: 'p3', direction: 'med' } }, []],
+    sandhed: [{ ...base, phase: 'game', round: 14, game: { kind: 'sandhed', playerId: 'p1' } }, []],
+    'sandhed-reveal': [{ ...base, phase: 'game', round: 14, game: { kind: 'sandhed', playerId: 'p1', choice: 'konsekvens',
+      text: 'Lav din bedste imitation af Søren i 20 sekunder.' } }, []],
+    menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
+      text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
       result: { loserIds: ['p2', 'p5', 'p9'] } }, []],
   };
   const [state, v] = states[name] ?? states.lobby;
-  return { room: { host_id: 'p0', state }, players, votes: v };
+  return { room: { host_id: 'p0', state }, players, votes: v, answers: [] };
 }
 
 export function runDemo(app: HTMLElement): void {
@@ -67,6 +73,8 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, claimHost: noop, leave: noop, ourCards: noop };
-  app.replaceChildren(roomScreen({ code: 'KXMT', me: q.get('me') || 'p0', snap: snapFor(name), actions }));
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+  const me = q.get('me') || (name === 'sandhed' ? 'p1' : 'p0');
+  app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name), actions }));
+  if (name === 'menu') app.querySelector<HTMLButtonElement>('.actions .ghost:not([disabled])')?.click();
 }

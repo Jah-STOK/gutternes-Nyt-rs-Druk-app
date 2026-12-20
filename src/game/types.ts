@@ -1,5 +1,7 @@
 export type CardType = 'mest' | 'udfordring' | 'aldrig' | 'regel';
 
+import type { GameRound } from './games/types';
+
 export interface Card {
   id: string;
   type: CardType;
@@ -28,7 +30,7 @@ export interface ImposterRound {
 }
 
 export interface GameState {
-  phase: 'lobby' | 'card' | 'result' | 'midnight' | 'imposter';
+  phase: 'lobby' | 'card' | 'result' | 'midnight' | 'imposter' | 'game';
   round: number;
   deck: string[];
   used: string[];
@@ -36,4 +38,5 @@ export interface GameState {
   rules: ActiveRule[];
   result?: { loserIds: string[] };
   imposter?: ImposterRound;
+  game?: GameRound;
 }

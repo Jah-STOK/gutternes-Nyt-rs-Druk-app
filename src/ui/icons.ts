@@ -1,6 +1,7 @@
 export type IconName =
   | 'menu' | 'crown' | 'users' | 'play' | 'next' | 'dice' | 'cards' | 'vote' | 'eye' | 'logout'
-  | 'back' | 'trash' | 'plus' | 'sparkles' | 'glass' | 'mask';
+  | 'back' | 'trash' | 'plus' | 'sparkles' | 'glass' | 'mask'
+  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -22,6 +23,12 @@ const PATHS: Record<IconName, string[]> = {
   sparkles: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z'],
   glass: ['M6 3h12l-1 8a5 5 0 0 1-10 0z', 'M12 16v5', 'M8 21h8'],
   mask: ['M3 6c3-1.5 6-1.5 9 0 3-1.5 6-1.5 9 0v5c0 4-4 8-9 9-5-1-9-5-9-9z', 'M8 11h.01', 'M16 11h.01', 'M9 15c1.7 1.2 4.3 1.2 6 0'],
+  waterfall: ['M4 4h16', 'M7 4v6', 'M12 4v10', 'M17 4v6', 'M5 20c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0', 'M7 13v2', 'M12 17v1', 'M17 13v2'],
+  'rotate-cw': ['M21 12a9 9 0 1 1-3-6.7', 'M21 4v5h-5'],
+  'rotate-ccw': ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5'],
+  question: ['M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4', 'M12 18h.01'],
+  bolt: ['M13 2L4 14h7l-1 8 9-12h-7z'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
 };
 
 export function icon(name: IconName, size = 24): SVGElement {

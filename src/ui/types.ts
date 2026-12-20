@@ -1,5 +1,7 @@
 import type { RoomSnapshot } from '../net/room';
 
+import type { GameKind } from '../game/games/types';
+
 export interface Actions {
   start(): void;
   next(): void;
@@ -7,6 +9,10 @@ export interface Actions {
   showResult(): void;
   startVoting(): void;
   vote(targetId: string): void;
+  playGame(kind: GameKind): void;
+  backToCards(): void;
+  sandhedSkip(): void;
+  answer(value: string): void;
   claimHost(): void;
   leave(): void;
   ourCards(): void;

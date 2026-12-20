@@ -1,13 +1,16 @@
 import { drawNext, tally } from '../game/logic';
 import { shouldAutoImposter, startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
-import { claimHost, leaveRoom, setState, vote } from '../net/room';
+import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
 import type { RoomSnapshot } from '../net/room';
 import type { Card, GameState } from '../game/types';
+import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
+import { initSandhed, resolveSandhed } from '../game/games/sandhed';
+import type { GameKind } from '../game/games/types';
 import { getRoomCards } from './game';
 import { errorMessage, flash } from './render';
 import type { Actions } from './types';
-import { currentVotes } from './viewModel';
+import { answersFor, currentVotes } from './viewModel';
 
 /** Host-side state transition for "Vis resultat" (pure given a snapshot). */
 export function resultState(snap: RoomSnapshot): GameState {
@@ -28,7 +31,28 @@ export function nextState(snap: RoomSnapshot, cards: Card[] = getRoomCards()): G
   const st = snap.room.state;
   const { players } = snap;
   if (shouldAutoImposter(st.round + 1, players.length)) return startImposter(st, players);
+  if (shouldAutoGame(st.round + 1, players.length)) {
+    return startGame(st, randomKind(players.length), players);
+  }
   return drawNext(st, cards, players);
+}
+
+/** Host: chosen player has answered sandhed/konsekvens → state with the text filled in, else null. */
+export function sandhedResolveState(snap: RoomSnapshot): GameState | null {
+  const st = snap.room.state;
+  const g = st.game;
+  if (st.phase !== 'game' || g?.kind !== 'sandhed' || g.choice) return null;
+  const a = answersFor(snap, st.round).find((x) => x.player_id === g.playerId);
+  if (!a || (a.value !== 'sandhed' && a.value !== 'konsekvens')) return null;
+  return { ...st, game: resolveSandhed(g, a.value, snap.players) };
+}
+
+/** Host: pick another player for sandhed/konsekvens. Bumps the round so old answers don't count. */
+export function sandhedSkipState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'sandhed') throw new Error('Ingen sandhed-runde');
+  return { ...st, round: st.round + 1, game: initSandhed(snap.players, Math.random, g.playerId) };
 }
 
 export function makeActions(
@@ -88,6 +112,10 @@ export function makeActions(
         if (!im) return;
         return setState(c, { ...s.room.state, imposter: { ...im, revealed: false, voting: true } });
       }),
+    playGame: (kind: GameKind) => void run((s, c) => setState(c, startGame(s.room.state, kind, s.players))),
+    backToCards: () => void run((s, c) => setState(c, drawNext(s.room.state, getRoomCards(), s.players))),
+    sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
+    answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>
       void free(async (s, c) => {
         await vote(c, s.room.state.round, target);

@@ -19,6 +19,7 @@ const snap: RoomSnapshot = {
   room: { host_id: 'a', state: { phase: 'card', round: 1, deck: [], used: [], rules: [] } },
   players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }],
   votes: [],
+  answers: [],
 };
 
 describe('busy guard', () => {

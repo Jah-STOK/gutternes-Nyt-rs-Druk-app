@@ -3,7 +3,7 @@ import { clearLastRoom, getPlayerId } from './net/identity';
 import { getLastRoom, setState, subscribe } from './net/room';
 import type { RoomSnapshot } from './net/room';
 import { loadCustomCards } from './net/cards';
-import { makeActions, resultState } from './ui/actions';
+import { makeActions, resultState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
@@ -87,6 +87,17 @@ function autoResult(s: RoomSnapshot): void {
   setState(code, resultState(s)).catch(() => (autoShown = ''));
 }
 
+/** Host fills in the sandhed/konsekvens text once, as soon as the chosen player has answered. */
+function autoSandhed(s: RoomSnapshot): void {
+  if (!isHost(s, getPlayerId())) return;
+  const next = sandhedResolveState(s);
+  if (!next) return;
+  const key = `${code}:${s.room.state.round}:sandhed`;
+  if (autoShown === key) return;
+  autoShown = key;
+  setState(code, next).catch(() => (autoShown = ''));
+}
+
 function onSnap(s: RoomSnapshot): void {
   const json = JSON.stringify(s);
   if (json === lastJson) return;
@@ -108,6 +119,7 @@ function onSnap(s: RoomSnapshot): void {
   snap = s;
   render();
   autoResult(s);
+  autoSandhed(s);
 }
 
 function enter(c: string): void {

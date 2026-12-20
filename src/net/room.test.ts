@@ -15,9 +15,9 @@ import { getPlayerId } from './identity';
 
 type Row = Record<string, any>;
 function makeFake() {
-  const db: Record<string, Row[]> = { rooms: [], players: [], votes: [] };
+  const db: Record<string, Row[]> = { rooms: [], players: [], votes: [], answers: [] };
   const pk: Record<string, string[]> = {
-    rooms: ['code'], players: ['id'], votes: ['room_code', 'round', 'voter_id'],
+    rooms: ['code'], players: ['id'], votes: ['room_code', 'round', 'voter_id'], answers: ['room_code', 'round', 'player_id'],
   };
   const forceInsertErrors: any[] = [];
   const channels: any[] = [];
@@ -161,7 +161,8 @@ describe('room service', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].players).toHaveLength(1);
     const ch = f.channels[0];
-    expect(ch.handlers).toHaveLength(4);
+    expect(ch.handlers).toHaveLength(6);
+    expect(ch.handlers[4].cfg.table).toBe('answers');
     expect(ch.handlers[3].cfg).toEqual({ event: 'DELETE', schema: 'public', table: 'players' });
     expect(ch.handlers[0].cfg.filter).toBe(`code=eq.${code}`);
     expect(ch.handlers[1].cfg.filter).toBe(`room_code=eq.${code}`);
