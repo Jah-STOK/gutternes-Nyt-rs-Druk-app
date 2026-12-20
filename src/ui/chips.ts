@@ -59,7 +59,7 @@ export function playerChip(p: Player, opts: ChipOpts = {}): HTMLElement {
   const avatar = h('span', { class: 'avatar', style: `background:${playerColor(p.id)}` }, initials(p.name));
   const kids = [
     avatar,
-    h('span', { class: 'chip-name' + (p.name.length > 9 ? ' long xlong' : p.name.length > 7 ? ' long' : ''), title: p.name }, p.name),
+    h('span', { class: 'chip-name' + (p.name.length > 9 ? ' long xlong xxlong' : p.name.length > 7 ? ' long xlong' : p.name.length > 5 ? ' long' : ''), title: p.name }, p.name),
     opts.host ? h('span', { class: 'chip-crown', title: 'Vært' }, icon('crown', 18)) : null,
     opts.selected ? h('span', { class: 'chip-check', 'aria-hidden': 'true' }, icon('vote', 14)) : null,
   ];
