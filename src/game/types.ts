@@ -18,12 +18,20 @@ export interface ActiveRule {
   untilRound: number;
 }
 
+export interface ImposterRound {
+  category: string;
+  word: string;
+  imposterIds: string[];
+  revealed: boolean;
+}
+
 export interface GameState {
-  phase: 'lobby' | 'card' | 'result' | 'midnight';
+  phase: 'lobby' | 'card' | 'result' | 'midnight' | 'imposter';
   round: number;
   deck: string[];
   used: string[];
   current?: { card: Card; text: string; targets: string[] };
   rules: ActiveRule[];
   result?: { loserIds: string[] };
+  imposter?: ImposterRound;
 }

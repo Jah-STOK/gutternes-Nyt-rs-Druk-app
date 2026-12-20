@@ -95,6 +95,7 @@ export function drawNext(
     current: { card, text, targets },
     rules,
     result: undefined,
+    imposter: undefined,
   };
 }
 
