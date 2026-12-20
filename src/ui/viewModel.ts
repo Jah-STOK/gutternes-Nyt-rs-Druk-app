@@ -1,0 +1,77 @@
+import type { RoomSnapshot, VoteRow } from '../net/room';
+import type { CardType } from '../game/types';
+import { imposterOutcome, topVoted } from '../game/imposter';
+
+export function isHost(snap: RoomSnapshot, playerId: string): boolean {
+  return snap.room.host_id === playerId;
+}
+
+export function canStart(playerCount: number): boolean {
+  return playerCount >= 2;
+}
+
+export function canImposter(playerCount: number): boolean {
+  return playerCount >= 3;
+}
+
+/** Votes cast in the current round by players that are still in the room. */
+export function currentVotes(snap: RoomSnapshot): VoteRow[] {
+  const ids = new Set(snap.players.map((p) => p.id));
+  return snap.votes.filter((v) => v.round === snap.room.state.round && ids.has(v.voter_id));
+}
+
+export function voteProgress(snap: RoomSnapshot): { voted: number; total: number; text: string; all: boolean } {
+  const voted = new Set(currentVotes(snap).map((v) => v.voter_id)).size;
+  const total = snap.players.length;
+  return { voted, total, text: `${voted}/${total} har stemt`, all: total > 0 && voted >= total };
+}
+
+export function myVote(snap: RoomSnapshot, playerId: string): string | undefined {
+  return currentVotes(snap).find((v) => v.voter_id === playerId)?.target_id;
+}
+
+export function namesOf(snap: RoomSnapshot, ids: string[]): string[] {
+  return ids.map((id) => snap.players.find((p) => p.id === id)?.name ?? '?');
+}
+
+/** "A", "A og B", "A, B og C". */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} og ${names[names.length - 1]}`;
+}
+
+export function resultText(names: string[]): string {
+  return names.length ? `${joinNames(names)} drikker! 🍻` : 'Ingen stemte – ingen drikker 🍻';
+}
+
+export const TYPE_LABELS: Record<CardType, string> = {
+  mest: 'Mest tilbøjelig',
+  udfordring: 'Udfordring',
+  aldrig: 'Jeg har aldrig',
+  regel: 'Regel',
+};
+
+export interface ImposterView {
+  imposterNames: string[];
+  word: string;
+  category: string;
+  votedOutNames: string[];
+  outcome: 'impostere_drikker' | 'alle_andre_drikker';
+  headline: string;
+}
+
+/** Result of an imposter round, or null when the state has no imposter round. */
+export function imposterView(snap: RoomSnapshot): ImposterView | null {
+  const round = snap.room.state.imposter;
+  if (!round) return null;
+  const votedOut = snap.room.state.result?.loserIds ?? topVoted(currentVotes(snap), round.imposterIds.length);
+  const outcome = imposterOutcome(round, votedOut);
+  return {
+    imposterNames: namesOf(snap, round.imposterIds),
+    word: round.word,
+    category: round.category,
+    votedOutNames: namesOf(snap, votedOut),
+    outcome,
+    headline: outcome === 'impostere_drikker' ? 'Imposterne drikker!' : 'Alle andre drikker!',
+  };
+}

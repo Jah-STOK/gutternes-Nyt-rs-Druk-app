@@ -1,0 +1,48 @@
+// Dev-only: ?demo=lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result [&me=p3]
+import type { RoomSnapshot } from '../net/room';
+import type { GameState } from '../game/types';
+import { roomScreen } from './room';
+import type { Actions } from './types';
+
+const NAMES = ['Mikkel', 'Søren', 'Frederik', 'Anders', 'Christian', 'Jonathan', 'Magnus', 'Emil', 'Oliver',
+  'Sebastian', 'Kristoffer', 'Maximilian', 'Alexander', 'Jens-Peter', 'Wilhelm'];
+const players = NAMES.map((name, i) => ({ id: `p${i}`, name }));
+const base: GameState = { phase: 'lobby', round: 0, deck: [], used: [], rules: [] };
+const mest = { id: 'm1', type: 'mest' as const, text: 'Hvem er mest tilbøjelig til at falde i søvn før midnat?' };
+
+function snapFor(name: string): RoomSnapshot {
+  const votes = (n: number, round: number, target: (i: number) => string) =>
+    players.slice(0, n).map((p, i) => ({ voter_id: p.id, target_id: target(i), round }));
+  const imposter = { category: 'Dyr', word: 'Pingvin', imposterIds: ['p2', 'p5', 'p9'], revealed: false };
+  const states: Record<string, [GameState, RoomSnapshot['votes']]> = {
+    lobby: [base, []],
+    mest: [{ ...base, phase: 'card', round: 3, current: { card: mest, text: mest.text, targets: [] },
+      rules: [{ text: 'Ingen må sige "nej" i 3 runder', untilRound: 6 }, { text: 'Drik med venstre hånd', untilRound: 8 }] },
+      votes(9, 3, (i) => `p${i % 4}`)],
+    result: [{ ...base, phase: 'result', round: 3, current: { card: mest, text: mest.text, targets: [] },
+      rules: [], result: { loserIds: ['p1', 'p3'] } }, []],
+    udfordring: [{ ...base, phase: 'card', round: 4, rules: [{ text: 'Drik med venstre hånd', untilRound: 8 }],
+      current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
+        text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+    aldrig: [{ ...base, phase: 'card', round: 5,
+      current: { card: { id: 'a1', type: 'aldrig', text: 'x' }, text: 'Jeg har aldrig sendt en sms til min eks nytårsaften', targets: [] } }, []],
+    regel: [{ ...base, phase: 'card', round: 6, rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 11 }],
+      current: { card: { id: 'r1', type: 'regel', text: 'x' }, text: 'Alle skal tale i tredjeperson', targets: [] } }, []],
+    imposter: [{ ...base, phase: 'imposter', round: 10, imposter }, []],
+    'imposter-vote': [{ ...base, phase: 'imposter', round: 10, imposter: { ...imposter, voting: true } },
+      votes(6, 10, (i) => `p${[2, 5, 9, 2, 1, 5][i]}`)],
+    'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
+      result: { loserIds: ['p2', 'p5', 'p9'] } }, []],
+  };
+  const [state, v] = states[name] ?? states.lobby;
+  return { room: { host_id: 'p0', state }, players, votes: v };
+}
+
+export function runDemo(app: HTMLElement): void {
+  const q = new URLSearchParams(location.search);
+  const name = q.get('demo') || 'lobby';
+  const noop = () => undefined;
+  const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
+    vote: noop, claimHost: noop, leave: noop };
+  app.replaceChildren(roomScreen({ code: 'KXMT', me: q.get('me') || 'p0', snap: snapFor(name), actions }));
+}

@@ -1,4 +1,111 @@
 import './styles.css';
+import { clearLastRoom, getPlayerId } from './net/identity';
+import { getLastRoom, setState, subscribe } from './net/room';
+import type { RoomSnapshot } from './net/room';
+import { makeActions, resultState } from './ui/actions';
+import { h } from './ui/render';
+import { roomScreen } from './ui/room';
+import { startScreen } from './ui/start';
+import { currentVotes, isHost, voteProgress } from './ui/viewModel';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
-app.innerHTML = `<main class="screen"><h1>Gutternes Nytår</h1></main>`;
+
+let code = '';
+let snap: RoomSnapshot | null = null;
+let unsub: (() => void) | null = null;
+let seenMe = false;
+let lastJson = '';
+let autoShown = '';
+
+function stop(): void {
+  unsub?.();
+  unsub = null;
+  snap = null;
+  seenMe = false;
+  lastJson = '';
+}
+
+function showStart(message?: string, prefill?: string): void {
+  stop();
+  app.replaceChildren(startScreen({ code: prefill, message, onEnter: enter }));
+}
+
+const actions = makeActions(
+  () => code,
+  () => snap,
+  (target) => {
+    if (!snap) return;
+    const me = getPlayerId();
+    const round = snap.room.state.round;
+    const votes = snap.votes.filter((v) => !(v.voter_id === me && v.round === round));
+    votes.push({ voter_id: me, target_id: target, round });
+    snap = { ...snap, votes };
+    render();
+  },
+  () => showStart(),
+);
+
+function render(): void {
+  if (!snap) return;
+  const y = window.scrollY;
+  app.replaceChildren(roomScreen({ code, me: getPlayerId(), snap, actions }));
+  window.scrollTo(0, y);
+}
+
+/** Host auto-reveals the result once everyone has voted. */
+function autoResult(s: RoomSnapshot): void {
+  const st = s.room.state;
+  if (!isHost(s, getPlayerId())) return;
+  const votable =
+    (st.phase === 'card' && st.current?.card.type === 'mest') || (st.phase === 'imposter' && st.imposter?.voting);
+  if (!votable || !voteProgress(s).all || currentVotes(s).length === 0) return;
+  const key = `${code}:${st.round}`;
+  if (autoShown === key) return;
+  autoShown = key;
+  setState(code, resultState(s)).catch(() => (autoShown = ''));
+}
+
+function onSnap(s: RoomSnapshot): void {
+  const json = JSON.stringify(s);
+  if (json === lastJson) return;
+  lastJson = json;
+  const me = getPlayerId();
+  if (!seenMe) {
+    if (!s.players.some((p) => p.id === me)) {
+      clearLastRoom();
+      showStart('Du er ikke længere med i rummet – skriv navn og tryk Deltag', code);
+      return;
+    }
+    seenMe = true;
+  }
+  snap = s;
+  render();
+  autoResult(s);
+}
+
+function enter(c: string): void {
+  stop();
+  code = c;
+  app.replaceChildren(
+    h(
+      'main',
+      { class: 'screen' },
+      h('h1', null, 'Forbinder…'),
+      h('button', { class: 'ghost', onclick: () => { clearLastRoom(); showStart(); } }, 'Tilbage'),
+    ),
+  );
+  unsub = subscribe(c, onSnap);
+}
+
+async function boot(): Promise<void> {
+  if (import.meta.env.DEV && location.search.includes('demo')) {
+    const { runDemo } = await import('./ui/demo');
+    runDemo(app);
+    return;
+  }
+  const last = getLastRoom();
+  if (last) enter(last);
+  else showStart();
+}
+
+void boot();

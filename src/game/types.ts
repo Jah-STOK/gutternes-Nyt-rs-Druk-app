@@ -23,6 +23,8 @@ export interface ImposterRound {
   word: string;
   imposterIds: string[];
   revealed: boolean;
+  /** Host has opened the vote (after everyone said their word). */
+  voting?: boolean;
 }
 
 export interface GameState {

@@ -1,0 +1,60 @@
+import { createRoom, joinRoom } from '../net/room';
+import { errorMessage, h } from './render';
+
+const NAME_KEY = 'gn_name';
+
+export interface StartOpts {
+  code?: string;
+  message?: string;
+  onEnter(code: string): void;
+}
+
+/** Built once; never re-rendered from snapshots so typed text/focus survive. */
+export function startScreen(opts: StartOpts): HTMLElement {
+  const name = h('input', {
+    type: 'text', placeholder: 'Dit navn', maxlength: 14, autocomplete: 'nickname',
+    value: localStorage.getItem(NAME_KEY) ?? '',
+  });
+  const code = h('input', {
+    type: 'text', placeholder: 'Rumkode', maxlength: 4, autocapitalize: 'characters',
+    autocomplete: 'off', class: 'code-input', value: opts.code ?? '',
+  });
+  const error = h('p', { class: 'error', role: 'alert' }, opts.message ?? '');
+  const create = h('button', { class: 'big' }, 'Opret spil');
+  const join = h('button', { class: 'big ghost' }, 'Deltag');
+
+  const run = async (fn: () => Promise<string>) => {
+    error.textContent = '';
+    create.disabled = join.disabled = true;
+    try {
+      const n = name.value.trim();
+      if (n) localStorage.setItem(NAME_KEY, n);
+      opts.onEnter(await fn());
+    } catch (e) {
+      error.textContent = errorMessage(e);
+      create.disabled = join.disabled = false;
+    }
+  };
+  create.addEventListener('click', () => run(async () => (await createRoom(name.value)).code));
+  join.addEventListener('click', () =>
+    run(async () => {
+      const c = code.value.trim().toUpperCase();
+      if (c.length !== 4) throw new Error('Skriv rumkoden (4 bogstaver)');
+      await joinRoom(c, name.value);
+      return c;
+    }),
+  );
+
+  return h(
+    'main',
+    { class: 'screen start' },
+    h('h1', null, '🎆 Gutternes Nytår 🎆'),
+    h('p', { class: 'hint center' }, 'Drukspil til nytår – alle på hver sin telefon'),
+    name,
+    create,
+    h('p', { class: 'hint center' }, 'eller deltag i et spil'),
+    code,
+    join,
+    error,
+  );
+}
