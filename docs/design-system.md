@@ -2,17 +2,8 @@
 
 Udledt med ui-ux-pro-max-skillen og tilpasset til spillets Global Constraints.
 
-## Farver (CSS-variabler)
-| Rolle | Hex |
-|---|---|
-| `--bg` baggrund | `#0b0b1a` |
-| `--surface` kort/flader | `#1a1830` |
-| `--surface-2` dæmpet | `#27273b` |
-| `--fg` tekst | `#f1f0f7` |
-| `--fg-muted` sekundær tekst | `#a9a8c0` (≥4.5:1 mod `--bg`) |
-| `--gold` accent/CTA | `#f5c542` (tekst på guld: `#0b0b1a`) |
-| `--danger` | `#ef4444` |
-| Korttyper | mest `#7c3aed`, hvem `#c026d3` (label "Hvem i dette rum…?", ikon `users`), udfordring `#e11d48`, aldrig `#0d9488`, regel `#f5c542` (mørk tekst) |
+## Farver (CSS-variabler) – se "v3 – Pop-show" nedenfor
+Tabellen fra v1/v2 er erstattet. Kilden er `:root` i `src/styles.css`; kontrasten testes i `src/ui/palette.test.ts`.
 
 ## Typografi
 - Overskrifter: **Fredoka** 600/700 (rund, festlig, læsbar efter et par drinks).
@@ -22,16 +13,48 @@ Udledt med ui-ux-pro-max-skillen og tilpasset til spillets Global Constraints.
 
 ## Interaktion
 - Tap-mål skal være mindst 56px høje med mindst 8px mellemrum.
-- Ved tryk skal man straks kunne se det: `:active { transform: scale(.97) }` med en transition på 120ms.
+- Ved tryk skal man straks kunne se det: knapperne er "buzzere" – `:active` flytter knappen 4px ned og krymper skyggen, 90ms (se v3).
 - Knapper skal vise "Vent…" og være deaktiverede, mens et netværkskald kører, så ingen kommer til at trykke dobbelt.
-- Fokus skal være synligt med en guld-ring på 3px via `:focus-visible`.
+- Fokus skal være synligt: 3px guld-ring med ink-ring indeni (på kort: ink-ring + hvid ring) via `:focus-visible`.
 - Brug ingen emoji som ikoner til funktioner. Emoji er kun pynt i tekst (fx 🍻 i resultatet).
 - Respektér `prefers-reduced-motion`, så fyrværkeri og animationer dæmpes eller slås fra.
 - Brug safe-area: `padding: env(safe-area-inset-*)` og `viewport-fit=cover`.
 - Der må ikke være vandret scroll. Spillergitteret har 2 kolonner, så 20 spillere fylder 10 rækker med lodret scroll.
 - Skærmen skal holdes vågen under spillet med Wake Lock API, hvis browseren understøtter det. Det er stille fallback, hvis ikke.
 
-## v2 – Natteleg (visuel opgradering)
+## v3 – Pop-show (nuværende look)
+Original festlig tv-quiz-stemning (ikke kopieret fra noget show): solide, lyse farveblokke med mørk "ink"-tekst, tykke outlines og hårde skygger.
+
+### Tokens (`:root` i `src/styles.css`)
+| Token | Værdi |
+|---|---|
+| `--ink` / `--bg` | `#120a2e` (outline, tekst på lyse blokke, baggrund) |
+| Scene | gradient `#120a2e → #1c0c42 → #2b0b4f` + stjerneprikker + langsomt roterende `repeating-conic-gradient`-stråler (`body::before`, 60s, fra ved reduced motion) |
+| `--gold` | `#ffd23f` (primærknap, valgte chips, tal) |
+| `--pink` / `--teal` | `#ff5da2` / `#3ddbd9` (accenter, nedtællingspille, rumtag) |
+| `--fg-muted` | `#d8d2f5` (≥4.5:1 mod hele scenen, testet) |
+| Radier | kort 24px, kontroller 18px, chips 999px |
+| Outline / skygge | `3px solid --ink`; kort `6px 6px 0 --ink` + glød i kortets farve |
+
+### Kortfarver (`--c-<navn>` baggrund, `--f-<navn>` tekst – alle par testes)
+mest `#ffd23f`, hvem `#ff72b1`, udfordring `#ff8040`, aldrig `#3ddbd9`, regel `#b8f25c`, imposter `#b58af2`, vandfald `#4cc9f0`, konsekvens `#ff8040`, kongen `#ffd23f`, forsæt `#b8f25c`, tosandheder `#ff9f1c`, flipcup `#ffb703` – alle med ink-tekst (≥7:1). Hvid tekst: sandhed `#d90368`, rødsort `#d90429`, quiz `#4361ee`, wrong `#d90429` (≥4.5:1). Bemærk: brief-farverne `#F72585`, `#EF233C` og `#9B5DE5` bestod ikke kontrasttesten og er justeret.
+
+### Komponenter
+- **Knapper**: primær = guldblok, ink-tekst, 3px outline, `0 5px 0` hård skygge; `:active` → `translateY(4px)` + `0 1px` skygge (90ms). `.ghost` = hvid 10 % med 2px hvid 35 % kant. Min. 56px (også host-bar). `navigator.vibrate(12)` på alle knaptryk via `initHaptics()` (`src/ui/haptics.ts`).
+- **Pop-kort** (`.card`): solid farveblok, ink-outline, hård skygge, tilt ±1,5° skiftevis pr. runde (`tilt-l/tilt-r`, CSS `rotate`), retter sig ind ved flip-in. Typen er et klistermærke (`.card-type`, hvid pille, −4°) der overlapper kortets kant. Stemmekort er `.compact` (mindre tekst) så første række stemmechips ses uden scroll.
+- **Chips**: avatar med 2px ink-ring; valgt = guldblok + outline + check-badge (`.chip-check`); navne brydes over op til 2 linjer (lange navne 16px). Pop-in 40ms pr. chip (max 400ms) kun første gang en chip ses (`popDelays`).
+- **Tekst-feedback**: efter afstemning vises "Du stemte på {navn} ✓ – tryk for at ændre" (`aria-live`). Uafgjort (≥4 tabere): "Uafgjort – k spillere drikker".
+- **Tal & overskrifter**: Fredoka 700; rumkode, vinder-tekst og nedtælling har ink-outline (`-webkit-text-stroke` + `paint-order`) og hård pink skygge.
+- **Nedtællingspille** (`.ny-strip`): ligger i flowet øverst (overlapper aldrig), "⏳ 11 dage 09:11:28 til 2027" (dage kun >24t).
+- **Host-bar** (`.host-bar`): sticky nederst med primær handling + "Lege"/"Tilbage til kort"/"Imposter"; ligger efter indholdet i flowet, og på skærme ≤700px høje er den `static`, så den aldrig skjuler knapper (fx 1/2/3 hos To-sandheder-fortælleren). `.screen:has(.host-bar)` fjerner bundpadding.
+- **Konfetti** ligger bag UI-laget (`#app` z-index 1, canvas z-index 0, `pointer-events:none`) og stoppes straks når menu/Lege-ark åbnes eller fasen skifter (`stopConfetti`).
+- **Bevægelse**: flip-in, chip-pop, verdict-pop (1→1.04→1), logo-svæv 4s, scene-stråler. Alt slås fra under `prefers-reduced-motion`.
+- **Safe areas**, ingen vandret scroll, brødtekst ≥20px, tap ≥56px (undtagen enkelte 44–48px segmenter), ≥420px: lidt større korttekst og avatarer.
+
+### Logo og ikoner
+Godkendt logo: `docs/brand/logo-kilde.html` (preview `logo-godkendt.png`). I appen: `logo({size:'lg'|'sm'})` i `src/ui/logo.ts` (createElementNS, unikke gradient-id'er) – start (stor, svæver), lobby og menu (lille). Statiske filer i `public/` genereres med `node docs/brand/build-assets.mjs` (Playwright): `logo.svg`, `favicon.svg`, `icon-192/512.png`, `apple-touch-icon.png` (180, uden transparente hjørner), `og.png` (1200×630). `manifest.webmanifest` (standalone, `#120a2e`), og:-meta og `theme-color #120a2e` i `index.html`. Obs: `logo.svg`/`favicon.svg` bruger tekst i Fredoka (importeres fra Google Fonts); PNG'erne er uafhængige af fonten.
+
+## v2 – Natteleg (historisk; værdier nedenfor er afløst af v3)
 ### Tokens
 | Token | Værdi |
 |---|---|
