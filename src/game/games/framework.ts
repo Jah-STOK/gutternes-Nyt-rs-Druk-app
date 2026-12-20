@@ -1,5 +1,4 @@
 import type { GameState, Player } from '../types';
-import { shouldAutoImposter } from '../imposter';
 import { initFlipcup } from './flipcup';
 import { initForsaet } from './forsaet';
 import { initKongen } from './kongen';
@@ -45,10 +44,6 @@ export function gameBlockReason(kind: GameKind, n: number): string | null {
   if (!isImplemented(kind)) return 'Kommer snart';
   if (n < MIN[kind]) return `Kræver mindst ${MIN[kind]} spillere`;
   return null;
-}
-
-export function shouldAutoGame(round: number, n: number): boolean {
-  return round > 0 && round % 7 === 0 && !shouldAutoImposter(round, n) && n >= 2;
 }
 
 export function randomKind(n: number, rng: Rng = Math.random): GameKind {

@@ -1,0 +1,56 @@
+import './autosettings.css';
+import { h } from '../render';
+import { ALL_KINDS, gameLabel, minPlayers } from '../../game/games/framework';
+import {
+  GAME_CHANCE, IMPOSTER_CHANCE, LEVELS, LEVEL_LABEL, enabledGames, gameChance, imposterChance, levelOf, type Level,
+} from '../../game/autoplay';
+import type { GameKind } from '../../game/games/types';
+import { isHost } from '../viewModel';
+import type { RoomCtx } from '../types';
+
+function segmented(ctx: RoomCtx, label: string, current: Level, table: Record<Level, number>, key: 'autoChance' | 'imposterChance'): HTMLElement {
+  return h('div', { class: 'auto-seg', role: 'radiogroup', 'aria-label': label },
+    LEVELS.map((l) =>
+      h('button', {
+        class: 'auto-seg-btn' + (l === current ? ' on' : ''),
+        role: 'radio',
+        'aria-checked': String(l === current),
+        disabled: !!ctx.busy,
+        onclick: () => { if (l !== current) ctx.actions.setAutoSettings({ [key]: table[l] }); },
+      }, LEVEL_LABEL[l])));
+}
+
+/** Host: "Automatiske lege" controls. Others: one-line read-only summary. */
+export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
+  const st = ctx.snap.room.state;
+  const gl = levelOf(gameChance(st.settings), GAME_CHANCE);
+  const il = levelOf(imposterChance(st.settings), IMPOSTER_CHANCE);
+  if (!isHost(ctx.snap, ctx.me)) {
+    return h('p', { class: 'hint center auto-sum' }, `Lege og imposter dukker op tilfældigt – lege: ${LEVEL_LABEL[gl]}, imposter: ${LEVEL_LABEL[il]}`);
+  }
+  const n = ctx.snap.players.length;
+  const on = new Set<GameKind>(enabledGames(st.settings));
+  const rows = ALL_KINDS.map((kind) => {
+    const short = n < minPlayers(kind);
+    const checked = on.has(kind);
+    return h('button', {
+      class: 'auto-row' + (checked && !short ? ' on' : ''),
+      role: 'switch',
+      'aria-checked': String(checked),
+      disabled: short || !!ctx.busy,
+      onclick: () => {
+        const next = checked ? ALL_KINDS.filter((k) => on.has(k) && k !== kind) : ALL_KINDS.filter((k) => on.has(k) || k === kind);
+        ctx.actions.setAutoSettings({ autoGames: next });
+      },
+    },
+    h('span', { class: 'auto-label' }, h('strong', null, gameLabel(kind)), short ? h('small', null, `Kræver mindst ${minPlayers(kind)} spillere`) : null),
+    h('span', { class: 'auto-switch', 'aria-hidden': 'true' }, h('span', { class: 'auto-knob' })));
+  });
+  return h('section', { class: 'auto-panel' },
+    h('h3', { class: 'auto-h' }, 'Automatiske lege'),
+    h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Lege dukker op tilfældigt midt i kortene'),
+    segmented(ctx, 'Hvor ofte lege dukker op', gl, GAME_CHANCE, 'autoChance'),
+    h('div', { class: 'auto-rows' }, rows),
+    h('h3', { class: 'auto-h' }, 'Imposter-runder'),
+    segmented(ctx, 'Hvor ofte imposter-runder dukker op', il, IMPOSTER_CHANCE, 'imposterChance'));
+}

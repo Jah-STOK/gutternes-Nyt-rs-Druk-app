@@ -13,10 +13,6 @@ export function imposterCount(n: number): number {
   return 4;
 }
 
-export function shouldAutoImposter(round: number, n: number): boolean {
-  return round > 0 && round % 10 === 0 && n >= 3;
-}
-
 export function startImposter(state: GameState, players: Player[], rng: Rng = Math.random): GameState {
   if (players.length < 3) throw new Error('Imposter kræver mindst 3 spillere');
   const cat = IMPOSTER_WORDS[Math.floor(rng() * IMPOSTER_WORDS.length)];

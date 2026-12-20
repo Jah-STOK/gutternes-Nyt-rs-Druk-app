@@ -3,6 +3,7 @@ import type { GameKind } from '../../game/games/types';
 import { h } from '../render';
 import { icon, type IconName } from '../icons';
 import type { RoomCtx } from '../types';
+import { autoSettingsPanel } from './autosettings';
 
 export const GAME_ICON: Record<GameKind, IconName> = {
   vandfald: 'waterfall',
@@ -50,7 +51,8 @@ export function gameMenu(ctx: RoomCtx): HTMLElement[] {
       h('div', { class: 'sheet-head' },
         h('h2', null, 'Vælg en leg'),
         h('button', { class: 'ghost sheet-x', 'aria-label': 'Luk', onclick: () => setOpen(false) }, icon('close', 24))),
-      h('div', { class: 'game-list' }, rows)),
+      h('div', { class: 'game-list' }, rows),
+      autoSettingsPanel(ctx)),
   );
   const btn = h('button', { class: 'ghost', disabled: !!ctx.busy, onclick: () => setOpen(true) }, icon('dice', 22), 'Lege');
   return [btn, sheet];

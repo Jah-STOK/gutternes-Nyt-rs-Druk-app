@@ -1,10 +1,11 @@
 import { cardCount, drawNext, removeRule, tally } from '../game/logic';
-import { shouldAutoImposter, startImposter, topVoted } from '../game/imposter';
+import { startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
 import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
 import type { RoomSnapshot } from '../net/room';
-import type { Card, GameState } from '../game/types';
-import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
+import type { AutoSettings, Card, GameState } from '../game/types';
+import { decideAuto } from '../game/autoplay';
+import { startGame } from '../game/games/framework';
 import { forsaetWriters, startGaet } from '../game/games/forsaet';
 import { isOption, nextQuiz } from '../game/games/quiz';
 import { QUIZ } from '../game/games/quizQuestions';
@@ -34,14 +35,15 @@ export function resultState(snap: RoomSnapshot): GameState {
   return { ...st, phase: 'result', result: { loserIds: tally(votes) } };
 }
 
-export function nextState(snap: RoomSnapshot, cards: Card[] = getRoomCards()): GameState {
+export function nextState(snap: RoomSnapshot, cards: Card[] = getRoomCards(), rng: () => number = Math.random): GameState {
   const st = snap.room.state;
   const { players } = snap;
-  // Cadence runs on the drawn-card counter, not on round (mini-games bump round internally).
+  // Random per draw (host settings), cooldown runs on the drawn-card counter (mini-games bump round internally).
   const c = cardCount(st) + 1;
-  if (shouldAutoImposter(c, players.length)) return { ...startImposter(st, players), cards: c };
-  if (shouldAutoGame(c, players.length)) return { ...startGame(st, randomKind(players.length), players), cards: c };
-  return drawNext(st, cards, players);
+  const pick = decideAuto(st, players.length, rng);
+  if (pick?.type === 'imposter') return { ...startImposter(st, players, rng), cards: c, lastAutoCard: c };
+  if (pick?.type === 'game') return { ...startGame(st, pick.kind, players, rng), cards: c, lastAutoCard: c, lastAutoGame: pick.kind };
+  return drawNext(st, cards, players, rng);
 }
 
 /** Host: chosen player has answered sandhed/konsekvens → state with the text filled in, else null. */
@@ -172,6 +174,17 @@ export function flipcupRematchState(snap: RoomSnapshot): GameState {
   return { ...st, round: st.round + 1, game: rematchFlipcup(snap.players, Math.random, st.round + 1) };
 }
 
+/** "Tilbage til kort": always a plain card (never an auto event) and the cooldown restarts from here. */
+export function backToCardsState(snap: RoomSnapshot, cards: Card[] = getRoomCards(), rng: () => number = Math.random): GameState {
+  const next = drawNext(snap.room.state, cards, snap.players, rng);
+  return { ...next, lastAutoCard: cardCount(next) };
+}
+
+export function autoSettingsState(snap: RoomSnapshot, patch: AutoSettings): GameState {
+  const st = snap.room.state;
+  return { ...st, settings: { ...st.settings, ...patch } };
+}
+
 export function removeRuleState(snap: RoomSnapshot, index: number): GameState {
   return removeRule(snap.room.state, index);
 }
@@ -232,7 +245,7 @@ export function makeActions(
         await setState(c, drawNext(s.room.state, getRoomCards(), s.players));
       }),
     next: () => void run((s, c) => setState(c, nextState(s))),
-    imposterRound: () => void run((s, c) => setState(c, startImposter(s.room.state, s.players))),
+    imposterRound: () => void run((s, c) => setState(c, { ...startImposter(s.room.state, s.players), lastAutoCard: cardCount(s.room.state) + 1 })),
     showResult: () => void run((s, c) => setState(c, resultState(s))),
     startVoting: () =>
       void run((s, c) => {
@@ -240,8 +253,8 @@ export function makeActions(
         if (!im) return;
         return setState(c, { ...s.room.state, imposter: { ...im, revealed: false, voting: true } });
       }),
-    playGame: (kind: GameKind) => void run((s, c) => setState(c, startGame(s.room.state, kind, s.players))),
-    backToCards: () => void run((s, c) => setState(c, nextState(s))),
+    playGame: (kind: GameKind) => void run((s, c) => setState(c, { ...startGame(s.room.state, kind, s.players), lastAutoCard: cardCount(s.room.state) + 1 })),
+    backToCards: () => void run((s, c) => setState(c, backToCardsState(s))),
     sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
     kongenDraw: () => void run((s, c) => setState(c, kongenDrawState(s))),
     rodsortNext: () => void run((s, c) => setState(c, rodsortNextState(s))),
@@ -256,6 +269,7 @@ export function makeActions(
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
     flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
+    setAutoSettings: (patch) => void run((s, c) => setState(c, autoSettingsState(s, patch))),
     removeRule: (index) => void run((s, c) => setState(c, removeRuleState(s, index))),
     answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>

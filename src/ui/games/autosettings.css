@@ -1,0 +1,17 @@
+/* Host "Automatiske lege" settings (menu sheet + lobby). */
+.auto-panel { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--glass-border); text-align: left; }
+.auto-h { font-family: var(--font-head); font-size: 22px; margin: 12px 0 6px; }
+.auto-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-border); }
+.auto-seg-btn { min-height: 48px; padding: 0 4px; font-size: 17px; border-radius: 12px; background: transparent; border: 0; color: var(--fg); }
+.auto-seg-btn.on { background: var(--gold); color: #120a2e; font-weight: 800; }
+.auto-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.auto-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 14px; border-radius: 16px; text-align: left; background: var(--glass); border: 1px solid var(--glass-border); color: var(--fg); }
+.auto-row:disabled { opacity: 0.5; }
+.auto-label { display: flex; flex-direction: column; min-width: 0; font-size: 19px; }
+.auto-label small { font-size: 15px; color: var(--fg-muted); }
+.auto-switch { flex: none; width: 52px; height: 30px; border-radius: 15px; background: rgba(255, 255, 255, 0.18); position: relative; transition: background 160ms; }
+.auto-knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 160ms; }
+.auto-row[aria-checked='true'] .auto-switch { background: #22c55e; }
+.auto-row[aria-checked='true'] .auto-knob { transform: translateX(22px); }
+.auto-sum { margin: 8px 0; }
+@media (prefers-reduced-motion: reduce) { .auto-switch, .auto-knob { transition: none; } }
