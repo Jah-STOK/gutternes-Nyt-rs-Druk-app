@@ -25,6 +25,7 @@ let snap: RoomSnapshot | null = null;
 let unsub: (() => void) | null = null;
 let seenMe = false;
 let lastJson = '';
+let lastRaw: RoomSnapshot | null = null;
 let autoShown = '';
 let busy = false;
 let connectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -40,6 +41,7 @@ function stop(): void {
   snap = null;
   seenMe = false;
   lastJson = '';
+  lastRaw = null;
   clearTimeout(dhTimer);
   dhKey = '';
 }
@@ -83,7 +85,7 @@ const actions = makeActions(
     snap = { ...snap, ready };
     render();
   },
-  () => showEnded(),
+  (c) => { if (code === c && unsub) showEnded(); },
 );
 
 /** Game over: forget the room (code + closed marker) and show the end screen. Name and deck password stay on the device. */
@@ -121,7 +123,8 @@ function render(): void {
  */
 function guardedWrite(s: RoomSnapshot, next: GameState, key: string, stillOk: (cur: GameState) => boolean = () => true): void {
   const c = code;
-  const reset = () => { if (autoShown === key) autoShown = ''; };
+  // Clearing lastJson lets the next poll (same JSON) retry the auto-write.
+  const reset = () => { if (autoShown === key) { autoShown = ''; lastJson = ''; } };
   if (busy) { reset(); return; }
   const was = s.room.state;
   void (async () => {
@@ -250,6 +253,7 @@ let presence: SettleState = { graceUntil: Date.now() + GRACE_MS, hostAwaySince: 
 const inGrace = () => Date.now() < presence.graceUntil;
 
 function onSnap(raw: RoomSnapshot): void {
+  lastRaw = raw;
   const r = settlePresence(raw.players, !!raw.hostAway, presence, Date.now());
   presence = r.state;
   const s: RoomSnapshot = { ...raw, players: r.players, hostAway: r.hostAway };
@@ -343,6 +347,8 @@ document.addEventListener('visibilitychange', () => {
   if (!visible()) return;
   presence = { graceUntil: Date.now() + GRACE_MS, hostAwaySince: null };
   if (unsub) void touchPlayer();
+  // Re-render at once with the grace applied, so stale "væk" chips don't linger until the refetch.
+  if (unsub && lastRaw) { lastJson = ''; onSnap(lastRaw); }
 });
 // Real close only (not bfcache, not backgrounding): leave the room. iOS may skip this; the prune is the fallback.
 window.addEventListener('pagehide', (e) => { if (!e.persisted && unsub && code) markClosing(code); });

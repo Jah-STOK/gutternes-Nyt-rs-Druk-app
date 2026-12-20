@@ -49,6 +49,8 @@ export function givScreen(ctx: RoomCtx): HTMLElement[] {
   // The giver: steppers per other player; the whole row set is updated in place so a snapshot never wipes the draft.
   if (draftRound !== st.round) { draft = {}; draftRound = st.round; }
   const others = ctx.snap.players.filter((p) => p.id !== ctx.me);
+  // A receiver who left can't be adjusted any more: drop them from the draft.
+  for (const id of Object.keys(draft)) if (!others.some((p) => p.id === id)) delete draft[id];
   const sentRow = answersFor(ctx.snap, st.round).find((a) => a.player_id === ctx.me);
   const sent = !!sentRow && !!parseSplit(sentRow.value, ctx.snap.players, ctx.me, giv.sips);
   const total = () => Object.values(draft).reduce((a, b) => a + b, 0);

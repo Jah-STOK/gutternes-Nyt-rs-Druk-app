@@ -316,7 +316,7 @@ export function makeActions(
   setBusy: (b: boolean) => void = () => undefined,
   onOurCards: () => void = () => undefined,
   patchReady: (on: boolean) => void = () => undefined,
-  onEnded: () => void = () => undefined,
+  onEnded: (code: string) => void = () => undefined,
 ): Actions {
   let busy = false;
   let token = 0;
@@ -350,6 +350,32 @@ export function makeActions(
       await fn(snap, getCode());
     } catch (e) {
       flash(errorMessage(e));
+    }
+  };
+  type SettingsPatch = Parameters<Actions['setAutoSettings']>[0];
+  const settingsQueue: SettingsPatch[] = [];
+  let settingsRunning = false;
+  const flushSettings = async () => {
+    if (settingsRunning) return;
+    settingsRunning = true;
+    try {
+      while (settingsQueue.length) {
+        const batch = settingsQueue.splice(0);
+        const s = getSnap();
+        if (!s) break;
+        const c = getCode();
+        try {
+          // Re-read so this builds on earlier writes even before their realtime echo.
+          const fresh = await readState(c);
+          let base: RoomSnapshot = fresh ? { ...s, room: { ...s.room, state: fresh } } : s;
+          for (const p of batch) base = { ...base, room: { ...base.room, state: autoSettingsState(base, p) } };
+          await setState(c, base.room.state);
+        } catch (e) {
+          flash(errorMessage(e));
+        }
+      }
+    } finally {
+      settingsRunning = false;
     }
   };
   /** Host fallback buttons: compare-and-set against a fresh read so a late press never repeats an auto-advance. */
@@ -397,13 +423,11 @@ export function makeActions(
     drikhvisNext: () => void run((s, c) => setState(c, drikhvisNextState(s))),
     drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),
     drikhvisAgain: () => void run((s, c) => setState(c, drikhvisAgainState(s))),
-    setAutoSettings: (patch) =>
-      void run(async (s, c) => {
-        // Re-read so a quick second click builds on the first write even before its realtime echo.
-        const fresh = await readState(c);
-        const base = fresh ? { ...s, room: { ...s.room, state: fresh } } : s;
-        await setState(c, autoSettingsState(base, patch));
-      }),
+    setAutoSettings: (patch) => {
+      // Queued (not dropped by the busy guard): quick taps on several settings all land, in order.
+      settingsQueue.push(patch);
+      void flushSettings();
+    },
     removeRule: (text) => void run((s, c) => setState(c, removeRuleState(s, text))),
     answer: async (value) => {
       const s = getSnap();
@@ -435,8 +459,15 @@ export function makeActions(
         // 1) tell everybody; 2) give their phones a moment to show the end screen; 3) delete the room.
         await setState(c, { ...s.room.state, phase: 'ended', round: s.room.state.round + 1 });
         await new Promise((r) => setTimeout(r, END_DELAY_MS));
-        await endRoom(c).catch(() => undefined);
-        onEnded();
+        let ok = await endRoom(c).catch(() => false);
+        if (!ok) {
+          // An in-flight auto-write may have overwritten 'ended': write it again and retry once.
+          const cur = await readState(c).catch(() => null);
+          if (cur && cur.phase !== 'ended') await setState(c, { ...cur, phase: 'ended', round: cur.round + 1 });
+          await new Promise((r) => setTimeout(r, 1000));
+          ok = await endRoom(c).catch(() => false);
+        }
+        onEnded(c);
       });
     },
     claimHost: () => void free((_s, c) => claimHost(c)),

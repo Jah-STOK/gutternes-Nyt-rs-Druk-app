@@ -211,6 +211,7 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onG
       goneN = 0;
       if (snap) onChange(snap);
     } catch {
+      goneN = 0;
       /* transient network error; next event retries */
     }
   };
@@ -292,9 +293,10 @@ export async function setReady(code: string, round: number, on: boolean): Promis
 }
 
 /** Host: delete the room and everything in it (RPC checks that I am the host and the phase is 'ended'). */
-export async function endRoom(code: string): Promise<void> {
-  const { error } = await getClient().rpc('end_room', { p_code: normCode(code), p_player: getPlayerId() });
+export async function endRoom(code: string): Promise<boolean> {
+  const { data, error } = await getClient().rpc('end_room', { p_code: normCode(code), p_player: getPlayerId() });
   fail(error);
+  return data === true;
 }
 
 export async function claimHost(code: string): Promise<void> {
