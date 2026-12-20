@@ -61,12 +61,12 @@ export function qrCard(code: string, cls = ''): HTMLElement {
 /** "Del link": native share sheet if available, else clipboard with a 2 s "Kopieret ✓" label. */
 export function shareButton(code: string): HTMLButtonElement {
   const label = h('span', null, 'Del link');
-  const btn = h('button', { class: 'ghost share-btn', type: 'button' }, icon('plus', 22), label);
+  const btn = h('button', { class: 'ghost share-btn', type: 'button' }, icon('share', 22), label);
   let timer: ReturnType<typeof setTimeout> | undefined;
   btn.addEventListener('click', async () => {
     const url = joinUrl(code);
     if (typeof navigator.share === 'function') {
-      try { await navigator.share({ title: 'Gutternes Nytår', text: `Join rum ${code}`, url }); } catch { /* cancelled */ }
+      try { await navigator.share({ title: 'Gutternes Nytår', text: `Kom med i rum ${code}`, url }); } catch { /* cancelled */ }
       return;
     }
     try {

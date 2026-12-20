@@ -1,7 +1,7 @@
 export type IconName =
   | 'menu' | 'crown' | 'users' | 'play' | 'next' | 'dice' | 'cards' | 'vote' | 'eye' | 'logout'
   | 'back' | 'trash' | 'plus' | 'sparkles' | 'glass' | 'mask'
-  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close' | 'cup' | 'volume' | 'volume-off';
+  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close' | 'cup' | 'volume' | 'volume-off' | 'share';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -20,6 +20,7 @@ const PATHS: Record<IconName, string[]> = {
   back: ['M19 12H5', 'M11 18l-6-6 6-6'],
   trash: ['M4 7h16', 'M10 11v6', 'M14 11v6', 'M6 7l1 13h10l1-13', 'M9 7V4h6v3'],
   plus: ['M12 5v14', 'M5 12h14'],
+  share: ['M12 3v12', 'M7 8l5-5 5 5', 'M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6'],
   sparkles: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z'],
   glass: ['M6 3h12l-1 8a5 5 0 0 1-10 0z', 'M12 16v5', 'M8 21h8'],
   mask: ['M3 6c3-1.5 6-1.5 9 0 3-1.5 6-1.5 9 0v5c0 4-4 8-9 9-5-1-9-5-9-9z', 'M8 11h.01', 'M16 11h.01', 'M9 15c1.7 1.2 4.3 1.2 6 0'],
