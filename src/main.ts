@@ -312,6 +312,23 @@ function enter(c: string): void {
   }, 8000);
 }
 
+/** `?r=ABCD` from a QR/shared link: validate, then strip it so reloads/sharing don't loop. */
+function takeJoinCode(): string | null {
+  const raw = new URLSearchParams(location.search).get('r');
+  if (raw === null) return null;
+  const u = new URL(location.href);
+  u.searchParams.delete('r');
+  history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  return /^[A-Za-z]{4}$/.test(raw) ? raw.toUpperCase() : null;
+}
+
+/** Start screen with the code prefilled; one tap on Deltag (or the name field if no name is remembered). */
+function showJoinLink(c: string): void {
+  showStart(undefined, c);
+  const hasName = !!localStorage.getItem(NAME_KEY);
+  app.querySelector<HTMLElement>(hasName ? 'button.big.ghost' : 'input')?.focus();
+}
+
 async function boot(): Promise<void> {
   if (import.meta.env.DEV && location.search.includes('demo')) {
     const { runDemo } = await import('./ui/demo');
@@ -321,6 +338,11 @@ async function boot(): Promise<void> {
   const nav = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
   // A reload fires pagehide too (room key moved to the closed marker): put the player straight back in.
   const closed = takeClosedRoom();
+  const joinCode = takeJoinCode();
+  if (joinCode && !(closed === joinCode && nav?.type === 'reload') && getLastRoom() !== joinCode) {
+    showJoinLink(joinCode);
+    return;
+  }
   if (closed && nav?.type !== 'reload') {
     showStart(undefined, closed);
     return;

@@ -12,7 +12,8 @@ import type { Actions } from './types';
 
 const NAMES = ['Mikkel', 'Søren', 'Frederik', 'Anders', 'Christian', 'Jonathan', 'Magnus', 'Emil', 'Oliver',
   'Sebastian', 'Kristoffer', 'Maximilian', 'Alexander', 'Jens-Peter', 'Wilhelm'];
-const players = NAMES.map((name, i) => ({ id: `p${i}`, name }));
+const nDemo = Number(new URLSearchParams(location.search).get('n')) || NAMES.length;
+const players = Array.from({ length: nDemo }, (_, i) => ({ id: `p${i}`, name: NAMES[i] ?? `Spiller ${i + 1}` }));
 const base: GameState = { phase: 'lobby', round: 0, deck: [], used: [], rules: [] };
 const mest = { id: 'm1', type: 'mest' as const, text: 'Hvem er mest tilbøjelig til at falde i søvn før midnat?' };
 
@@ -227,6 +228,7 @@ export function runDemo(app: HTMLElement): void {
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
     vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, hvemvarReveal: noop, givRandom: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop, setReady: noop, advanceNow: noop, revealNow: noop, endGame: noop };
   const me = q.get('me') || (name === 'away' ? 'p1' : name === 'sandhed' || name === 'rodsort' || name === 'giv' ? 'p1' : name === 'giv-wait' || name === 'giv-done' ? 'p3' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
-  app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
+  app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name === 'qr' ? 'mest' : name, q), actions }));
+  if (name === 'qr') void import('./qr').then((m) => m.openQrOverlay('KXMT'));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();
 }

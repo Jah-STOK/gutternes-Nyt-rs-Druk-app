@@ -8,6 +8,28 @@ import { hostBtn, waitingFor } from './game';
 import { canStart, isHost } from './viewModel';
 import { autoSettingsPanel } from './games/autosettings';
 import { MAX_PLAYERS } from '../net/room';
+import { qrCard, shareButton } from './qr';
+
+/** Survives the lobby re-render on every snapshot. Small screens start collapsed so the start button stays reachable. */
+let qrOpen = typeof window !== 'undefined' ? window.innerHeight >= 760 : false;
+
+function joinBox(code: string): HTMLElement {
+  const label = h('p', { class: 'hint center label' });
+  const qr = h('div', { id: 'lobby-qr' }, qrCard(code));
+  const toggle = h('button', { class: 'ghost qr-toggle', type: 'button', 'aria-controls': 'lobby-qr' });
+  const box = h('div', { class: 'join-box' }, label, qr, h('div', { class: 'code' }, code),
+    h('div', { class: 'join-actions' }, toggle, shareButton(code)));
+  const sync = () => {
+    qr.hidden = !qrOpen;
+    box.classList.toggle('open', qrOpen);
+    label.textContent = qrOpen ? 'Scan for at deltage' : 'Rumkode – giv den til vennerne';
+    toggle.setAttribute('aria-expanded', String(qrOpen));
+    toggle.replaceChildren(qrOpen ? 'Skjul QR-kode' : 'Vis QR-kode');
+  };
+  toggle.addEventListener('click', () => { qrOpen = !qrOpen; sync(); });
+  sync();
+  return box;
+}
 
 export function playerGrid(ctx: RoomCtx): HTMLElement {
   const { players, room } = ctx.snap;
@@ -29,8 +51,7 @@ export function lobbyScreen(ctx: RoomCtx): HTMLElement {
     'section',
     { class: 'lobby' },
     h('div', { class: 'lobby-logo' }, logo({ size: 'sm' })),
-    h('p', { class: 'hint center label' }, 'Rumkode – giv den til vennerne'),
-    h('div', { class: 'code' }, ctx.code),
+    joinBox(ctx.code),
     h('p', { class: 'hint count' }, icon('users', 20), `${total}/${MAX_PLAYERS} spillere`),
     playerGrid(ctx),
     autoSettingsPanel(ctx),
