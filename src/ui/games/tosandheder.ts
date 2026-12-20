@@ -51,9 +51,9 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
         h('strong', { class: 'rules-title' }, icon('vote', 20), 'Regnede den ud:'), chips(ctx, o.right)));
     }
     if (verdict) out.push(h('div', { class: 'verdict' }, verdict));
-    if (o.wrong.length && !o.allRight) {
+    if (o.wrong.length && !o.allRight && !o.nobodyRight) {
       out.push(h('div', { class: 'rules' },
-        h('strong', { class: 'rules-title' }, icon('glass', 20), `Drikker 1 tår${o.nobodyRight ? '' : ' hver'}:`), chips(ctx, o.wrong)));
+        h('strong', { class: 'rules-title' }, icon('glass', 20), 'Drikker 1 tår hver:'), chips(ctx, o.wrong)));
     }
     if (host && more) out.push(hostBtn(ctx, 'Næste fortæller', () => ctx.actions.tosandhederNext(), 'big', false, 'next'));
     return out;

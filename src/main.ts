@@ -7,6 +7,7 @@ import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
 import { makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
+import { initHaptics } from './ui/haptics';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
 import { ourCardsScreen } from './ui/ourCards';
@@ -202,6 +203,7 @@ async function boot(): Promise<void> {
 }
 
 initMidnight();
+initHaptics();
 void boot();
 
 /** Keep the screen on while playing; silently ignored where unsupported. */

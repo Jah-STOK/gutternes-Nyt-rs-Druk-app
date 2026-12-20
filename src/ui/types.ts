@@ -23,7 +23,7 @@ export interface Actions {
   quizNext(): void;
   tosandhederReveal(): void;
   tosandhederNext(): void;
-  removeRule(index: number): void;
+  removeRule(text: string): void;
   answer(value: string): void;
   claimHost(): void;
   leave(): void;

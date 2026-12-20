@@ -25,7 +25,25 @@ export function initials(name: string): string {
   return s.toLocaleUpperCase('da');
 }
 
+/** Chips already animated in; snapshots re-render the whole screen, so pop-in must only play once per chip. */
+const popped = new Set<string>();
+const POP_STEP = 40;
+const POP_MAX = 400;
+
+/** Assigns staggered pop-in delays (40 ms each, max 400 ms) to chips not seen before under `scope`. */
+export function popDelays(scope: string, ids: string[]): (number | undefined)[] {
+  let n = 0;
+  return ids.map((id) => {
+    const k = `${scope}:${id}`;
+    if (popped.has(k)) return undefined;
+    popped.add(k);
+    return Math.min(n++ * POP_STEP, POP_MAX);
+  });
+}
+
 export interface ChipOpts {
+  /** Pop-in animation delay in ms (omit = no animation). */
+  pop?: number;
   me?: boolean;
   host?: boolean;
   selected?: boolean;
@@ -34,19 +52,21 @@ export interface ChipOpts {
 
 /** Player avatar + name. A button when onClick is given (vote grids), else a plain div (lobby). */
 export function playerChip(p: Player, opts: ChipOpts = {}): HTMLElement {
-  const cls = ['chip']
+  const cls0 = ['chip']
     .concat(opts.onClick ? 'pbtn' : [])
     .concat(opts.me ? 'me' : [])
-    .concat(opts.selected ? 'sel' : [])
-    .join(' ');
+    .concat(opts.selected ? 'sel' : []);
   const avatar = h('span', { class: 'avatar', style: `background:${playerColor(p.id)}` }, initials(p.name));
   const kids = [
     avatar,
     h('span', { class: 'chip-name', title: p.name }, p.name),
     opts.host ? h('span', { class: 'chip-crown', title: 'Vært' }, icon('crown', 18)) : null,
+    opts.selected ? h('span', { class: 'chip-check', 'aria-hidden': 'true' }, icon('vote', 14)) : null,
   ];
+  const style = opts.pop !== undefined ? `animation-delay:${opts.pop}ms` : null;
+  if (style) cls0.push('pop');
   if (opts.onClick) {
-    return h('button', { class: cls, 'aria-pressed': String(!!opts.selected), onclick: opts.onClick }, kids);
+    return h('button', { class: cls0.join(' '), style, 'aria-pressed': String(!!opts.selected), onclick: opts.onClick }, kids);
   }
-  return h('div', { class: cls }, kids);
+  return h('div', { class: cls0.join(' '), style }, kids);
 }

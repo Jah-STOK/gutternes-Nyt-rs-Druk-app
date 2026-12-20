@@ -149,8 +149,8 @@ export function tosandhederNextState(snap: RoomSnapshot): GameState {
   return { ...st, round: n.round, game: n.game };
 }
 
-export function removeRuleState(snap: RoomSnapshot, index: number): GameState {
-  return removeRule(snap.room.state, index);
+export function removeRuleState(snap: RoomSnapshot, text: string): GameState {
+  return removeRule(snap.room.state, text);
 }
 
 export function kongenDrawState(snap: RoomSnapshot): GameState {
@@ -231,7 +231,7 @@ export function makeActions(
     quizNext: () => void run((s, c) => setState(c, quizNextState(s))),
     tosandhederReveal: () => void run((s, c) => setState(c, tosandhederRevealState(s))),
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
-    removeRule: (index) => void run((s, c) => setState(c, removeRuleState(s, index))),
+    removeRule: (text) => void run((s, c) => setState(c, removeRuleState(s, text))),
     answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>
       void free(async (s, c) => {

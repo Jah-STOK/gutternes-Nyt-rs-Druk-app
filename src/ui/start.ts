@@ -1,6 +1,7 @@
 import { createRoom, joinRoom } from '../net/room';
 import { errorMessage, h } from './render';
 import { icon } from './icons';
+import { logo } from './logo';
 
 const NAME_KEY = 'gn_name';
 
@@ -50,7 +51,7 @@ export function startScreen(opts: StartOpts): HTMLElement {
   return h(
     'main',
     { class: 'screen start' },
-    h('div', { class: 'hero' }, icon('sparkles', 44), h('h1', null, 'Gutternes Nytår')),
+    h('div', { class: 'hero' }, logo({ size: 'lg' }), h('h1', { class: 'sr-only' }, 'Gutternes Nytår')),
     h('p', { class: 'hint center' }, 'Drukspil til nytår – alle på hver sin telefon'),
     name,
     create,

@@ -1,5 +1,6 @@
 import { h } from './render';
 import { icon } from './icons';
+import { logo } from './logo';
 import type { RoomCtx } from './types';
 import { lobbyScreen } from './lobby';
 import { gameScreen } from './game';
@@ -13,6 +14,7 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
   const panel = h(
     'div',
     { class: 'menu-panel', hidden: !menuOpen },
+    h('div', { class: 'menu-logo' }, logo({ size: 'sm' })),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.claimHost(); } }, icon('crown', 22), 'Bliv vært'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, icon('cards', 22), 'Vores kort'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, icon('logout', 22), 'Forlad spil'),

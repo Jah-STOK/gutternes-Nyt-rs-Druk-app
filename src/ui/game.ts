@@ -3,7 +3,7 @@ import { DEFAULT_CARDS } from '../game/cards';
 import { getCustomCards, withCustom } from '../net/cards';
 import { roleFor } from '../game/imposter';
 import { h } from './render';
-import { playerChip } from './chips';
+import { playerChip, popDelays } from './chips';
 import { confettiBurst } from './confetti';
 import { icon, type IconName } from './icons';
 import type { RoomCtx } from './types';
@@ -49,11 +49,12 @@ function holdArea(role: string): HTMLElement {
 
 function voteGrid(ctx: RoomCtx): HTMLElement {
   const mine = myVote(ctx.snap, ctx.me);
+  const delays = popDelays(`vote:${ctx.code}:${ctx.snap.room.state.round}`, ctx.snap.players.map((p) => p.id));
   return h(
     'div',
     { class: 'grid' },
-    ctx.snap.players.map((p) =>
-      playerChip(p, { me: p.id === ctx.me, selected: mine === p.id, onClick: () => ctx.actions.vote(p.id) }),
+    ctx.snap.players.map((p, i) =>
+      playerChip(p, { me: p.id === ctx.me, selected: mine === p.id, pop: delays[i], onClick: () => ctx.actions.vote(p.id) }),
     ),
   );
 }
@@ -73,11 +74,11 @@ function rulesStrip(ctx: RoomCtx): HTMLElement | null {
     { class: 'rules' },
     rules.length ? h('strong', { class: 'rules-title' }, icon('sparkles', 20), rules.length === 1 ? 'Aktiv regel' : 'Aktive regler') : null,
     rules.length
-      ? h('ul', { class: 'rule-list' }, rules.map((r, i) => {
+      ? h('ul', { class: 'rule-list' }, rules.map((r) => {
           const left = ruleCardsLeft(r, st);
           return h('li', null,
             h('span', { class: 'rule-text' }, r.text, h('small', { class: 'rule-left' }, left <= 1 ? 'sidste kort' : `${left} kort tilbage`)),
-            host ? h('button', { class: 'ghost rule-x', 'aria-label': 'Ophæv regel', disabled: !!ctx.busy, onclick: () => ctx.actions.removeRule(i) }, 'Ophæv') : null);
+            host ? h('button', { class: 'ghost rule-x', 'aria-label': 'Ophæv regel', disabled: !!ctx.busy, onclick: () => ctx.actions.removeRule(r.text) }, 'Ophæv') : null);
         }))
       : null,
     ...expired.map((t) => h('p', { class: 'rule-gone' }, `Regel ophævet: ${t}`)),
@@ -155,7 +156,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   lastCardKey = key;
   const cardEl = h(
     'div',
-    { class: `card card--${cur.card.type}` + (fresh ? ' flip' : '') },
+    { class: `card card--${cur.card.type}` + (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '') },
     h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
     h('div', { class: 'card-text' }, cur.text),
   );

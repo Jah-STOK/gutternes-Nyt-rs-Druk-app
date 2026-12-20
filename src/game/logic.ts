@@ -12,10 +12,10 @@ export function ruleCardsLeft(rule: ActiveRule, state: GameState): number {
 }
 
 /** Host removes a rule early. */
-export function removeRule(state: GameState, index: number): GameState {
-  const r = state.rules[index];
-  if (!r) return state;
-  return { ...state, rules: state.rules.filter((_, i) => i !== index), expiredRules: [...(state.expiredRules ?? []), r.text] };
+export function removeRule(state: GameState, text: string): GameState {
+  const i = state.rules.findIndex((r) => r.text === text);
+  if (i < 0) return state;
+  return { ...state, rules: state.rules.filter((_, j) => j !== i), expiredRules: [...(state.expiredRules ?? []), text] };
 }
 
 function shuffle<T>(items: T[], rng: Rng): T[] {
