@@ -3,6 +3,7 @@ import { DEFAULT_CARDS } from '../game/cards';
 import { newGame } from '../game/logic';
 import { APP_VERSION } from '../config';
 import { SUPABASE_URL, SUPABASE_KEY } from '../config';
+import type { ReadyRow } from '../game/advance';
 import { computeOffset, hostIsAway, markAway, type PlayerRow } from '../game/presence';
 import { getClient } from './supabase';
 import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom, markRoomClosed } from './identity';
@@ -32,6 +33,8 @@ export interface RoomSnapshot {
   hostAway?: boolean;
   votes: VoteRow[];
   answers: AnswerRow[];
+  /** "Klar ✓" taps (table `ready`; missing until migration 009 is applied). */
+  ready?: ReadyRow[];
 }
 
 export function makeRoomCode(rng: () => number = Math.random): string {
@@ -158,16 +161,21 @@ async function selectPlayers(code: string) {
   return db.from('players').select('id,name').eq('room_code', code).order('joined_at');
 }
 
-async function fetchAll(code: string): Promise<RoomSnapshot | null> {
+/** Room row is gone (host ended the game / cleanup). */
+export const GONE = 'gone' as const;
+
+async function fetchAll(code: string): Promise<RoomSnapshot | typeof GONE | null> {
   const db = getClient();
   const r = await db.from('rooms').select('host_id,state').eq('code', code).maybeSingle();
+  if (!r.error && !r.data) return GONE;
   if (r.error || !r.data) return null;
   const room = r.data as RoomSnapshot['room'];
   const since = Math.max(0, room.state.round - ANSWER_WINDOW);
-  const [p, v, a] = await Promise.all([
+  const [p, v, a, rd] = await Promise.all([
     selectPlayers(code),
     db.from('votes').select('voter_id,target_id,round').eq('room_code', code).gte('round', since),
     db.from('answers').select('player_id,round,value').eq('room_code', code).gte('round', since),
+    db.from('ready').select('player_id,round').eq('room_code', code).gte('round', since),
   ]);
   if (p.error || v.error || a.error) return null;
   const rows = (p.data ?? []) as PlayerRow[];
@@ -178,19 +186,30 @@ async function fetchAll(code: string): Promise<RoomSnapshot | null> {
     hostAway: hostIsAway(rows, room.host_id, now),
     votes: (v.data ?? []) as VoteRow[],
     answers: (a.data ?? []) as AnswerRow[],
+    // Before migration 009 the table is missing: the error is ignored (no Klar rows, host fallback still works).
+    ready: rd.error ? [] : ((rd.data ?? []) as ReadyRow[]),
   };
 }
 
-export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): () => void {
+export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onGone?: () => void): () => void {
   const c = normCode(code);
   const db = getClient();
   let active = true;
   let seq = 0;
+  let goneN = 0;
   const refetch = async () => {
     const mine = ++seq;
     try {
       const snap = await fetchAll(c);
-      if (active && snap && mine === seq) onChange(snap);
+      if (!active || mine !== seq) return;
+      if (snap === GONE) {
+        // Two reads in a row, so one odd read never ends somebody's game.
+        if (++goneN >= 2) onGone?.();
+        else setTimeout(() => void refetch(), 1500);
+        return;
+      }
+      goneN = 0;
+      if (snap) onChange(snap);
     } catch {
       /* transient network error; next event retries */
     }
@@ -206,6 +225,9 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): ()
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, onEvent)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'answers', filter: `room_code=eq.${c}` }, onEvent)
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'answers' }, onEvent)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ready', filter: `room_code=eq.${c}` }, onEvent)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'ready' }, onEvent)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'rooms' }, onEvent)
     .subscribe((status: string) => {
       if (status === 'SUBSCRIBED') void refetch();
     });
@@ -251,6 +273,27 @@ export async function answer(code: string, round: number, value: string): Promis
       { room_code: normCode(code), round, player_id: getPlayerId(), value },
       { onConflict: 'room_code,round,player_id' },
     );
+  fail(error);
+}
+
+/** "Klar ✓" (on) or take it back (off) for this round. */
+export async function setReady(code: string, round: number, on: boolean): Promise<void> {
+  const db = getClient();
+  const c = normCode(code);
+  if (on) {
+    const { error } = await db
+      .from('ready')
+      .upsert({ room_code: c, round, player_id: getPlayerId() }, { onConflict: 'room_code,round,player_id' });
+    fail(error);
+    return;
+  }
+  const { error } = await db.from('ready').delete().eq('room_code', c).eq('round', round).eq('player_id', getPlayerId());
+  fail(error);
+}
+
+/** Host: delete the room and everything in it (RPC checks that I am the host and the phase is 'ended'). */
+export async function endRoom(code: string): Promise<void> {
+  const { error } = await getClient().rpc('end_room', { p_code: normCode(code), p_player: getPlayerId() });
   fail(error);
 }
 

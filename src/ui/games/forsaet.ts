@@ -3,7 +3,7 @@ import { h } from '../render';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
-import { hostBtn } from '../game';
+import { forceBtn, readyParts } from '../ready';
 import { answersFor, joinNames, myVote, namesOf, voteProgress, currentVotes } from '../viewModel';
 import { cleanForsaet, forsaetOutcome, forsaetWriters, MAX_FORSAET, MAX_LEN, MIN_WRITERS } from '../../game/games/forsaet';
 import type { RoomCtx } from '../types';
@@ -46,7 +46,7 @@ function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
   if (mine) out.push(h('p', { class: 'hint center' }, 'Sendt – du kan stadig rette det'));
   if (writers.length > MAX_FORSAET) out.push(h('p', { class: 'hint center' }, `Maks ${MAX_FORSAET} forsæt bliver læst op`));
   if (host) {
-    out.push(hostBtn(ctx, 'Gæt', () => ctx.actions.forsaetGaet(), 'big', writers.length < MIN_WRITERS, 'eye'));
+    out.push(forceBtn(ctx, 'Gæt nu', () => ctx.actions.revealNow(), writers.length < MIN_WRITERS));
     if (writers.length < MIN_WRITERS) out.push(h('p', { class: 'hint center' }, `Mindst ${MIN_WRITERS} skal have skrevet`));
   }
   return out;
@@ -70,11 +70,11 @@ function gaet(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
       ctx.snap.players.map((p) => playerChip(p, { me: p.id === ctx.me, selected: mine === p.id, onClick: () => ctx.actions.vote(p.id) }))),
     h('p', { class: 'hint center' }, voteProgress(ctx.snap).text),
   ];
-  if (host) out.push(hostBtn(ctx, 'Vis svar', () => ctx.actions.forsaetReveal(), 'big', false, 'eye'));
+  if (host) out.push(forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow()));
   return out;
 }
 
-function svar(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
+function svar(ctx: RoomCtx, g: ForsaetRound): HTMLElement[] {
   const { text, authorId } = textOf(ctx, g);
   const author = ctx.snap.players.find((p) => p.id === authorId);
   const name = author?.name ?? 'Forfatteren';
@@ -98,8 +98,8 @@ function svar(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
       h('div', { class: 'card-text' }, drinkText)),
   ];
   if (drinkers.length > 1) out.push(h('div', { class: 'losers' }, drinkers.map((p) => playerChip(p, { me: p.id === ctx.me }))));
-  if (host && g.index + 1 < g.order.length) {
-    out.push(hostBtn(ctx, 'Næste forsæt', () => ctx.actions.forsaetNext(), 'big', false, 'next'));
+  if (g.index + 1 < g.order.length) {
+    out.push(...readyParts(ctx));
   } else if (g.index + 1 >= g.order.length) {
     out.push(h('p', { class: 'hint center' }, 'Det var det sidste forsæt!'));
   }
@@ -108,5 +108,5 @@ function svar(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
 
 export function forsaetScreen(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
   if (g.stage === 'skriv') return skriv(ctx, host);
-  return g.stage === 'gaet' ? gaet(ctx, g, host) : svar(ctx, g, host);
+  return g.stage === 'gaet' ? gaet(ctx, g, host) : svar(ctx, g);
 }

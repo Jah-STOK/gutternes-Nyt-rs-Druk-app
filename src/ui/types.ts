@@ -39,6 +39,14 @@ export interface Actions {
   claimHost(): void;
   leave(): void;
   ourCards(): void;
+  /** Tap "Klar ✓" (true) or take it back (false) on the current round. */
+  setReady(on: boolean): void;
+  /** Host fallback: advance now although not everybody is ready. */
+  advanceNow(): void;
+  /** Host fallback: reveal now although not everybody has answered. */
+  revealNow(): void;
+  /** Host: end the game for everybody and delete the room (asks for confirmation). */
+  endGame(): void;
 }
 
 export interface RoomCtx {

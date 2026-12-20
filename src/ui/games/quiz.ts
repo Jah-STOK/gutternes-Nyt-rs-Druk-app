@@ -4,6 +4,7 @@ import { icon } from '../icons';
 import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
 import { hostBtn } from '../game';
+import { forceBtn, readyParts } from '../ready';
 import { answersFor } from '../viewModel';
 import { isOption, QUIZ_PRIZE, quizDrinkers, quizScores, topScorers } from '../../game/games/quiz';
 import { QUIZ } from '../../game/games/quizQuestions';
@@ -81,7 +82,7 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
   if (!g.reveal) {
     out.push(h('p', { class: 'hint center' }, `${answers.length}/${total} har svaret`));
     if (mine !== undefined) out.push(h('p', { class: 'hint center' }, 'Dit svar er sendt – du kan stadig ændre det'));
-    if (host) out.push(hostBtn(ctx, 'Vis svar', () => ctx.actions.quizReveal(), 'big', false, 'eye'));
+    if (host) out.push(forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow()));
   } else {
     const ids = ctx.snap.players.map((p) => p.id);
     const drinkers = quizDrinkers(q.correct, st.round, answers, ids);
@@ -93,10 +94,7 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
             h('div', { class: 'losers', style: 'margin-top:10px' },
               ctx.snap.players.filter((p) => drinkers.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))))
         : h('div', { class: 'verdict' }, 'Alle havde ret! 🎉'));
-    if (host) {
-      const last = g.qIndex + 1 >= g.questionIds.length;
-      out.push(hostBtn(ctx, last ? 'Se resultat' : 'Næste spørgsmål', () => ctx.actions.quizNext(), 'big', false, 'next'));
-    }
+    out.push(...readyParts(ctx));
   }
   return out;
 }

@@ -15,6 +15,7 @@ import { hvemvarAnswering, hvemvarReveal } from './games/hvemvar';
 import { MAX_SIPS } from '../game/sips';
 import { tx } from './level';
 import { gameMenu } from './games/menu';
+import { forceBtn, readyButtons, readyInfo } from './ready';
 import {
   TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
 } from './viewModel';
@@ -114,12 +115,14 @@ function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElemen
   );
 }
 
-const nextBtn = (ctx: RoomCtx) => hostBtn(ctx, 'Næste kort', () => ctx.actions.next(), 'big', false, 'next');
+/** Everybody taps "Klar ✓"; the host's client advances when all are ready. Host: sticky bar with the fallback button. */
+function readyBar(ctx: RoomCtx): HTMLElement {
+  const btns = readyButtons(ctx);
+  return isHost(ctx.snap, ctx.me) ? hostButtons(ctx, ...btns) : h('div', { class: 'actions' }, btns);
+}
 export function waitingFor(ctx: RoomCtx, text = 'Venter på værten…'): HTMLElement {
   return h('div', { class: 'actions' }, h('p', { class: 'hint center' }, hostGone(ctx.snap) ? 'Værten er væk…' : text));
 }
-
-const waiting = (ctx: RoomCtx) => waitingFor(ctx);
 
 /** Banner for everybody but the host while the host is away/pruned. A present player can take over. */
 export function hostGoneBanner(ctx: RoomCtx): HTMLElement | null {
@@ -167,10 +170,8 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   const tilt = (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '');
   if (cur.card.type === 'hvemvar') {
     const body = result ? hvemvarReveal(ctx) : hvemvarAnswering(ctx);
-    const bar = !host
-      ? waiting(ctx)
-      : hostButtons(ctx, result ? nextBtn(ctx) : hostBtn(ctx, 'Vis svar', () => ctx.actions.hvemvarReveal(), 'big', false, 'eye'));
-    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), body, rulesStrip(ctx), bar);
+    const bar = result ? readyBar(ctx) : host ? hostButtons(ctx, forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow())) : null;
+    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), body, rulesStrip(ctx), result ? readyInfo(ctx) : null, bar);
   }
   if (cur.card.type === 'spiller' && cur.spiller && cur.spiller.sips >= MAX_SIPS && key !== lastBunderKey) setTimeout(() => confettiBurst({ count: 160 }), 0);
   if (cur.card.type === 'spiller') lastBunderKey = key;
@@ -190,16 +191,16 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   ];
   if (result) {
     parts.push(resultBlock(ctx, result.loserIds, `${key}:${result.loserIds.join(',')}`));
-    parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
+    parts.push(readyInfo(ctx), readyBar(ctx));
   } else if (isMest) {
     parts.push(voteBlock(ctx));
     parts.push(
       host
-        ? hostButtons(ctx, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult(), 'big', false, 'eye'))
-        : waitingFor(ctx, 'Venter på værten…'),
+        ? hostButtons(ctx, forceBtn(ctx, 'Vis nu', () => ctx.actions.showResult()))
+        : waitingFor(ctx, 'Resultatet vises, når alle har stemt…'),
     );
   } else {
-    parts.push(host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx));
+    parts.push(readyInfo(ctx), readyBar(ctx));
   }
   return h('section', { class: 'game has-bar' }, parts);
 }
@@ -222,7 +223,8 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       v.votedOutNames.length ? h('p', { class: 'hint center' }, `Afstemning pegede på ${joinNames(v.votedOutNames)}`) : null,
       h('div', { class: 'losers' }, ctx.snap.players.filter((p) => round.imposterIds.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))),
       h('div', { class: 'verdict' }, `${v.headline} 🍻`),
-      host ? hostButtons(ctx, nextBtn(ctx)) : waiting(ctx),
+      readyInfo(ctx),
+      readyBar(ctx),
     );
   }
 
@@ -235,7 +237,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
         ? `Stem på den du mistænker mest – de ${round.imposterIds.length} med flest stemmer er ude`
         : 'Stem på den du mistænker mest'),
       voteBlock(ctx),
-      host ? h('div', { class: 'actions' }, hostBtn(ctx, 'Vis resultat', () => ctx.actions.showResult(), 'big', false, 'eye')) : waitingFor(ctx, 'Venter på værten…'),
+      host ? h('div', { class: 'actions' }, forceBtn(ctx, 'Vis nu', () => ctx.actions.showResult())) : waitingFor(ctx, 'Resultatet vises, når alle har stemt…'),
     );
   }
 
@@ -245,9 +247,8 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
     head,
     holdArea(roleFor(round, ctx.me).text),
     h('p', { class: 'center' }, 'Sig ét ord på skift – derefter afstemning'),
-    host
-      ? h('div', { class: 'actions' }, hostBtn(ctx, 'Afstemning', () => ctx.actions.startVoting(), 'big', false, 'vote'))
-      : waiting(ctx),
+    readyInfo(ctx),
+    h('div', { class: 'actions' }, readyButtons(ctx, 'Til afstemning nu', () => ctx.actions.startVoting())),
   );
 }
 

@@ -7,7 +7,7 @@ import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
 import { dueIn } from './game/games/drikhvis';
-import { drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
+import { autoReveal, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { initHaptics } from './ui/haptics';
 import { h } from './ui/render';
@@ -15,6 +15,8 @@ import { roomScreen } from './ui/room';
 import { ourCardsScreen } from './ui/ourCards';
 import { NAME_KEY, startScreen } from './ui/start';
 import { currentVotes, isHost, voteProgress } from './ui/viewModel';
+import { endedScreen } from './ui/ended';
+import { readyProgress } from './game/advance';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -72,7 +74,26 @@ const actions = makeActions(
     render();
   },
   () => openCards(render),
+  (on) => {
+    if (!snap) return;
+    const me = getPlayerId();
+    const round = snap.room.state.round;
+    const ready = (snap.ready ?? []).filter((r) => !(r.player_id === me && r.round === round));
+    if (on) ready.push({ player_id: me, round });
+    snap = { ...snap, ready };
+    render();
+  },
+  () => showEnded(),
 );
+
+/** Game over: forget the room (code + closed marker) and show the end screen. Name and deck password stay on the device. */
+function showEnded(): void {
+  stop();
+  cardsOpen = false;
+  clearLastRoom();
+  takeClosedRoom();
+  app.replaceChildren(endedScreen(() => showStart()));
+}
 
 function updateBanner(): HTMLElement {
   return h('button', { class: 'update-banner', onclick: () => location.reload() }, 'Ny version – genindlæs');
@@ -125,6 +146,29 @@ function autoResult(s: RoomSnapshot): void {
   if (autoShown === key) return;
   autoShown = key;
   guardedWrite(s, resultState(s), key);
+}
+
+/** Host moves on by itself once every eligible player has tapped "Klar ✓" (same state as the old host button). */
+function autoAdvance(s: RoomSnapshot): void {
+  if (!isHost(s, getPlayerId())) return;
+  const st = s.room.state;
+  const step = autoStep(s, readyProgress(s.players, s.ready ?? [], st.round));
+  if (!step) return;
+  const key = `${code}:${step.key}:ready`;
+  if (autoShown === key) return;
+  autoShown = key;
+  guardedWrite(s, step.next(), key);
+}
+
+/** Host reveals by itself once every eligible player has answered/voted (hvemvar, quiz, to sandheder, forsæt). */
+function autoRevealStep(s: RoomSnapshot): void {
+  if (!isHost(s, getPlayerId())) return;
+  const step = autoReveal(s);
+  if (!step) return;
+  const key = `${code}:${step.key}:reveal`;
+  if (autoShown === key) return;
+  autoShown = key;
+  guardedWrite(s, step.next(), key);
 }
 
 /** Host fills in the sandhed/konsekvens text once, as soon as the chosen player has answered. */
@@ -198,6 +242,10 @@ function onSnap(raw: RoomSnapshot): void {
   const r = settlePresence(raw.players, !!raw.hostAway, presence, Date.now());
   presence = r.state;
   const s: RoomSnapshot = { ...raw, players: r.players, hostAway: r.hostAway };
+  if (s.room.state.phase === 'ended') {
+    showEnded();
+    return;
+  }
   const json = JSON.stringify(s);
   if (json === lastJson) return;
   lastJson = json;
@@ -219,6 +267,8 @@ function onSnap(raw: RoomSnapshot): void {
   render();
   // render() never throws, so the host's auto-actions always run
   autoResult(s);
+  autoAdvance(s);
+  autoRevealStep(s);
   autoSandhed(s);
   autoRodSort(s);
   autoFlipcup(s);
@@ -239,7 +289,7 @@ function enter(c: string): void {
   void loadCustomCards();
   void requestWakeLock();
   void touchPlayer();
-  unsub = subscribe(c, onSnap);
+  unsub = subscribe(c, onSnap, () => { if (code === c && unsub) showEnded(); });
   connectTimer = setTimeout(() => {
     if (snap) return;
     app.querySelector('h1')!.textContent = 'Kan ikke forbinde – tjek nettet eller tryk Tilbage';

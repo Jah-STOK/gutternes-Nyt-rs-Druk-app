@@ -4,6 +4,7 @@ import { logo } from './logo';
 import { stopConfetti } from './confetti';
 import type { RoomCtx } from './types';
 import { lobbyScreen } from './lobby';
+import { endedScreen } from './ended';
 import { gameScreen, hostGoneBanner } from './game';
 import { syncMenu } from './games/menu';
 import { isHost } from './viewModel';
@@ -19,6 +20,9 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
     h('div', { class: 'menu-logo' }, logo({ size: 'sm' })),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, icon('cards', 22), 'Vores kort'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, icon('logout', 22), 'Forlad spil'),
+    isHost(ctx.snap, ctx.me)
+      ? h('button', { class: 'ghost end-btn', disabled: !!ctx.busy, onclick: () => { menuOpen = false; ctx.actions.endGame(); } }, icon('trash', 22), 'Afslut spillet for alle')
+      : null,
   );
   const toggle = h('button', {
     class: 'menu-btn',
@@ -43,6 +47,7 @@ export function roomScreen(ctx: RoomCtx): HTMLElement {
   if (phase !== lastPhase) stopConfetti();
   lastPhase = phase;
   syncMenu(isHost(ctx.snap, ctx.me), phase);
+  if (phase === 'ended') return endedScreen(() => location.reload());
   const body = phase === 'lobby' ? lobbyScreen(ctx) : gameScreen(ctx);
   return h('main', { class: 'screen' }, roomHeader(ctx), hostGoneBanner(ctx), body);
 }

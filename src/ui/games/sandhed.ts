@@ -3,6 +3,8 @@ import { tx } from '../level';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
 import { hostBtn } from '../game';
+import { readyParts } from '../ready';
+import { readyStep } from '../../game/advance';
 import { answersFor } from '../viewModel';
 import type { RoomCtx } from '../types';
 import type { SandhedRound } from '../../game/games/types';
@@ -21,6 +23,7 @@ export function sandhedScreen(ctx: RoomCtx, g: SandhedRound, host: boolean): HTM
         h('div', { class: 'choice-tag' }, icon(sandhed ? 'eye' : 'bolt', 24), sandhed ? 'Sandhed' : 'Konsekvens'),
         h('div', { class: 'card-text' }, tx(ctx, g.text)),
         chip),
+      ...(readyStep(ctx.snap.room.state, ctx.snap.players) ? readyParts(ctx) : []),
     ];
   }
 

@@ -4,6 +4,8 @@ import { icon } from '../icons';
 import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
 import { hostBtn } from '../game';
+import { forceBtn, readyParts } from '../ready';
+import { readyStep } from '../../game/advance';
 import { answersFor } from '../viewModel';
 import { hasNextTeller, isStatement, tosandhederOutcome } from '../../game/games/tosandheder';
 import type { RoomCtx } from '../types';
@@ -57,7 +59,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
       out.push(h('div', { class: 'rules' },
         h('strong', { class: 'rules-title' }, icon('glass', 20), tx(ctx, 'Drikker 1 tår hver:')), chips(ctx, o.wrong)));
     }
-    if (host && more) out.push(hostBtn(ctx, 'Næste fortæller', () => ctx.actions.tosandhederNext(), 'big', false, 'next'));
+    if (readyStep(ctx.snap.room.state, ctx.snap.players)) out.push(...readyParts(ctx));
     return out;
   }
 
@@ -89,7 +91,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
   ];
   if (mine !== undefined) out.push(h('p', { class: 'hint center' }, 'Dit svar er sendt – du kan stadig ændre det'));
   if (host) {
-    out.push(hostBtn(ctx, 'Afslør', () => ctx.actions.tosandhederReveal(), 'big', !locked, 'eye'));
+    out.push(forceBtn(ctx, 'Afslør nu', () => ctx.actions.revealNow(), !locked));
     if (more) out.push(hostBtn(ctx, 'Spring over', () => ctx.actions.tosandhederNext(), 'ghost', false, 'next'));
   }
   return out;

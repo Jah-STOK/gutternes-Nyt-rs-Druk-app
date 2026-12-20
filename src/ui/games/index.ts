@@ -7,6 +7,7 @@ import { flipcupScreen } from './flipcup';
 import { forsaetScreen } from './forsaet';
 import { quizScreen } from './quiz';
 import { gameMenu } from './menu';
+import { readyStep, revealTarget } from '../../game/advance';
 import { kongenScreen } from './kongen';
 import { rodsortScreen } from './rodsort';
 import { sandhedScreen } from './sandhed';
@@ -43,6 +44,7 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
         h('div', { class: 'host-bar-row' },
           hostBtn(ctx, g.kind === 'drikhvis' && g.stage === 'play' ? 'Stop leg' : 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
           ...gameMenu(ctx)))
-    : (g.kind === 'flipcup' || g.kind === 'drikhvis') && g.stage === 'play' && !hostGone(ctx.snap) ? null : waitingFor(ctx, 'Venter på værten…');
+    : (g.kind === 'flipcup' || g.kind === 'drikhvis') && g.stage === 'play' && !hostGone(ctx.snap) ? null
+    : readyStep(st, ctx.snap.players) || revealTarget(st) ? null : waitingFor(ctx, 'Venter på værten…');
   return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
 }

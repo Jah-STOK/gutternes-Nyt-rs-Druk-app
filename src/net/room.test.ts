@@ -15,16 +15,16 @@ const sstore = new Map<string, string>();
 
 import { setClientForTests } from './supabase';
 import {
-  makeRoomCode, createRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
+  makeRoomCode, createRoom, setReady, endRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
 } from './room';
 import { APP_VERSION } from '../config';
 import { getPlayerId, takeClosedRoom } from './identity';
 
 type Row = Record<string, any>;
 function makeFake() {
-  const db: Record<string, Row[]> = { rooms: [], players: [], votes: [], answers: [] };
+  const db: Record<string, Row[]> = { rooms: [], players: [], votes: [], answers: [], ready: [] };
   const pk: Record<string, string[]> = {
-    rooms: ['code'], players: ['id'], votes: ['room_code', 'round', 'voter_id'], answers: ['room_code', 'round', 'player_id'],
+    rooms: ['code'], players: ['id'], votes: ['room_code', 'round', 'voter_id'], answers: ['room_code', 'round', 'player_id'], ready: ['room_code', 'round', 'player_id'],
   };
   const forceInsertErrors: any[] = [];
   const channels: any[] = [];
@@ -74,6 +74,7 @@ function makeFake() {
   }
   const client = {
     from,
+    rpc: vi.fn(async (_fn: string, _args: any) => ({ data: null, error: null })),
     channel: (name: string) => {
       const ch: any = { name, handlers: [] as any[], on(_t: string, cfg: any, cb: any) { ch.handlers.push({ cfg, cb }); return ch; }, subscribe(cb?: any) { ch.statusCb = cb; return ch; } };
       channels.push(ch); return ch;
@@ -198,7 +199,7 @@ describe('room service', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].players).toHaveLength(1);
     const ch = f.channels[0];
-    expect(ch.handlers).toHaveLength(6);
+    expect(ch.handlers).toHaveLength(9);
     expect(ch.handlers[4].cfg.table).toBe('answers');
     expect(ch.handlers[3].cfg).toEqual({ event: 'DELETE', schema: 'public', table: 'players' });
     expect(ch.handlers[0].cfg.filter).toBe(`code=eq.${code}`);
@@ -286,5 +287,41 @@ describe('room service', () => {
     expect(getLastRoom()).toBeNull();
     expect(takeClosedRoom()).toBe(code);
     expect(takeClosedRoom()).toBeNull();
+  });
+
+  it('setReady upserts one row per round/player and un-ready deletes it', async () => {
+    const { code } = await createRoom('Anna');
+    await setReady(code, 3, true);
+    await setReady(code, 3, true);
+    await setReady(code, 4, true);
+    expect(f.db.ready).toHaveLength(2);
+    await setReady(code, 3, false);
+    expect(f.db.ready.map((r) => r.round)).toEqual([4]);
+  });
+
+  it('snapshot carries the ready rows of the current window', async () => {
+    const { code } = await createRoom('Anna');
+    await setReady(code, 0, true);
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    un();
+    expect(calls[calls.length - 1].ready).toEqual([{ room_code: code, round: 0, player_id: getPlayerId() }]);
+  });
+
+  it('endRoom calls the RPC with room code and my player id', async () => {
+    const { code } = await createRoom('Anna');
+    await endRoom(code.toLowerCase());
+    expect(f.client.rpc).toHaveBeenCalledWith('end_room', { p_code: code, p_player: getPlayerId() });
+  });
+
+  it('reports a deleted room (two empty reads in a row)', async () => {
+    const { code } = await createRoom('Anna');
+    f.db.rooms.length = 0;
+    const onGone = vi.fn();
+    const un = subscribe(code, () => undefined, onGone);
+    await new Promise((r) => setTimeout(r, 1700));
+    un();
+    expect(onGone).toHaveBeenCalledTimes(1);
   });
 });

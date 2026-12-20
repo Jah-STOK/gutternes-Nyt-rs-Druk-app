@@ -1,7 +1,8 @@
 import { cardCount, drawNext, removeRule, tally } from '../game/logic';
 import { startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
-import { answer, claimHost, leaveRoom, readState, setState, vote } from '../net/room';
+import { answer, claimHost, endRoom, leaveRoom, readState, setReady, setState, vote } from '../net/room';
+import { readyStep, revealStep, revealTarget, type RevealKind, type StepKind } from '../game/advance';
 import type { RoomSnapshot } from '../net/room';
 import type { AutoSettings, Card, GameState } from '../game/types';
 import { decideAuto } from '../game/autoplay';
@@ -36,6 +37,14 @@ export function resultState(snap: RoomSnapshot): GameState {
     };
   }
   return { ...st, phase: 'result', result: { loserIds: tally(votes) } };
+}
+
+/** Host: imposters have spoken → open the vote. New round, so the intro's "Klar" taps don't carry over to the result screen. */
+export function imposterVoteState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const im = st.imposter;
+  if (!im) throw new Error('Ingen imposter-runde');
+  return { ...st, round: st.round + 1, imposter: { ...im, revealed: false, voting: true } };
 }
 
 export function nextState(snap: RoomSnapshot, cards: Card[] = getRoomCards(), rng: () => number = Math.random): GameState {
@@ -237,6 +246,47 @@ export function kongenDrawState(snap: RoomSnapshot): GameState {
   return { ...st, game: drawKongen(g) };
 }
 
+/** The state a finished "Klar ✓" screen leads to (same as the old host button). */
+export function stepState(snap: RoomSnapshot, kind: StepKind): GameState {
+  switch (kind) {
+    case 'next': return nextState(snap);
+    case 'imposterVote': return imposterVoteState(snap);
+    case 'quizNext': return quizNextState(snap);
+    case 'forsaetNext': return forsaetNextState(snap);
+    case 'tosNext': return tosandhederNextState(snap);
+    case 'back': return backToCardsState(snap);
+  }
+}
+
+export function revealState(snap: RoomSnapshot, kind: RevealKind): GameState {
+  switch (kind) {
+    case 'hvemvarReveal': return hvemvarRevealState(snap);
+    case 'quizReveal': return quizRevealState(snap);
+    case 'tosReveal': return tosandhederRevealState(snap);
+    case 'forsaetGaet': return forsaetGaetState(snap);
+    case 'forsaetReveal': return forsaetRevealState(snap);
+  }
+}
+
+/** Host auto-advance: everybody ready → [key, next state]; null while someone is missing / on other screens. */
+export function autoStep(snap: RoomSnapshot, ready: { all: boolean }): { key: string; next: () => GameState } | null {
+  const st = snap.room.state;
+  const kind = readyStep(st, snap.players);
+  if (!kind || !ready.all) return null;
+  return { key: `${st.round}:${st.phase}:${kind}`, next: () => stepState(snap, kind) };
+}
+
+/** Host auto-reveal: everybody answered → [key, next state]. */
+export function autoReveal(snap: RoomSnapshot): { key: string; next: () => GameState } | null {
+  const st = snap.room.state;
+  const kind = revealStep({ state: st, players: snap.players, answers: snap.answers, votes: snap.votes });
+  if (!kind) return null;
+  return { key: `${st.round}:${st.phase}:${kind}`, next: () => revealState(snap, kind) };
+}
+
+/** Time between the 'ended' state and the room delete, so every phone sees the end screen first. */
+export const END_DELAY_MS = 3000;
+
 export function makeActions(
   getCode: () => string,
   getSnap: () => RoomSnapshot | null,
@@ -244,6 +294,8 @@ export function makeActions(
   onLeave: () => void,
   setBusy: (b: boolean) => void = () => undefined,
   onOurCards: () => void = () => undefined,
+  patchReady: (on: boolean) => void = () => undefined,
+  onEnded: () => void = () => undefined,
 ): Actions {
   let busy = false;
   let token = 0;
@@ -279,6 +331,15 @@ export function makeActions(
       flash(errorMessage(e));
     }
   };
+  /** Host fallback buttons: compare-and-set against a fresh read so a late press never repeats an auto-advance. */
+  const forceWrite = (compute: (s: RoomSnapshot) => GameState | null) =>
+    void run(async (s, c) => {
+      const next = compute(s);
+      if (!next) return;
+      const cur = await readState(c);
+      if (!cur || cur.round !== s.room.state.round || cur.phase !== s.room.state.phase) return;
+      await setState(c, next);
+    });
   return {
     start: () =>
       void run(async (s, c) => {
@@ -288,12 +349,7 @@ export function makeActions(
     next: () => void run((s, c) => setState(c, nextState(s))),
     imposterRound: () => void run((s, c) => setState(c, { ...startImposter(s.room.state, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
     showResult: () => void run((s, c) => setState(c, resultState(s))),
-    startVoting: () =>
-      void run((s, c) => {
-        const im = s.room.state.imposter;
-        if (!im) return;
-        return setState(c, { ...s.room.state, imposter: { ...im, revealed: false, voting: true } });
-      }),
+    startVoting: () => void run((s, c) => setState(c, imposterVoteState(s))),
     playGame: (kind: GameKind) => void run((s, c) => setState(c, { ...startGame(s.room.state, kind, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
     backToCards: () => void run((s, c) => setState(c, backToCardsState(s))),
     sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
@@ -339,6 +395,23 @@ export function makeActions(
         patchVotes(target);
       }),
     ourCards: onOurCards,
+    setReady: (on) =>
+      void free(async (s, c) => {
+        await setReady(c, s.room.state.round, on);
+        patchReady(on);
+      }),
+    advanceNow: () => forceWrite((s) => { const k = readyStep(s.room.state, s.players); return k ? stepState(s, k) : null; }),
+    revealNow: () => forceWrite((s) => { const k = revealTarget(s.room.state); return k ? revealState(s, k) : null; }),
+    endGame: () => {
+      if (!confirm('Spillet slettes for alle – sikker?')) return;
+      void run(async (s, c) => {
+        // 1) tell everybody; 2) give their phones a moment to show the end screen; 3) delete the room.
+        await setState(c, { ...s.room.state, phase: 'ended', round: s.room.state.round + 1 });
+        await new Promise((r) => setTimeout(r, END_DELAY_MS));
+        await endRoom(c).catch(() => undefined);
+        onEnded();
+      });
+    },
     claimHost: () => void free((_s, c) => claimHost(c)),
     leave: () => {
       if (!confirm('Vil du forlade spillet?')) return;

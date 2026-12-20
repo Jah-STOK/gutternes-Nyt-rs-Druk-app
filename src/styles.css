@@ -442,3 +442,22 @@ button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 
   .avatar { width: 46px; height: 46px; }
   .grid { gap: 12px; }
 }
+
+/* ---- Klar ✓ (alle skal trykke videre) ---- */
+.ready-info { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.ready-count { font-family: var(--font-head); font-weight: 700; font-size: 22px; color: #fff; }
+.ready-missing { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ready-who { display: inline-flex; align-items: center; gap: 6px; max-width: 150px; padding: 3px 12px 3px 4px; border-radius: 999px;
+  background: var(--glass-solid); border: 2px solid var(--glass-border); font-size: 16px; }
+.ready-who .avatar { width: 30px; height: 30px; font-size: 12px; }
+.ready-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.ready-btn { width: 100%; }
+button.ready-btn.on { flex-direction: column; gap: 0; background: var(--c-right); color: var(--ink); line-height: 1.15; }
+button.ready-btn.on small { font-size: 15px; font-weight: 600; opacity: 0.85; }
+button.force-btn { min-height: var(--tap); font-size: 18px; }
+.host-bar button.ready-btn { min-height: 64px; }
+
+/* ---- Slut ---- */
+.screen.ended { justify-content: center; gap: 20px; }
+.card--ended { --cc: var(--c-spiller); --cf: var(--f-spiller); margin: 0; }
+.menu-panel .end-btn { color: #ffd0d8; border-color: rgba(255, 93, 130, 0.6); }
