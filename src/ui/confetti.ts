@@ -8,11 +8,19 @@ export function confettiBurst(opts: { count?: number } = {}): void {
   const canvas = document.createElement('canvas');
   canvas.className = 'confetti';
   canvas.setAttribute('aria-hidden', 'true');
-  const w = (canvas.width = window.innerWidth);
-  const hgt = (canvas.height = window.innerHeight);
+  let w = (canvas.width = window.innerWidth);
+  let hgt = (canvas.height = window.innerHeight);
+  const resize = () => { w = canvas.width = window.innerWidth; hgt = canvas.height = window.innerHeight; };
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  const done = () => {
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('orientationchange', resize);
+    canvas.remove();
+  };
   document.body.append(canvas);
   const ctx = canvas.getContext('2d');
-  if (!ctx) { canvas.remove(); return; }
+  if (!ctx) { done(); return; }
   const parts = Array.from({ length: count }, () => ({
     x: w / 2 + (Math.random() - 0.5) * 80,
     y: hgt * 0.4,
@@ -26,7 +34,7 @@ export function confettiBurst(opts: { count?: number } = {}): void {
   const t0 = performance.now();
   const frame = (now: number) => {
     const t = now - t0;
-    if (t > 2500) { canvas.remove(); return; }
+    if (t > 2500) { done(); return; }
     ctx.clearRect(0, 0, w, hgt);
     ctx.globalAlpha = Math.min(1, (2500 - t) / 700);
     for (const p of parts) {

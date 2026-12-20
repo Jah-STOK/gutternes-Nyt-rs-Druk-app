@@ -8,11 +8,14 @@ function hash(s: string): number {
   return x >>> 0;
 }
 
-/** Deterministic avatar colour. Lightness 33% keeps white text ≥ 4.5:1 for every hue. */
+/** Deterministic avatar colour. Lightness 26% keeps white text ≥ 4.5:1 for every hue (checked in chips.test.ts). */
+export const AVATAR_SAT = 62;
+export const AVATAR_LIGHT = 26;
+
 export function playerColor(id: string): string {
   // Multiply by a prime so near-identical ids (p1, p2…) spread over the hue wheel.
   const hue = (hash(id) * 137) % 360;
-  return `hsl(${hue} 62% 33%)`;
+  return `hsl(${hue} ${AVATAR_SAT}% ${AVATAR_LIGHT}%)`;
 }
 
 /** 1–2 uppercase letters: first letters of hyphen/space-separated parts, else first two letters. */
@@ -39,7 +42,7 @@ export function playerChip(p: Player, opts: ChipOpts = {}): HTMLElement {
   const avatar = h('span', { class: 'avatar', style: `background:${playerColor(p.id)}` }, initials(p.name));
   const kids = [
     avatar,
-    h('span', { class: 'chip-name' }, p.name),
+    h('span', { class: 'chip-name', title: p.name }, p.name),
     opts.host ? h('span', { class: 'chip-crown', title: 'Vært' }, icon('crown', 18)) : null,
   ];
   if (opts.onClick) {
