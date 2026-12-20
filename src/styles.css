@@ -242,5 +242,53 @@ button.game-row:disabled { opacity: 0.5; }
 .game-ico { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: var(--gold); background: rgba(245, 197, 66, 0.12); }
 .game-info { display: flex; flex-direction: column; min-width: 0; }
 .game-info strong { font-family: var(--font-head); font-size: 22px; }
-.game-info small { font-size: 18px; color: var(--fg-muted); }
+.game-info small { font-size: 20px; color: var(--fg-muted); }
 .card-type .icon { flex: none; }
+
+/* ---- Playing cards ---- */
+.pcard { position: relative; flex: none; width: 152px; aspect-ratio: 5 / 7; border-radius: 14px; background: #fffdf7; color: #14131f;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.25); font-family: var(--font-head); }
+.pcard-red { color: #d11f3a; }
+.pcard-black { color: #14131f; }
+.pcard-pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 80px; line-height: 1; }
+.pcard-corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.pcard-corner b { font-size: 28px; font-weight: 700; }
+.pcard-corner i { font-style: normal; font-size: 22px; }
+.pcard-corner.tl { top: 8px; left: 9px; }
+.pcard-corner.br { bottom: 8px; right: 9px; }
+.pcard-back { background: #2a1a5e;
+  background-image: repeating-linear-gradient(45deg, rgba(245, 197, 66, 0.55) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(245, 197, 66, 0.55) 0 2px, transparent 2px 10px);
+  border: 6px solid #fffdf7; outline: 2px solid var(--gold); outline-offset: -10px; display: grid; place-items: center; }
+.pcard-back-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-size: 30px; color: #1a1205;
+  background: radial-gradient(circle, #ffd96b, var(--gold-2)); box-shadow: 0 0 0 3px #2a1a5e; }
+.pcard-flip { animation: flip-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.card-stage { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 4px 0 18px; }
+.card-stage.two .pcard { width: 118px; }
+.card-stage.two .pcard-pip { font-size: 62px; }
+
+/* Kongens bæger */
+.card--kongen { --cc: #b45309; }
+.card--kongen.final { --cc: #dc2626; }
+.rule-box { padding: 12px 14px; border-radius: var(--r-ctl); background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.14); }
+.rule-title { font-family: var(--font-head); font-size: 34px; font-weight: 700; color: var(--gold); line-height: 1.15; }
+.rule-text { font-size: 22px; margin-top: 4px; overflow-wrap: anywhere; }
+.rule-extra { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-family: var(--font-head); font-size: 22px; font-weight: 600;
+  color: #1a1205; background: var(--gold); }
+.king-pips { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
+.king-pip { display: inline-flex; color: rgba(255, 255, 255, 0.28); }
+.king-pip.on { color: var(--gold); filter: drop-shadow(0 0 8px rgba(245, 197, 66, 0.7)); }
+.king-count { margin-left: 8px; font-family: var(--font-head); font-size: 22px; font-weight: 600; }
+
+/* Rød eller sort */
+.card--rodsort { --cc: #be123c; }
+.card--rodsort.right { --cc: #16a34a; }
+.card--rodsort.wrong { --cc: #dc2626; }
+.verdict-tag { display: inline-block; margin-bottom: 8px; padding: 4px 18px; border-radius: 999px; font-family: var(--font-head); font-size: 26px; font-weight: 700; }
+.verdict-tag.ok { background: #bbf7d0; color: #052e16; }
+.verdict-tag.no { background: #fecaca; color: #450a0a; }
+.guess-btn.rod { background: linear-gradient(180deg, #fda4af, #e11d48); color: #2b0510; }
+.guess-btn.sort { background: linear-gradient(180deg, #4b5563, #111827); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
+.guess-btn.hoj { background: linear-gradient(180deg, #86efac, #16a34a); color: #052e16; }
+.guess-btn.lav { background: linear-gradient(180deg, #93c5fd, #2563eb); color: #0a1a3d; }
+.guess-btn:disabled { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .pcard-flip { animation: none; } }

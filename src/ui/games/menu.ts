@@ -14,6 +14,13 @@ export const GAME_ICON: Record<GameKind, IconName> = {
 };
 
 let open = false;
+let openPhase = '';
+
+/** Keeps the sheet's open flag honest: closed when the viewer is not host or the phase changed. */
+export function syncMenu(host: boolean, phase: string): void {
+  if (!host || phase !== openPhase) open = false;
+  openPhase = phase;
+}
 
 /** Host "Lege" button plus the bottom sheet that lists all games. Returns [button, sheet]. */
 export function gameMenu(ctx: RoomCtx): HTMLElement[] {

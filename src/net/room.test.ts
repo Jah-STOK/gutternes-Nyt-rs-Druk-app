@@ -24,11 +24,13 @@ function makeFake() {
   const removed: any[] = [];
   function from(t: string) {
     const filters: [string, any][] = [];
+    const gtes: [string, number][] = [];
     let op: () => any = () => ({ data: db[t], error: null });
     const b: any = {
       select() { return b; },
       order() { return b; },
       eq(k: string, v: any) { filters.push([k, v]); return b; },
+      gte(k: string, v: number) { gtes.push([k, v]); return b; },
       insert(row: Row) {
         op = () => {
           if (forceInsertErrors.length) return { data: null, error: forceInsertErrors.shift() };
@@ -57,7 +59,7 @@ function makeFake() {
       },
       then(res: any, rej: any) { return Promise.resolve(op()).then(res, rej); },
     };
-    const match = () => db[t].filter((r) => filters.every(([k, v]) => r[k] === v));
+    const match = () => db[t].filter((r) => filters.every(([k, v]) => r[k] === v) && gtes.every(([k, v]) => r[k] >= v));
     // plain select returns filtered rows
     const origSelect = b.select;
     b.select = () => { op = () => ({ data: match(), error: null }); return origSelect(); };
@@ -151,6 +153,17 @@ describe('room service', () => {
     await leaveRoom(code);
     expect(f.db.players).toHaveLength(0);
     expect(getLastRoom()).toBeNull();
+  });
+
+  it('fetchAll only returns answers from recent rounds', async () => {
+    const { code } = await createRoom('Anna');
+    f.db.rooms[0].state.round = 30;
+    f.db.answers.push({ room_code: code, round: 5, player_id: 'x', value: 'old' }, { room_code: code, round: 12, player_id: 'x', value: 'new' });
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls[0].answers.map((a: any) => a.value)).toEqual(['new']);
+    un();
   });
 
   it('subscribe fetches, refetches on event, and unsubscribes', async () => {

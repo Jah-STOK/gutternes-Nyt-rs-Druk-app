@@ -3,6 +3,8 @@ import { icon } from './icons';
 import type { RoomCtx } from './types';
 import { lobbyScreen } from './lobby';
 import { gameScreen } from './game';
+import { syncMenu } from './games/menu';
+import { isHost } from './viewModel';
 
 let menuOpen = false;
 
@@ -28,6 +30,7 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
 
 export function roomScreen(ctx: RoomCtx): HTMLElement {
   const { phase } = ctx.snap.room.state;
+  syncMenu(isHost(ctx.snap, ctx.me), phase);
   const body = phase === 'lobby' ? lobbyScreen(ctx) : gameScreen(ctx);
   return h('main', { class: 'screen' }, roomHeader(ctx), body);
 }

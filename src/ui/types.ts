@@ -12,6 +12,10 @@ export interface Actions {
   playGame(kind: GameKind): void;
   backToCards(): void;
   sandhedSkip(): void;
+  kongenDraw(): void;
+  rodsortNext(): void;
+  rodsortSkip(): void;
+  rodsortContinue(): void;
   answer(value: string): void;
   claimHost(): void;
   leave(): void;

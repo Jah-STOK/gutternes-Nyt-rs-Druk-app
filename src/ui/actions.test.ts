@@ -84,3 +84,39 @@ describe('games in actions', () => {
     expect((r.game as { playerId: string }).playerId).not.toBe('b');
   });
 });
+
+describe('rødsort/kongen host transitions', () => {
+  const players = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+  const snapWith = (game: GameState['game'], answers: { player_id: string; round: number; value: string }[] = []) => ({
+    room: { host_id: 'a', state: { phase: 'game', round: 8, deck: [], used: [], rules: [], game } as GameState },
+    players, votes: [], answers,
+  });
+  const rs = { kind: 'rodsort' as const, playerId: 'b', deck: ['H5', 'S9', 'C2'], stage: 'farve' as const };
+
+  it('resolves once the chosen player answered', async () => {
+    const { rodsortResolveState } = await import('./actions');
+    expect(rodsortResolveState(snapWith(rs))).toBeNull();
+    expect(rodsortResolveState(snapWith(rs, [{ player_id: 'c', round: 8, value: 'rod' }]))).toBeNull();
+    expect(rodsortResolveState(snapWith(rs, [{ player_id: 'b', round: 7, value: 'rod' }]))).toBeNull();
+    expect(rodsortResolveState(snapWith(rs, [{ player_id: 'b', round: 8, value: 'hoj' }]))).toBeNull();
+    const s = rodsortResolveState(snapWith(rs, [{ player_id: 'b', round: 8, value: 'rod' }]));
+    expect(s?.game).toMatchObject({ current: 'H5', correct: true, stage: 'hojlav' });
+    // already resolved → null (resolve-once)
+    expect(rodsortResolveState(snapWith(s!.game, [{ player_id: 'b', round: 8, value: 'rod' }]))).toBeNull();
+  });
+  it('next/skip bumps the round and picks another player', async () => {
+    const { rodsortNextState, rodsortContinueState } = await import('./actions');
+    const n = rodsortNextState(snapWith(rs));
+    expect(n.round).toBe(9);
+    expect(n.game).toMatchObject({ stage: 'farve' });
+    expect((n.game as { playerId: string }).playerId).not.toBe('b');
+    const c = rodsortContinueState(snapWith({ ...rs, current: 'H5', guess: 'rod', correct: true }));
+    expect(c.round).toBe(9);
+    expect(c.game).toMatchObject({ playerId: 'b', stage: 'hojlav', prev: 'H5' });
+  });
+  it('kongenDrawState draws a card', async () => {
+    const { kongenDrawState } = await import('./actions');
+    const s = kongenDrawState(snapWith({ kind: 'kongen', deck: ['SK', 'H2'], drawn: [], kings: 0 }));
+    expect(s.game).toMatchObject({ current: 'SK', kings: 1 });
+  });
+});

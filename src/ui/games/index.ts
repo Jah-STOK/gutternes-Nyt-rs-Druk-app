@@ -3,6 +3,8 @@ import { hostBtn, waitingFor } from '../game';
 import { isHost } from '../viewModel';
 import type { RoomCtx } from '../types';
 import { gameMenu } from './menu';
+import { kongenScreen } from './kongen';
+import { rodsortScreen } from './rodsort';
 import { sandhedScreen } from './sandhed';
 import { vandfaldScreen } from './vandfald';
 
@@ -15,6 +17,8 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
   let body: HTMLElement[];
   switch (g.kind) {
     case 'vandfald': body = vandfaldScreen(ctx, g); break;
+    case 'kongen': body = kongenScreen(ctx, g, host); break;
+    case 'rodsort': body = rodsortScreen(ctx, g, host); break;
     case 'sandhed': body = sandhedScreen(ctx, g, host); break;
     default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
   }

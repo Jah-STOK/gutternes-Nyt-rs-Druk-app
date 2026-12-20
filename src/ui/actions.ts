@@ -5,6 +5,8 @@ import { answer, claimHost, leaveRoom, setState, vote } from '../net/room';
 import type { RoomSnapshot } from '../net/room';
 import type { Card, GameState } from '../game/types';
 import { randomKind, shouldAutoGame, startGame } from '../game/games/framework';
+import { drawKongen } from '../game/games/kongen';
+import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
 import { initSandhed, resolveSandhed } from '../game/games/sandhed';
 import type { GameKind } from '../game/games/types';
 import { getRoomCards } from './game';
@@ -53,6 +55,41 @@ export function sandhedSkipState(snap: RoomSnapshot): GameState {
   const g = st.game;
   if (g?.kind !== 'sandhed') throw new Error('Ingen sandhed-runde');
   return { ...st, round: st.round + 1, game: initSandhed(snap.players, Math.random, g.playerId) };
+}
+
+/** Host: chosen rød/sort player has guessed → state with the next card drawn, else null. */
+export function rodsortResolveState(snap: RoomSnapshot): GameState | null {
+  const st = snap.room.state;
+  const g = st.game;
+  if (st.phase !== 'game' || g?.kind !== 'rodsort' || g.guess !== undefined) return null;
+  const a = answersFor(snap, st.round).find((x) => x.player_id === g.playerId);
+  if (!a || !isGuess(a.value)) return null;
+  const farve = a.value === 'rod' || a.value === 'sort';
+  if (farve !== (g.stage === 'farve')) return null;
+  return { ...st, game: resolveRodSort(g, a.value) };
+}
+
+/** Host: next/skip → another chosen player, stage farve. New round number so old guesses don't count. */
+export function rodsortNextState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'rodsort') throw new Error('Ingen rød/sort-runde');
+  return { ...st, round: st.round + 1, game: nextRodSort(g, snap.players) };
+}
+
+/** Host: same player guesses again after a right guess (new round number). */
+export function rodsortContinueState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'rodsort') throw new Error('Ingen rød/sort-runde');
+  return { ...st, round: st.round + 1, game: continueRodSort(g) };
+}
+
+export function kongenDrawState(snap: RoomSnapshot): GameState {
+  const st = snap.room.state;
+  const g = st.game;
+  if (g?.kind !== 'kongen') throw new Error('Ingen kongens bæger-runde');
+  return { ...st, game: drawKongen(g) };
 }
 
 export function makeActions(
@@ -115,6 +152,10 @@ export function makeActions(
     playGame: (kind: GameKind) => void run((s, c) => setState(c, startGame(s.room.state, kind, s.players))),
     backToCards: () => void run((s, c) => setState(c, drawNext(s.room.state, getRoomCards(), s.players))),
     sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
+    kongenDraw: () => void run((s, c) => setState(c, kongenDrawState(s))),
+    rodsortNext: () => void run((s, c) => setState(c, rodsortNextState(s))),
+    rodsortSkip: () => void run((s, c) => setState(c, rodsortNextState(s))),
+    rodsortContinue: () => void run((s, c) => setState(c, rodsortContinueState(s))),
     answer: (value) => void free((s, c) => answer(c, s.room.state.round, value)),
     vote: (target) =>
       void free(async (s, c) => {

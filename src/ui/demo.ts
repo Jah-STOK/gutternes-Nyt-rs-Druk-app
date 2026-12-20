@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal [&me=p3]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl [&me=p3]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -14,7 +14,12 @@ const players = NAMES.map((name, i) => ({ id: `p${i}`, name }));
 const base: GameState = { phase: 'lobby', round: 0, deck: [], used: [], rules: [] };
 const mest = { id: 'm1', type: 'mest' as const, text: 'Hvem er mest tilbøjelig til at falde i søvn før midnat?' };
 
-function snapFor(name: string): RoomSnapshot {
+function kongenDemo(k: string | null): GameState['game'] {
+  if (k === '4') return { kind: 'kongen', deck: ['H2'], drawn: ['SK', 'HK', 'DK', 'CK'], kings: 4, current: 'CK' };
+  return { kind: 'kongen', deck: ['H2'], drawn: ['S3', 'H4'], kings: 0, current: 'H4', extra: 'alle med briller' };
+}
+
+function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
   const votes = (n: number, round: number, target: (i: number) => string) =>
     players.slice(0, n).map((p, i) => ({ voter_id: p.id, target_id: target(i), round }));
   const imposter = { category: 'Dyr', word: 'Pingvin', imposterIds: ['p2', 'p5', 'p9'], revealed: false };
@@ -38,7 +43,15 @@ function snapFor(name: string): RoomSnapshot {
     vandfald: [{ ...base, phase: 'game', round: 7, game: { kind: 'vandfald', starterId: 'p3', direction: 'med' } }, []],
     sandhed: [{ ...base, phase: 'game', round: 14, game: { kind: 'sandhed', playerId: 'p1' } }, []],
     'sandhed-reveal': [{ ...base, phase: 'game', round: 14, game: { kind: 'sandhed', playerId: 'p1', choice: 'konsekvens',
-      text: 'Lav din bedste imitation af Søren i 20 sekunder.' } }, []],
+      text: 'Lav din bedste imitation af Magnus i 20 sekunder.' } }, []],
+    kongen: [{ ...base, phase: 'game', round: 21, game: kongenDemo(q.get('k')) }, []],
+    rodsort: [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: q.get('s') === 'hl' ? 'hojlav' : 'farve', prev: 'D9' } }, []],
+    'rodsort-ok': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
+      prev: 'H9', current: 'H9', guess: 'rod', correct: true } }, []],
+    'rodsort-wrong': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
+      prev: 'D9', current: 'SQ', guess: 'lav', correct: false } }, []],
+    'rodsort-hl': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
+      prev: 'D9', current: 'SK', guess: 'hoj', correct: true } }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
@@ -73,8 +86,8 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
-  const me = q.get('me') || (name === 'sandhed' ? 'p1' : 'p0');
-  app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name), actions }));
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : 'p0');
+  app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.actions .ghost:not([disabled])')?.click();
 }

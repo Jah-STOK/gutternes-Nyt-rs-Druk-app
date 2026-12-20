@@ -97,17 +97,23 @@ export async function joinRoom(code: string, name: string): Promise<void> {
   setLastRoom(c);
 }
 
+/** Answers older than this many rounds are not needed (forsæt reads writeRound, ≤ ~16 back). */
+const ANSWER_WINDOW = 20;
+
 async function fetchAll(code: string): Promise<RoomSnapshot | null> {
   const db = getClient();
-  const [r, p, v, a] = await Promise.all([
-    db.from('rooms').select('host_id,state').eq('code', code).maybeSingle(),
+  const r = await db.from('rooms').select('host_id,state').eq('code', code).maybeSingle();
+  if (r.error || !r.data) return null;
+  const room = r.data as RoomSnapshot['room'];
+  const since = Math.max(0, room.state.round - ANSWER_WINDOW);
+  const [p, v, a] = await Promise.all([
     db.from('players').select('id,name').eq('room_code', code).order('joined_at'),
     db.from('votes').select('voter_id,target_id,round').eq('room_code', code),
-    db.from('answers').select('player_id,round,value').eq('room_code', code),
+    db.from('answers').select('player_id,round,value').eq('room_code', code).gte('round', since),
   ]);
-  if (r.error || p.error || v.error || a.error || !r.data) return null;
+  if (p.error || v.error || a.error) return null;
   return {
-    room: r.data as RoomSnapshot['room'],
+    room,
     players: (p.data ?? []) as Player[],
     votes: (v.data ?? []) as VoteRow[],
     answers: (a.data ?? []) as AnswerRow[],
