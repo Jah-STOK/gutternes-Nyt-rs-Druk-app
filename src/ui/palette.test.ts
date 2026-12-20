@@ -33,6 +33,10 @@ describe('pop palette (src/styles.css :root)', () => {
     const ratio = contrast(p.bg, p.fg);
     expect(ratio).toBeGreaterThanOrEqual(p.fg === INK ? 7 : 4.5);
   });
+  it('muted hint text on the stage background is >= 4.5:1', () => {
+    const muted = /--fg-muted:\s*(#[0-9a-fA-F]{6})/.exec(root)![1].toLowerCase();
+    for (const bg of ['#120a2e', '#1c0c42', '#2b0b4f']) expect(contrast(muted, bg)).toBeGreaterThanOrEqual(4.5);
+  });
   it('gold primary button: ink text >= 7:1', () => {
     expect(contrast('#ffd23f', INK)).toBeGreaterThanOrEqual(7);
   });

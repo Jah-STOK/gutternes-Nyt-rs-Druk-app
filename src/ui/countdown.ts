@@ -13,14 +13,16 @@ export function isMidnightWindow(now: Date): boolean {
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** "HH:MM:SS til 2027" – time left until the next 1 January (hours may exceed 24 before 31 Dec). */
+/** "⏳ 3 dage 06:12:44 til 2027" (days only while more than 24 h remain, else "⏳ 02:14:07 til 2027"). */
 export function countdownLabel(now: Date): string {
   if (now.getMonth() === 0 && now.getDate() === 1) return 'Godt nytår! 🎆';
   const year = now.getFullYear() + 1;
   const ms = Math.max(0, new Date(year, 0, 1).getTime() - now.getTime());
   const total = Math.floor(ms / 1000);
-  const hh = Math.floor(total / 3600);
-  return `${pad(hh)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)} til ${year}`;
+  const days = Math.floor(total / 86400);
+  const hh = Math.floor(total / 3600) % 24;
+  const days_ = days > 0 ? `${days} ${days === 1 ? 'dag' : 'dage'} ` : '';
+  return `⏳ ${days_}${pad(hh)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)} til ${year}`;
 }
 
 export type MidnightPhase = { kind: 'none' } | { kind: 'seconds'; left: number } | { kind: 'fireworks' };

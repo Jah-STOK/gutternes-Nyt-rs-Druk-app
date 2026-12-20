@@ -150,5 +150,5 @@ export function runDemo(app: HTMLElement): void {
     vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
   const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
-  if (name === 'menu') app.querySelector<HTMLButtonElement>('.actions .ghost:not([disabled])')?.click();
+  if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();
 }

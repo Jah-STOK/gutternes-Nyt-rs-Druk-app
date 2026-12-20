@@ -60,7 +60,14 @@ function voteGrid(ctx: RoomCtx): HTMLElement {
 }
 
 function voteBlock(ctx: RoomCtx): HTMLElement[] {
-  return [voteGrid(ctx), h('p', { class: 'hint center' }, voteProgress(ctx.snap).text)];
+  const mine = myVote(ctx.snap, ctx.me);
+  const target = mine ? ctx.snap.players.find((p) => p.id === mine) : undefined;
+  return [
+    voteGrid(ctx),
+    h('p', { class: 'hint center voted-note', 'aria-live': 'polite' },
+      target ? `Du stemte på ${target.name} ✓ – tryk for at ændre` : 'Tryk på den, du stemmer på'),
+    h('p', { class: 'hint center' }, voteProgress(ctx.snap).text),
+  ];
 }
 
 function rulesStrip(ctx: RoomCtx): HTMLElement | null {
@@ -157,7 +164,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   lastCardKey = key;
   const cardEl = h(
     'div',
-    { class: `card card--${cur.card.type}` + (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '') },
+    { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '') },
     h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
     h('div', { class: 'card-text' }, cur.text),
   );

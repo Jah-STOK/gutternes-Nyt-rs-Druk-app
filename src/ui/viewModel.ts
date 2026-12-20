@@ -46,6 +46,7 @@ export function joinNames(names: string[]): string {
 }
 
 export function resultText(names: string[], loserCount = names.length): string {
+  if (names.length >= 4) return `Uafgjort – ${names.length} spillere drikker 🍻`;
   if (names.length) return `${joinNames(names)} drikker! 🍻`;
   return loserCount > 0 ? 'Ingen drikker denne gang 🍻' : 'Ingen stemte – ingen drikker 🍻';
 }
