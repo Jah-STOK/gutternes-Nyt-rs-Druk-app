@@ -1,6 +1,5 @@
 import { forceNeedsConfirm, readyProgress } from '../game/advance';
 import { h } from './render';
-import { icon } from './icons';
 import { initials, playerColor } from './chips';
 import type { RoomCtx } from './types';
 
@@ -18,14 +17,17 @@ function firstShown(key: string, now = Date.now()): number {
 }
 
 /** Host's small secondary button ("Gå videre nu" / "Vis nu"): works any time, but asks first during the first 15 s. */
-export function forceBtn(ctx: RoomCtx, label: string, fn: () => void, off = false): HTMLElement {
+export function forceBtn(
+  ctx: RoomCtx, label: string, fn: () => void, off = false, waitMs = 15_000,
+  question = 'Ikke alle er klar endnu – gå videre alligevel?', skipConfirm = false,
+): HTMLElement {
   const st = ctx.snap.room.state;
   const key = `${ctx.code}:${st.round}:${st.phase}:${label}`;
   const t = firstShown(key);
   return h('button', {
     class: 'ghost force-btn', disabled: off || !!ctx.busy,
     onclick: () => {
-      if (forceNeedsConfirm(t, Date.now()) && !confirm('Ikke alle er klar endnu – gå videre alligevel?')) return;
+      if (!skipConfirm && forceNeedsConfirm(t, Date.now(), waitMs) && !confirm(question)) return;
       fn();
     },
   }, ctx.busy ? 'Vent…' : label);

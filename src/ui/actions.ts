@@ -13,6 +13,7 @@ import { QUIZ } from '../game/games/quizQuestions';
 import { hasNextTeller, nextTeller, revealTosandheder } from '../game/games/tosandheder';
 import { finishFlipcup, rematchFlipcup, skipActive, winnerOf, type Team } from '../game/games/flipcup';
 import { advanceDrikhvis, pauseDrikhvis, resumeDrikhvis } from '../game/games/drikhvis';
+import { parseSplit, randomSplit } from '../game/giv';
 import { hvemvarOutcome, parseHvemvar } from '../game/hvemvar';
 import { drawKongen } from '../game/games/kongen';
 import { continueRodSort, isGuess, nextRodSort, resolveRodSort } from '../game/games/rodsort';
@@ -174,6 +175,26 @@ export function hvemvarRevealState(snap: RoomSnapshot): GameState {
   for (const a of answersFor(snap, st.round)) locked[a.player_id] = a.value;
   const { drinkers } = hvemvarOutcome(locked, parseHvemvar(cur.text).answers, ids);
   return { ...st, phase: 'result', current: { ...cur, answers: locked }, result: { loserIds: drinkers } };
+}
+
+/** Host: the chosen giver has sent a valid split → state with it locked in, else null. */
+export function givResolveState(snap: RoomSnapshot): GameState | null {
+  const st = snap.room.state;
+  const giv = st.current?.giv;
+  if (st.phase !== 'card' || !st.current || !giv || giv.split) return null;
+  const a = answersFor(snap, st.round).find((x) => x.player_id === giv.playerId);
+  const split = a && parseSplit(a.value, snap.players, giv.playerId, giv.sips);
+  return split ? { ...st, current: { ...st.current, giv: { ...giv, split } } } : null;
+}
+
+/** Host fallback "Del tilfældigt": every sip to a random other player (never the giver). */
+export function givRandomState(snap: RoomSnapshot, rng: () => number = Math.random): GameState {
+  const st = snap.room.state;
+  const giv = st.current?.giv;
+  if (st.phase !== 'card' || !st.current || !giv) throw new Error('Ingen Del ud-runde');
+  const others = snap.players.filter((p) => p.id !== giv.playerId);
+  const pool = eligible(others).map((p) => p.id);
+  return { ...st, current: { ...st.current, giv: { ...giv, split: randomSplit(pool, giv.sips, rng) } } };
 }
 
 /** Host: a team's finished → stage 'done' with the winner, else null. */
@@ -366,6 +387,12 @@ export function makeActions(
     tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
     flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
     flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
+    givRandom: () =>
+      void run(async (s, c) => {
+        const cur = await readState(c);
+        if (!cur || cur.round !== s.room.state.round || cur.current?.giv?.split) return;
+        await setState(c, givRandomState({ ...s, room: { ...s.room, state: cur } }));
+      }),
     hvemvarReveal: () => void run((s, c) => setState(c, hvemvarRevealState(s))),
     drikhvisNext: () => void run((s, c) => setState(c, drikhvisNextState(s))),
     drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),

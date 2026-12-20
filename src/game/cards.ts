@@ -7,6 +7,9 @@ const DRIKHVIS_CARDS: Card[] = STATEMENTS.flatMap((text, i) => (i % 2 === 0 ? [{
 /** Spiller cards (a random player drinks a random amount, decided at draw time): as many as the average other type. */
 const SPILLER_CARDS: Card[] = Array.from({ length: 50 }, (_, i) => ({ id: `spiller-${i}`, type: 'spiller' as const, text: '{spiller} drikker' }));
 
+/** Giv cards ("Del ud"): a random player hands out sips; giver and amount are decided at draw time (same weight as spiller). */
+const GIV_CARDS: Card[] = Array.from({ length: 50 }, (_, i) => ({ id: `giv-${i}`, type: 'giv' as const, text: '{spiller} må dele tår ud' }));
+
 export const DEFAULT_CARDS: Card[] = [
   { id: 'mest-01', type: 'mest', text: "Hvem er mest tilbøjelig til at sove igennem tolvslagene og vågne kl. 00.40 med en kransekagering siddende i håret?" },
   { id: 'mest-02', type: 'mest', text: "Hvem er mest tilbøjelig til at skrive \"hej, tænkte bare på dig\" til en eks kl. 00.05?" },
@@ -270,4 +273,5 @@ export const DEFAULT_CARDS: Card[] = [
   { id: 'regel-52', type: 'regel', text: "Man må ikke sige \"nytår\". Fejl = 1 tår og et nytårsforsæt højt.", rounds: 5 },
   ...DRIKHVIS_CARDS,
   ...SPILLER_CARDS,
+  ...GIV_CARDS,
 ];

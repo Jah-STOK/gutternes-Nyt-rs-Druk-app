@@ -62,6 +62,7 @@ export const TYPE_LABELS: Record<CardType, string> = {
   drikhvis: 'Drik hvis…',
   spiller: 'Spiller',
   hvemvar: 'Hvem var det?',
+  giv: 'Del ud',
 };
 
 export interface ImposterView {

@@ -7,7 +7,7 @@ import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
 import { dueIn } from './game/games/drikhvis';
-import { autoReveal, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
+import { autoReveal, givResolveState, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { initHaptics } from './ui/haptics';
 import { h } from './ui/render';
@@ -119,7 +119,7 @@ function render(): void {
  * Auto-writes must not resurrect a state the host has already left: skip while a host button write is
  * in flight, and compare round+phase against a fresh read right before writing.
  */
-function guardedWrite(s: RoomSnapshot, next: GameState, key: string): void {
+function guardedWrite(s: RoomSnapshot, next: GameState, key: string, stillOk: (cur: GameState) => boolean = () => true): void {
   const c = code;
   const reset = () => { if (autoShown === key) autoShown = ''; };
   if (busy) { reset(); return; }
@@ -127,7 +127,7 @@ function guardedWrite(s: RoomSnapshot, next: GameState, key: string): void {
   void (async () => {
     try {
       const cur = await readState(c);
-      if (busy || c !== code || !cur || cur.round !== was.round || cur.phase !== was.phase) { reset(); return; }
+      if (busy || c !== code || !cur || cur.round !== was.round || cur.phase !== was.phase || !stillOk(cur)) { reset(); return; }
       await setState(c, next);
     } catch {
       reset();
@@ -169,6 +169,17 @@ function autoRevealStep(s: RoomSnapshot): void {
   if (autoShown === key) return;
   autoShown = key;
   guardedWrite(s, step.next(), key);
+}
+
+/** Host locks the "Del ud" split once the chosen player has sent a valid one (a random split that got there first wins). */
+function autoGiv(s: RoomSnapshot): void {
+  if (!isHost(s, getPlayerId())) return;
+  const next = givResolveState(s);
+  if (!next) return;
+  const key = `${code}:${s.room.state.round}:giv`;
+  if (autoShown === key) return;
+  autoShown = key;
+  guardedWrite(s, next, key, (cur) => !cur.current?.giv?.split);
 }
 
 /** Host fills in the sandhed/konsekvens text once, as soon as the chosen player has answered. */
@@ -270,6 +281,7 @@ function onSnap(raw: RoomSnapshot): void {
   autoAdvance(s);
   autoRevealStep(s);
   autoSandhed(s);
+  autoGiv(s);
   autoRodSort(s);
   autoFlipcup(s);
   autoDrikhvis(s);

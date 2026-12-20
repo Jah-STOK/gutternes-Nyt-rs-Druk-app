@@ -289,3 +289,32 @@ describe('Klar ✓ auto-advance', () => {
     expect(step.next().phase).toBe('result');
   });
 });
+
+describe('giv card (Del ud) host states', () => {
+  const giv = { playerId: 'a', sips: 3 };
+  const cur = { card: { id: 'giv-1', type: 'giv' as const, text: 't' }, text: 't', targets: ['a'], giv };
+  const s0 = (value?: string): RoomSnapshot => ({
+    ...snap({ ...base(), current: cur }),
+    answers: value ? [{ player_id: 'a', round: 3, value }] : [],
+  });
+  it('locks a valid split sent by the chosen player only', async () => {
+    const { givResolveState } = await import('./actions');
+    expect(givResolveState(s0())).toBeNull();
+    expect(givResolveState(s0('b:1'))).toBeNull(); // wrong total
+    expect(givResolveState(s0('a:3'))).toBeNull(); // to yourself
+    const st = givResolveState(s0('b:2,c:1'))!;
+    expect(st.current!.giv!.split).toEqual({ b: 2, c: 1 });
+    expect(st.round).toBe(3);
+    const other: RoomSnapshot = { ...s0(), answers: [{ player_id: 'b', round: 3, value: 'c:3' }] };
+    expect(givResolveState(other)).toBeNull();
+  });
+  it('does nothing once locked; random split totals N and skips the giver and away players', async () => {
+    const { givResolveState, givRandomState } = await import('./actions');
+    const locked = snap({ ...base(), current: { ...cur, giv: { ...giv, split: { b: 3 } } } });
+    expect(givResolveState({ ...locked, answers: [{ player_id: 'a', round: 3, value: 'b:2,c:1' }] })).toBeNull();
+    const ps = [...players.slice(0, 3), { id: 'd', name: 'D', away: true }];
+    const r = givRandomState(snap({ ...base(), current: cur }, [], ps), () => 0.1).current!.giv!.split!;
+    expect(Object.values(r).reduce((x, y) => x + y, 0)).toBe(3);
+    expect(Object.keys(r).every((k) => k === 'b' || k === 'c')).toBe(true);
+  });
+});

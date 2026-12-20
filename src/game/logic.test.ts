@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawNext, newGame, removeRule, ruleCardsLeft, tally } from './logic';
+import { DEFAULT_CARDS } from './cards';
 import type { Card, GameState, Player } from './types';
 
 function mulberry32(seed: number): () => number {
@@ -118,7 +119,7 @@ describe('DEFAULT_CARDS', () => {
       expect(DEFAULT_CARDS.filter((c) => c.type === t).length).toBeGreaterThanOrEqual(50);
     }
     // spiller cards are interchangeable (the player and the amount are rolled at draw time)
-    const named = DEFAULT_CARDS.filter((c) => c.type !== 'spiller');
+    const named = DEFAULT_CARDS.filter((c) => c.type !== 'spiller' && c.type !== 'giv');
     expect(new Set(named.map((c) => c.text)).size).toBe(named.length);
     expect(DEFAULT_CARDS.some((c) => c.type === 'hvemvar')).toBe(false);
     expect(DEFAULT_CARDS.filter((c) => c.type === 'spiller').length).toBeGreaterThanOrEqual(40);
@@ -444,5 +445,33 @@ describe('own cards are boosted', () => {
       }
     }
     expect(hits).toBeGreaterThan(150);
+  });
+});
+
+describe('giv card (Del ud)', () => {
+  const givCards: Card[] = [{ id: 'giv-0', type: 'giv', text: '{spiller} må dele tår ud' }];
+  const mk = (): GameState => ({ ...newGame(givCards), phase: 'lobby' });
+  const ps: Player[] = [{ id: 'a', name: 'Anna' }, { id: 'b', name: 'Bo' }, { id: 'c', name: 'Cæsar' }];
+  it('fixes the giver and 2–6 sips at draw time (scaled by drink level)', () => {
+    const s = drawNext(mk(), givCards, ps, () => 0.5);
+    const g = s.current!.giv!;
+    expect(ps.map((p) => p.id)).toContain(g.playerId);
+    expect(g.sips).toBe(4);
+    expect(s.current!.text).toBe(`${ps.find((p) => p.id === g.playerId)!.name} må dele 4 tår ud`);
+    expect(s.current!.targets).toEqual([g.playerId]);
+    expect(drawNext({ ...mk(), settings: { level: 'doed' } }, givCards, ps, () => 0.5).current!.giv!.sips).toBe(8);
+    expect(drawNext({ ...mk(), settings: { level: 'hygge' } }, givCards, ps, () => 0.5).current!.giv!.sips).toBe(2);
+  });
+  it('needs a second player to give to', () => {
+    expect(() => drawNext(mk(), givCards, [ps[0]], () => 0.5)).toThrow();
+  });
+  it('built-in deck has giv cards and the same type never comes 3× in a row', () => {
+    expect(DEFAULT_CARDS.filter((c) => c.type === 'giv').length).toBeGreaterThanOrEqual(40);
+    let s = mk();
+    s = { ...newGame(DEFAULT_CARDS), phase: 'lobby' };
+    const types: string[] = [];
+    for (let i = 0; i < 80; i++) { s = drawNext(s, DEFAULT_CARDS, ps); types.push(s.current!.card.type); }
+    for (let i = 2; i < types.length; i++) expect(types[i] === types[i - 1] && types[i] === types[i - 2]).toBe(false);
+    expect(types).toContain('giv');
   });
 });

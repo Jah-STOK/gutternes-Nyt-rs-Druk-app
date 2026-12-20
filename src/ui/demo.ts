@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|klar [&s=on]|ended|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long]|away [&me=p3] [&host=pN]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|giv|giv-wait|giv-host|giv-done|klar [&s=on]|ended|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long]|away [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -118,6 +118,12 @@ function forsaetVotes(s: string | null): RoomSnapshot['votes'] {
   return players.slice(0, 8).map((p, i) => ({ voter_id: p.id, target_id: s === 'svar' ? (i < 3 ? 'p2' : `p${3 + (i % 4)}`) : `p${i % 5}`, round }));
 }
 
+function givState(done: boolean): GameState {
+  const split = { p3: 2, p0: 2, p5: 1 };
+  return { ...base, phase: 'card', round: 16, cards: 16, current: { card: { id: 'giv-1', type: 'giv', text: 'x' },
+    text: 'Søren må dele 5 tår ud', targets: ['p1'], giv: { playerId: 'p1', sips: 5, ...(done ? { split } : {}) } } };
+}
+
 function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
   const votes = (n: number, round: number, target: (i: number) => string) =>
     players.slice(0, n).map((p, i) => ({ voter_id: p.id, target_id: target(i), round }));
@@ -168,6 +174,10 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
     drikhvis: [{ ...base, phase: 'game', round: 60, game: dhDemo(q.get('s')) }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+    giv: [givState(false), []],
+    'giv-wait': [givState(false), []],
+    'giv-host': [givState(false), []],
+    'giv-done': [givState(true), []],
     klar: [{ ...base, phase: 'card', round: 4, cards: 4, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     ended: [{ ...base, phase: 'ended', round: 5 }, []],
@@ -175,6 +185,11 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       result: { loserIds: ['p2', 'p5', 'p9'] } }, []],
   };
   const [state, v] = states[name] ?? states.lobby;
+  if (name.startsWith('giv')) {
+    const ps = players.slice(0, 7);
+    const ready = name === 'giv-done' ? ['p1', 'p2'].map((player_id) => ({ player_id, round: 16 })) : [];
+    return { room: { host_id: 'p0', state }, players: ps, votes: [], answers: [], ready };
+  }
   if (name === 'klar') {
     const ps = players.slice(0, 7);
     const ids = q.get('s') === 'on' ? ['p0', 'p1', 'p2', 'p5'] : ['p1', 'p2', 'p3', 'p5'];
@@ -210,8 +225,8 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, hvemvarReveal: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop, setReady: noop, advanceNow: noop, revealNow: noop, endGame: noop };
-  const me = q.get('me') || (name === 'away' ? 'p1' : name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, hvemvarReveal: noop, givRandom: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop, setReady: noop, advanceNow: noop, revealNow: noop, endGame: noop };
+  const me = q.get('me') || (name === 'away' ? 'p1' : name === 'sandhed' || name === 'rodsort' || name === 'giv' ? 'p1' : name === 'giv-wait' || name === 'giv-done' ? 'p3' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();
 }

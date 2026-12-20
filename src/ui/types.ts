@@ -28,6 +28,8 @@ export interface Actions {
   flipcupSkip(team: Team): void;
   flipcupRematch(): void;
   hvemvarReveal(): void;
+  /** Host fallback for a "Del ud" card: split the sips at random. */
+  givRandom(): void;
   drikhvisNext(): void;
   drikhvisPause(): void;
   drikhvisAgain(): void;

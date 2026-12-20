@@ -1,5 +1,6 @@
 import type { ActiveRule, Card, GameState, Player } from './types';
 import { MAX_SIPS, canBunder, drinkLevel, rollSpillerSips, sipsLabel } from './sips';
+import { rollGivSips } from './giv';
 
 type Rng = () => number;
 
@@ -30,6 +31,7 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
 
 /** How many distinct players a card text needs (0, 1 or 2). */
 function neededPlayers(card: Card): number {
+  if (card.type === 'giv') return 2; // the giver plus somebody to give to
   if (card.text.includes('{spiller2}')) return 2;
   if (card.text.includes('{spiller}')) return 1;
   return 0;
@@ -135,7 +137,7 @@ export function drawNext(
   deck = deck.filter((_, i) => i !== idx);
   used = [...used, id];
 
-  const need = neededPlayers(card);
+  const need = card.type === 'giv' ? 1 : neededPlayers(card);
   const picked = shuffle(players, rng).slice(0, need);
   const targets = picked.map((p) => p.id);
   let text = card.text;
@@ -162,6 +164,13 @@ export function drawNext(
     text = `${who.name} drikker ${sipsLabel(n)}`;
   }
 
+  // Giv card ("Del ud"): the giver and the amount are fixed here; the split comes later from the giver's phone.
+  let giv: { playerId: string; sips: number } | undefined;
+  if (card.type === 'giv' && picked[0]) {
+    giv = { playerId: picked[0].id, sips: rollGivSips(drinkLevel(state.settings), rng) };
+    text = `${picked[0].name} må dele ${giv.sips} tår ud`;
+  }
+
   const round = state.round + 1;
   const alive = (r: ActiveRule) => (r.untilCard !== undefined ? r.untilCard >= c : r.untilRound >= round);
   let rules = state.rules.filter(alive);
@@ -180,7 +189,7 @@ export function drawNext(
     cards: c,
     deck,
     used,
-    current: { card, text, targets, ...(spiller ? { spiller } : {}) },
+    current: { card, text, targets, ...(spiller ? { spiller } : {}), ...(giv ? { giv } : {}) },
     rules,
     lastRuleCard,
     lastBunder,

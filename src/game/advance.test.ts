@@ -123,3 +123,11 @@ describe('forceNeedsConfirm', () => {
     expect(forceNeedsConfirm(1000, 1000 + FORCE_AFTER_MS)).toBe(false);
   });
 });
+
+describe('giv card (Del ud)', () => {
+  const giv = { card: { id: 'giv-1', type: 'giv' as const, text: 't' }, text: 't', targets: ['a'], giv: { playerId: 'a', sips: 3 } };
+  it('no Klar until the split is locked, then next', () => {
+    expect(readyStep(st({ current: giv }), players)).toBeNull();
+    expect(readyStep(st({ current: { ...giv, giv: { ...giv.giv, split: { b: 3 } } } }), players)).toBe('next');
+  });
+});

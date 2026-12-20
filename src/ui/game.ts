@@ -12,9 +12,11 @@ import { ruleCardsLeft } from '../game/logic';
 import { miniGameScreen } from './games/index';
 import { spillerCard } from './games/spiller';
 import { hvemvarAnswering, hvemvarReveal } from './games/hvemvar';
+import { givScreen } from './games/giv';
 import { MAX_SIPS } from '../game/sips';
 import { tx } from './level';
 import { gameMenu } from './games/menu';
+import { GIV_WAIT_MS } from '../game/advance';
 import { forceBtn, readyButtons, readyInfo } from './ready';
 import {
   TYPE_LABELS, canImposter, imposterView, hostGone, isHost, joinNames, myVote, namesOf, resultText, voteProgress,
@@ -135,7 +137,7 @@ export function hostGoneBanner(ctx: RoomCtx): HTMLElement | null {
   );
 }
 
-const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles', drikhvis: 'glass', spiller: 'glass', hvemvar: 'question' };
+const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles', drikhvis: 'glass', spiller: 'glass', hvemvar: 'question', giv: 'glass' };
 let lastBunderKey = '';
 
 /** Built-in card/rule texts follow the drinking level; custom (c-…) cards and drik hvis lines are shown as written. */
@@ -157,6 +159,12 @@ function resultBlock(ctx: RoomCtx, loserIds: string[], key: string): HTMLElement
   return out;
 }
 
+/** Host fallback on a "Del ud" card: confirm unless the giver is away or 45 s have passed. */
+function givRandomBtn(ctx: RoomCtx): HTMLElement {
+  const giver = ctx.snap.players.find((p) => p.id === ctx.snap.room.state.current?.giv?.playerId);
+  return forceBtn(ctx, 'Del tilfældigt', () => ctx.actions.givRandom(), false, GIV_WAIT_MS, `${giver?.name ?? 'Spilleren'} har ikke delt ud endnu – del tilfældigt?`, !!giver?.away);
+}
+
 function cardScreen(ctx: RoomCtx): HTMLElement {
   const st = ctx.snap.room.state;
   const cur = st.current;
@@ -172,6 +180,15 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     const body = result ? hvemvarReveal(ctx) : hvemvarAnswering(ctx);
     const bar = result ? readyBar(ctx) : host ? hostButtons(ctx, forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow())) : null;
     return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), body, rulesStrip(ctx), result ? readyInfo(ctx) : null, bar);
+  }
+  if (cur.card.type === 'giv') {
+    const done = !!cur.giv?.split;
+    const bar = done
+      ? readyBar(ctx)
+      : host
+        ? hostButtons(ctx, givRandomBtn(ctx))
+        : null;
+    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), givScreen(ctx), rulesStrip(ctx), done ? readyInfo(ctx) : null, bar);
   }
   if (cur.card.type === 'spiller' && cur.spiller && cur.spiller.sips >= MAX_SIPS && key !== lastBunderKey) setTimeout(() => confettiBurst({ count: 160 }), 0);
   if (cur.card.type === 'spiller') lastBunderKey = key;

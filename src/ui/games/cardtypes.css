@@ -24,3 +24,18 @@
 .hv-row.ok .hv-mark { background: var(--c-right); color: var(--ink); }
 .hv-who { min-width: 0; overflow-wrap: anywhere; font-size: 18px; line-height: 1.3; align-self: center; }
 .hv-guess { color: var(--fg-muted); }
+
+/* "Del ud" card */
+.card--giv { --cc: var(--c-giv); --cf: var(--f-giv); }
+.giv-left { margin: 0; text-align: center; font-family: var(--font-head); font-weight: 700; font-size: 24px; color: var(--gold); }
+.giv-left.done { color: var(--c-right); }
+.giv-list, .giv-result { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.giv-row, .giv-res { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 4px 8px 4px 6px; border-radius: 18px; background: var(--glass-solid); border: 2px solid var(--glass-border); }
+.giv-row.away { opacity: 0.6; }
+.giv-res.me { border-color: var(--gold); }
+.giv-res strong { font-family: var(--font-head); font-size: 22px; color: var(--gold); white-space: nowrap; }
+.giv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; }
+button.giv-step { flex: none; width: 52px; min-width: 52px; min-height: 52px; height: 52px; padding: 0; font-size: 30px; line-height: 1; }
+.giv-n { flex: none; min-width: 28px; text-align: center; font-family: var(--font-head); font-weight: 700; font-size: 26px; color: #fff; }
+button.giv-send { width: 100%; }
+button.giv-step:disabled { opacity: 0.35; }

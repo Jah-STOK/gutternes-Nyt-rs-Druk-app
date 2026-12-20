@@ -20,8 +20,11 @@ interface Vote { voter_id: string; round: number }
 export type StepKind = 'next' | 'imposterVote' | 'quizNext' | 'forsaetNext' | 'tosNext' | 'back';
 export type RevealKind = 'hvemvarReveal' | 'quizReveal' | 'tosReveal' | 'forsaetGaet' | 'forsaetReveal';
 
-export function forceNeedsConfirm(shownAt: number, now: number): boolean {
-  return now - shownAt < FORCE_AFTER_MS;
+/** The chosen "Del ud" player gets this long before the host's random split needs a confirm. */
+export const GIV_WAIT_MS = 45_000;
+
+export function forceNeedsConfirm(shownAt: number, now: number, waitMs = FORCE_AFTER_MS): boolean {
+  return now - shownAt < waitMs;
 }
 
 /** "Klar: x/y" for one round; away players neither count nor block. */
@@ -44,6 +47,7 @@ export function readyProgress(
 export function readyStep(st: GameState, players: Player[]): StepKind | null {
   if (st.phase === 'card') {
     const t = st.current?.card.type;
+    if (t === 'giv') return st.current?.giv?.split ? 'next' : null;
     return !t || isVoteCard(t) || t === 'hvemvar' ? null : 'next';
   }
   if (st.phase === 'result') return st.imposter || st.current ? 'next' : null;

@@ -1,4 +1,4 @@
-export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel' | 'drikhvis' | 'spiller' | 'hvemvar';
+export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel' | 'drikhvis' | 'spiller' | 'hvemvar' | 'giv';
 
 /** Cards where everybody votes on a player. */
 export function isVoteCard(type: CardType | undefined): boolean {
@@ -67,6 +67,8 @@ export interface GameState {
     targets: string[];
     /** 'spiller' card: who drinks how much (final, level already applied), fixed at draw time. */
     spiller?: { playerId: string; sips: number };
+    /** 'giv' card ("Del ud"): who may hand out how many sips (fixed at draw time); `split` = receiver id → sips once locked. */
+    giv?: { playerId: string; sips: number; split?: Record<string, number> };
     /** 'hvemvar' card: typed answers locked at reveal (player id → text). */
     answers?: Record<string, string>;
   };

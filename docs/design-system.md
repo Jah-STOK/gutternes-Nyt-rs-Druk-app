@@ -90,6 +90,12 @@ Godkendt logo: `docs/brand/logo-kilde.html` (preview `logo-godkendt.png`). I app
 - **Afslut spillet for alle**: værtens menu (`.end-btn`, rødlig ghost) → confirm "Spillet slettes for alle – sikker?" → fase `ended` → 3 s senere RPC `end_room` (kun værten, migration 009; cascade fjerner spillere/stemmer/svar/klar). Alle telefoner (og et forsvundet rum) viser slutskærmen (`src/ui/ended.ts`, lilla kort): "Spillet er slut – tak for i aften 🎆" + "Til forsiden"; rumkode og `gn_closed_room` ryddes. Navn og "Vores kort"-kodeord ligger i localStorage og beholdes (enhedsindstillinger).
 - Demo: `?demo=klar` (vært, 4/7), `&me=p3` / `&s=on` (efter tryk), `?demo=ended`.
 
+## Del ud-kort (`giv`)
+- Kort `card--giv` (`--c-giv #00798c`, hvid tekst ≥4.5:1, testet), sticker "DEL UD". Spiller + antal (2–6, skaleret af drikkeniveau, max 10) trækkes ved træk og gemmes i `current.giv` (`src/game/logic.ts`, `src/game/giv.ts`); 50 kort, samme vægt som spiller, max-2-ens-i-træk gælder. Kræver ≥2 spillere.
+- Den valgte ser "Du må dele N tår ud!", en `.giv-row` pr. anden spiller med − / + (52px), tæller "k tilbage" (guld, grøn ved 0) og "Del ud" (aktiv først ved 0 tilbage; flere tår til én er tilladt, ikke til sig selv). Svaret er en `answers`-række `kort-id:antal,…` (8-tegns id-præfiks, ≪200 tegn); værtens klient validerer (`parseSplit`) og låser resultatet i `current.giv.split`. Andre ser "{Navn} deler N tår ud…"; bagefter "Søren 2 tår · …" som liste på alle (`.giv-result`) og derefter Klar ✓-flowet.
+- Værtens reserve: "Del tilfældigt" (confirm de første 45 s, ingen confirm hvis den valgte er væk).
+- Demo: `?demo=giv` (den valgte), `giv-wait`, `giv-host`, `giv-done`.
+
 ## Tilstedeværelse (væk / værten væk)
 
 - **Væk-chip** (`.chip.away`): spiller ikke set i 60 s → indhold dæmpet (opacity .45) + lille mørk pille "væk" øverst til højre (`.chip-away`, samme placering som check-badge). Tilbage i fuld styrke når spilleren vender tilbage.
