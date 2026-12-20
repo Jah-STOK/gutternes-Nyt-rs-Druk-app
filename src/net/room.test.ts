@@ -116,16 +116,16 @@ describe('room service', () => {
 
   it('joinRoom rejects 16th player', async () => {
     const { code } = await createRoom('P0');
-    for (let i = 1; i < 15; i++) {
+    for (let i = 1; i < 20; i++) {
       store.set('gn_player_id', 'id' + i);
       await joinRoom(code, 'P' + i);
     }
-    expect(f.db.players).toHaveLength(15);
-    store.set('gn_player_id', 'id16');
-    await expect(joinRoom(code, 'P16')).rejects.toThrow('Rummet er fuldt (max 15)');
+    expect(f.db.players).toHaveLength(20);
+    store.set('gn_player_id', 'id21');
+    await expect(joinRoom(code, 'P21')).rejects.toThrow('Rummet er fuldt (max 20)');
     store.set('gn_player_id', 'id3');
     await joinRoom(code, 'P3b'); // existing player may rename when full
-    expect(f.db.players).toHaveLength(15);
+    expect(f.db.players).toHaveLength(20);
   });
 
   it('createRoom retries on code collision', async () => {

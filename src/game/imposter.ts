@@ -9,7 +9,8 @@ export function imposterCount(n: number): number {
   if (n < 3) return 0;
   if (n <= 6) return 1;
   if (n <= 11) return 2;
-  return 3;
+  if (n <= 15) return 3;
+  return 4;
 }
 
 export function shouldAutoImposter(round: number, n: number): boolean {

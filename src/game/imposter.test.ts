@@ -17,7 +17,7 @@ function mulberry32(seed: number): () => number {
 const mk = (n: number): Player[] => Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, name: `S${i + 1}` }));
 
 describe('imposterCount', () => {
-  it.each([[0, 0], [2, 0], [3, 1], [6, 1], [7, 2], [11, 2], [12, 3], [15, 3]])('n=%i -> %i', (n, c) => {
+  it.each([[0, 0], [2, 0], [3, 1], [6, 1], [7, 2], [11, 2], [12, 3], [15, 3], [16, 4], [20, 4]])('n=%i -> %i', (n, c) => {
     expect(imposterCount(n)).toBe(c);
   });
 });
@@ -31,18 +31,18 @@ describe('words', () => {
 
 describe('startImposter', () => {
   const base = newGame([], mulberry32(1));
-  it('picks distinct imposters among 15 players', () => {
+  it('picks distinct imposters among 20 players', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const s = startImposter(base, mk(15), mulberry32(seed));
+      const s = startImposter(base, mk(20), mulberry32(seed));
       expect(s.phase).toBe('imposter');
       expect(s.round).toBe(1);
       expect(s.current).toBeUndefined();
       expect(s.result).toBeUndefined();
       const r = s.imposter!;
       expect(r.revealed).toBe(false);
-      expect(r.imposterIds).toHaveLength(3);
-      expect(new Set(r.imposterIds).size).toBe(3);
-      for (const id of r.imposterIds) expect(mk(15).map((p) => p.id)).toContain(id);
+      expect(r.imposterIds).toHaveLength(4);
+      expect(new Set(r.imposterIds).size).toBe(4);
+      for (const id of r.imposterIds) expect(mk(20).map((p) => p.id)).toContain(id);
       const cat = IMPOSTER_WORDS.find((c) => c.category === r.category)!;
       expect(cat.words).toContain(r.word);
     }

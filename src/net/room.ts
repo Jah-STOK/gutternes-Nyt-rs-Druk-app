@@ -7,7 +7,7 @@ import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom } from './identity
 
 export { getLastRoom };
 
-export const MAX_PLAYERS = 15;
+export const MAX_PLAYERS = 20;
 const ALPHABET = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 
 export interface VoteRow {
@@ -88,7 +88,7 @@ export async function joinRoom(code: string, name: string): Promise<void> {
   fail(pe);
   const others = ((players ?? []) as Player[]).filter((p) => p.id !== id);
   if (others.some((p) => p.name === n)) throw new Error('Navnet er taget');
-  if (others.length >= MAX_PLAYERS) throw new Error('Rummet er fuldt (max 15)');
+  if (others.length >= MAX_PLAYERS) throw new Error(`Rummet er fuldt (max ${MAX_PLAYERS})`);
 
   const { error } = await db.from('players').upsert({ id, room_code: c, name: n });
   if (error) {

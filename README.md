@@ -8,7 +8,7 @@ Spillet ligger her: https://jah-stok.github.io/gutternes-Nyt-rs-Druk-app/
 
 1. Den ene trykker **Opret spil** og får en 4-bogstavs kode.
 2. De andre åbner siden og trykker **Deltag** og skriver koden.
-3. Værten styrer runden. Der kan være op til 15 spillere.
+3. Værten styrer runden. Der kan være op til 20 spillere.
 4. Imposter-runde: alle får samme ord, undtagen imposteren, der kun får kategorien. Find ud af hvem.
 
 Hvis en anden overtager som vært, skal vedkommende have åbnet Vores kort med kodeordet, ellers kommer jeres egne kort ikke med.

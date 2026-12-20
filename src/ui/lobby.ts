@@ -4,6 +4,7 @@ import { icon } from './icons';
 import type { RoomCtx } from './types';
 import { hostBtn, waitingFor } from './game';
 import { canStart, isHost } from './viewModel';
+import { MAX_PLAYERS } from '../net/room';
 
 export function playerGrid(ctx: RoomCtx): HTMLElement {
   const { players, room } = ctx.snap;
@@ -24,7 +25,7 @@ export function lobbyScreen(ctx: RoomCtx): HTMLElement {
     { class: 'lobby' },
     h('p', { class: 'hint' }, 'Rumkode – giv den til vennerne'),
     h('div', { class: 'code' }, ctx.code),
-    h('p', { class: 'hint count' }, icon('users', 20), `${n}/15 spillere`),
+    h('p', { class: 'hint count' }, icon('users', 20), `${n}/${MAX_PLAYERS} spillere`),
     playerGrid(ctx),
     host
       ? hostBtn(ctx, 'Start', () => ctx.actions.start(), 'big', !canStart(n), 'play')
