@@ -19,6 +19,7 @@
 - Vite `base` must be `/gutternes-Nyt-rs-Druk-app/` (GitHub Pages project path).
 - No login. Player identity = UUID in `localStorage` key `gn_player_id`, so a reloaded/locked phone rejoins as the same player.
 - Never commit secrets; only the publishable key is allowed in code.
+- Max 15 players per room. The 16th join is rejected with "Rummet er fuldt (max 15)". Player lists and vote buttons use a 2-column grid that fits 15 on a 360×640 screen with vertical scroll only.
 
 ## Review Focus
 
@@ -78,6 +79,24 @@
 
 Folded into Task 2's `cards.ts` (content authored there); reviewer checks tone and Danish.
 
+### Task 3b: Imposter logic
+
+**Files:**
+- Create: `src/game/imposter.ts`, `src/game/words.ts`
+- Test: `src/game/imposter.test.ts`
+- Modify: `src/game/types.ts` (add `phase: 'imposter'` and `imposter?: ImposterRound` on GameState)
+
+**Interfaces:**
+- Produces:
+  - `interface ImposterRound { category: string; word: string; imposterIds: string[]; revealed: boolean }`
+  - `imposterCount(n: number): number`: returns 1 for 3–6, 2 for 7–11, 3 for 12–15, and 0 below 3.
+  - `startImposter(state: GameState, players: Player[], rng?): GameState`: increments round, sets phase `'imposter'`, picks a random word and imposters (distinct), clears `current` and `result`.
+  - `roleFor(round: ImposterRound, playerId: string): { isImposter: boolean; text: string }`. A non-imposter gets the word. An imposter gets "Du er imposter! Kategori: {category}".
+  - `imposterOutcome(round, votedOutIds: string[]): 'impostere_drikker' | 'alle_andre_drikker'`. If all imposters are in votedOutIds, imposters drink.
+  - `words.ts` exports `IMPOSTER_WORDS: { category: string; words: string[] }[]`. At least 8 Danish categories (fx Nytår, Mad, Dyr, Steder i Danmark, Film, Sport, Job, Ting i et køkken) × 12 words.
+- Integration: `drawNext` treats a special card `{ id: 'imposter', type: 'udfordring' }` as a trigger. Ruling: instead, the host UI shows an "Imposter-runde" button and auto-starts one roughly every 10th round when players ≥ 3. Logic for this goes in `shouldAutoImposter(round: number, n: number): boolean`, which returns true when `round > 0 && round % 10 === 0 && n >= 3`.
+- [ ] Tests: imposterCount boundaries (2→0, 3→1, 6→1, 7→2, 11→2, 12→3, 15→3), startImposter picks distinct imposters of the right count among 15 players, roleFor texts, imposterOutcome both branches, shouldAutoImposter. RED → implement → GREEN → commit.
+
 ### Task 4: Room service (Supabase + realtime)
 
 **Files:**
@@ -94,7 +113,7 @@ Folded into Task 2's `cards.ts` (content authored there); reviewer checks tone a
   - `subscribe(code, onChange: (s: { room: {host_id: string; state: GameState}; players: Player[]; votes: {voter_id:string;target_id:string;round:number}[] }) => void): () => void`: initial fetch + postgres_changes on all three tables filtered by `room_code`/`code`; re-fetch on change.
   - `setState(code, state: GameState): Promise<void>`, `vote(code, round, targetId)`, `claimHost(code)`, `leaveRoom(code)`.
   - Remembers last room in `localStorage` key `gn_last_room` for auto-rejoin.
-- [ ] **Step 1:** Tests: `makeRoomCode uses allowed alphabet`, `rejoin keeps player id`, `joinRoom rejects taken name`, `claimHost sets host_id`. → FAIL.
+- [ ] **Step 1:** Tests: `makeRoomCode uses allowed alphabet`, `rejoin keeps player id`, `joinRoom rejects taken name`, `joinRoom rejects 16th player`, `claimHost sets host_id`. → FAIL.
 - [ ] **Step 2:** Implement. → PASS. Commit.
 
 ### Task 5: Screens and game flow
@@ -109,6 +128,7 @@ Folded into Task 2's `cards.ts` (content authored there); reviewer checks tone a
   - Start: name field, "Opret spil", code field + "Deltag". Auto-rejoin from `gn_last_room`.
   - Lobby: big room code, player list, host sees "Start" (disabled under 2 players), a small "⋯" menu on every screen holds "Bliv vært" (calls `claimHost`) and "Forlad spil".
   - Card: type label + big text, active rules strip. `mest` cards show player buttons for voting; when all have voted (or host taps "Vis resultat") show result "{navne} drikker!". Host gets "Næste kort".
+  - Imposter phase: each phone shows its own `roleFor` text behind a "Hold for at se" press-and-hold reveal, so neighbours can't peek. Host has "Afstemning", and then the vote UI is reused (votes for this round). The result screen shows who the imposters were, the word, and the outcome text "Imposterne drikker!" / "Alle andre drikker!". Host also has a manual "Imposter-runde" button in the card view (disabled under 3 players).
   - Card colors per type: mest=purple, udfordring=red, aldrig=teal, regel=gold.
 - [ ] **Step 1:** Implement; verify by running `npm run dev` and a Playwright script opening two browser contexts that create/join a room and see the same card. Screenshot both. Commit.
 
