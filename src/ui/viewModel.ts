@@ -1,14 +1,15 @@
 import type { AnswerRow, RoomSnapshot, VoteRow } from '../net/room';
 import type { CardType } from '../game/types';
+import { eligible } from '../game/presence';
 import { imposterOutcome, topVoted } from '../game/imposter';
 
 export function isHost(snap: RoomSnapshot, playerId: string): boolean {
   return snap.room.host_id === playerId;
 }
 
-/** Host's player row is gone (phone died / left): somebody must take over. */
+/** Host's row is gone (left / pruned) or they haven't been seen for 30 s: somebody must take over. */
 export function hostGone(snap: RoomSnapshot): boolean {
-  return !snap.players.some((p) => p.id === snap.room.host_id);
+  return !snap.players.some((p) => p.id === snap.room.host_id) || !!snap.hostAway;
 }
 
 export function canStart(playerCount: number): boolean {
@@ -26,8 +27,9 @@ export function currentVotes(snap: RoomSnapshot): VoteRow[] {
 }
 
 export function voteProgress(snap: RoomSnapshot): { voted: number; total: number; text: string; all: boolean } {
-  const voted = new Set(currentVotes(snap).map((v) => v.voter_id)).size;
-  const total = snap.players.length;
+  const here = new Set(eligible(snap.players).map((p) => p.id));
+  const voted = new Set(currentVotes(snap).map((v) => v.voter_id).filter((id) => here.has(id))).size;
+  const total = here.size;
   return { voted, total, text: `${voted}/${total} har stemt`, all: total > 0 && voted >= total };
 }
 

@@ -4,7 +4,7 @@ import { logo } from './logo';
 import { stopConfetti } from './confetti';
 import type { RoomCtx } from './types';
 import { lobbyScreen } from './lobby';
-import { gameScreen } from './game';
+import { gameScreen, hostGoneBanner } from './game';
 import { syncMenu } from './games/menu';
 import { isHost } from './viewModel';
 import { drinkLevel } from '../game/sips';
@@ -17,7 +17,6 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
     'div',
     { class: 'menu-panel', hidden: !menuOpen },
     h('div', { class: 'menu-logo' }, logo({ size: 'sm' })),
-    h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.claimHost(); } }, icon('crown', 22), 'Bliv vært'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, icon('cards', 22), 'Vores kort'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, icon('logout', 22), 'Forlad spil'),
   );
@@ -45,5 +44,5 @@ export function roomScreen(ctx: RoomCtx): HTMLElement {
   lastPhase = phase;
   syncMenu(isHost(ctx.snap, ctx.me), phase);
   const body = phase === 'lobby' ? lobbyScreen(ctx) : gameScreen(ctx);
-  return h('main', { class: 'screen' }, roomHeader(ctx), body);
+  return h('main', { class: 'screen' }, roomHeader(ctx), hostGoneBanner(ctx), body);
 }

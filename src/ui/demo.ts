@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long] [&me=p3] [&host=pN]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long]|away [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -172,8 +172,9 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       result: { loserIds: ['p2', 'p5', 'p9'] } }, []],
   };
   const [state, v] = states[name] ?? states.lobby;
+  const away = name === 'away';
   const answers = demoAnswers(name, q.get('s'));
-  return { room: { host_id: q.get('host') || 'p0', state }, players, votes: name === 'forsaet' && q.get('s') !== 'skriv' ? forsaetVotes(q.get('s')) : v, answers };
+  return { room: { host_id: q.get('host') || 'p0', state }, players: away ? players.map((p) => (['p2', 'p5', 'p0'].includes(p.id) ? { ...p, away: true } : p)) : players, hostAway: away, votes: name === 'forsaet' && q.get('s') !== 'skriv' ? forsaetVotes(q.get('s')) : v, answers };
 }
 
 export function runDemo(app: HTMLElement): void {
@@ -202,7 +203,7 @@ export function runDemo(app: HTMLElement): void {
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
     vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, hvemvarReveal: noop, drikhvisNext: noop, drikhvisPause: noop, drikhvisAgain: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
-  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
+  const me = q.get('me') || (name === 'away' ? 'p1' : name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();
 }

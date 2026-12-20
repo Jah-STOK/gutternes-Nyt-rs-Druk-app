@@ -1,7 +1,8 @@
 import './styles.css';
 import { APP_VERSION } from './config';
-import { clearLastRoom, getPlayerId } from './net/identity';
-import { getLastRoom, readState, setState, subscribe } from './net/room';
+import { clearLastRoom, getPlayerId, takeClosedRoom } from './net/identity';
+import { getLastRoom, joinRoom, leaveOnClose, prunePlayers, readState, setState, subscribe, touchPlayer } from './net/room';
+import { PRUNE_EVERY_MS, TOUCH_MS } from './game/presence';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
@@ -12,7 +13,7 @@ import { initHaptics } from './ui/haptics';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
 import { ourCardsScreen } from './ui/ourCards';
-import { startScreen } from './ui/start';
+import { NAME_KEY, startScreen } from './ui/start';
 import { currentVotes, isHost, voteProgress } from './ui/viewModel';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -186,6 +187,9 @@ function autoDrikhvis(s: RoomSnapshot): void {
   dhTimer = setTimeout(fire, dueIn(g, Date.now()));
 }
 
+/** Shown with the code prefilled when my row was pruned (phone slept >10 min) or removed. */
+const GONE_MSG = 'Du var væk for længe – tryk Deltag for at komme ind igen';
+
 function onSnap(s: RoomSnapshot): void {
   const json = JSON.stringify(s);
   if (json === lastJson) return;
@@ -194,13 +198,13 @@ function onSnap(s: RoomSnapshot): void {
   if (!seenMe) {
     if (!s.players.some((p) => p.id === me)) {
       clearLastRoom();
-      showStart('Du er ikke længere med i rummet – skriv navn og tryk Deltag', code);
+      showStart(GONE_MSG, code);
       return;
     }
     seenMe = true;
   } else if (!s.players.some((p) => p.id === me)) {
     clearLastRoom();
-    showStart('Du er ikke længere med i rummet', code);
+    showStart(GONE_MSG, code);
     return;
   }
   clearTimeout(connectTimer);
@@ -227,6 +231,7 @@ function enter(c: string): void {
   );
   void loadCustomCards();
   void requestWakeLock();
+  void touchPlayer();
   unsub = subscribe(c, onSnap);
   connectTimer = setTimeout(() => {
     if (snap) return;
@@ -240,10 +245,30 @@ async function boot(): Promise<void> {
     runDemo(app);
     return;
   }
+  const nav = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
+  // A reload fires pagehide too (row deleted, room forgotten): put the player straight back in.
+  const closed = takeClosedRoom(nav?.type === 'reload');
+  if (closed) {
+    try {
+      await joinRoom(closed, localStorage.getItem(NAME_KEY) ?? '');
+      enter(closed);
+    } catch {
+      showStart(undefined, closed);
+    }
+    return;
+  }
   const last = getLastRoom();
   if (last) enter(last);
   else showStart();
 }
+
+/* Presence: heartbeat while visible; the host prunes players unseen for 10 min. */
+const visible = () => document.visibilityState === 'visible';
+setInterval(() => { if (unsub && visible()) void touchPlayer(); }, TOUCH_MS);
+setInterval(() => { if (snap && visible() && isHost(snap, getPlayerId())) void prunePlayers(code); }, PRUNE_EVERY_MS);
+document.addEventListener('visibilitychange', () => { if (unsub && visible()) void touchPlayer(); });
+// Real close only (not bfcache, not backgrounding): leave the room. iOS may skip this; the prune is the fallback.
+window.addEventListener('pagehide', (e) => { if (!e.persisted && unsub && code) leaveOnClose(code); });
 
 initMidnight();
 initHaptics();

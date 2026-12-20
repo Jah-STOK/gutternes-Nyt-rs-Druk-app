@@ -19,6 +19,8 @@ export interface Card {
 export interface Player {
   id: string;
   name: string;
+  /** Not seen for a minute (set from players.last_seen when the snapshot is read; never stored in GameState). */
+  away?: boolean;
 }
 
 export interface ActiveRule {

@@ -55,11 +55,13 @@ export function playerChip(p: Player, opts: ChipOpts = {}): HTMLElement {
   const cls0 = ['chip']
     .concat(opts.onClick ? 'pbtn' : [])
     .concat(opts.me ? 'me' : [])
-    .concat(opts.selected ? 'sel' : []);
+    .concat(opts.selected ? 'sel' : [])
+    .concat(p.away ? 'away' : []);
   const avatar = h('span', { class: 'avatar', style: `background:${playerColor(p.id)}` }, initials(p.name));
   const kids = [
     avatar,
     h('span', { class: 'chip-name' + (p.name.length > 9 ? ' long xlong xxlong' : p.name.length > 7 ? ' long xlong' : p.name.length > 5 ? ' long' : ''), title: p.name }, p.name),
+    p.away ? h('span', { class: 'chip-away' }, 'væk') : null,
     opts.host ? h('span', { class: 'chip-crown', title: 'Vært' }, icon('crown', 18)) : null,
     opts.selected ? h('span', { class: 'chip-check', 'aria-hidden': 'true' }, icon('vote', 14)) : null,
   ];

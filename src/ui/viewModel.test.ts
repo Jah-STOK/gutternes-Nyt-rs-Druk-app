@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import {
-  answersFor, canImposter, canStart, currentVotes, imposterView, isHost, joinNames, myVote, resultText, voteProgress,
+  answersFor, canImposter, canStart, currentVotes, hostGone, imposterView, isHost, joinNames, myVote, resultText, voteProgress,
 } from './viewModel';
 
 const players = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase() }));
@@ -82,5 +82,14 @@ describe('answersFor', () => {
       { player_id: 'zz', round: 2, value: 'x' },
     ];
     expect(answersFor(s, 2)).toEqual([{ player_id: 'a', round: 2, value: 'sandhed' }]);
+  });
+
+  it('away players are left out of the vote count, and hostAway counts as host gone', () => {
+    const s: RoomSnapshot = { ...snap({}, [{ voter_id: 'a', target_id: 'b', round: 2 }, { voter_id: 'b', target_id: 'a', round: 2 }]),
+      players: [players[0], players[1], { ...players[2], away: true }] };
+    expect(voteProgress(s)).toMatchObject({ voted: 2, total: 2, all: true });
+    expect(hostGone(s)).toBe(false);
+    expect(hostGone({ ...s, hostAway: true })).toBe(true);
+    expect(hostGone({ ...s, players: players.slice(1) })).toBe(true);
   });
 });

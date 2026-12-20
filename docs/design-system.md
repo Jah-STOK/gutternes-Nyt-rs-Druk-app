@@ -81,3 +81,11 @@ Godkendt logo: `docs/brand/logo-kilde.html` (preview `logo-godkendt.png`). I app
 - **Hvem i dette rum…?** (`card--hvem`, `--c-hvem: #c026d3`, ikon `users`): stemmekort som `mest` (helper `isVoteCard`). Hvid tekst på glaskortets mørke bund ≥4.5:1.
 - **To sandheder og en løgn** (`card--tosandheder`, `#ea580c`, ikon `mask`): tre store `.quiz-opt.tos-opt`-knapper (≥64px, 22px tekst); fortællerens valg vises kun på fortællerens egen telefon. Værtsknapper (Afslør / Spring over / Næste fortæller) ligger i den sticky `.host-bar`.
 - **Regler**: max 2 aktive, hver med "x kort tilbage"/"sidste kort"; værten har en 44px "Ophæv"-knap; "Regel ophævet: …" vises på det kort, hvor en regel udløb.
+
+## Tilstedeværelse (væk / værten væk)
+
+- **Væk-chip** (`.chip.away`): spiller ikke set i 60 s → indhold dæmpet (opacity .45) + lille mørk pille "væk" øverst til højre (`.chip-away`, samme placering som check-badge). Tilbage i fuld styrke når spilleren vender tilbage.
+- **Værten er væk** (`.host-gone`, `hostGoneBanner` i `game.ts`): guld-bjælke under rum-headeren for alle andre end værten, med "Bliv vært". Vises kun når værtens række mangler eller værten ikke er set i 30 s – ellers ingen "Bliv vært"-knap.
+- Logik i `src/game/presence.ts`: "nu" = nyeste `last_seen` i rummet (ingen afhængighed af klientur). Væk-spillere udelades fra nye udvælgelser/tællere via `eligible()`. Ryddes efter 10 min af værten (`prune_players`, migration 007). Rumkoden ligger i sessionStorage; `pagehide` (ikke bfcache) sletter egen række.
+- Demo: `?demo=away`.
+

@@ -171,6 +171,10 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
 .chip.sel .chip-crown { color: var(--ink); }
 .chip-check { position: absolute; top: -9px; right: -5px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
   background: var(--ink); color: var(--gold); border: 2px solid var(--gold); }
+/* Away (not seen for 60 s): dimmed chip with a small "væk" label; back at full strength when they return. */
+.chip.away > :not(.chip-away) { opacity: .45; }
+.chip-away { position: absolute; top: -9px; right: -5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px;
+  background: var(--ink); color: #fff; border: 2px solid rgba(255,255,255,.45); }
 button.chip { padding-left: 6px; padding-right: 12px; justify-content: flex-start; }
 button.chip:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: translateY(3px); }
 .chip.pop { animation: pop-in 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
@@ -399,6 +403,12 @@ button.quiz-opt:disabled { opacity: 1; }
   position: sticky; top: 0; z-index: 50; width: 100%; border-radius: 0; padding: 10px 14px; box-shadow: none;
   font-size: 18px; background: var(--gold); color: var(--ink);
 }
+
+/* Host away/pruned: banner under the room header for everybody but the host */
+.host-gone { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-ctl, 16px);
+  background: var(--gold); color: var(--ink); border: var(--outline); }
+.host-gone p { margin: 0; flex: 1; font-weight: 700; font-size: 18px; }
+.host-gone button { width: auto; min-height: 44px; padding: 8px 14px; font-size: 17px; }
 
 /* To sandheder og en løgn */
 .card--tosandheder .card-text { font-size: 28px; }

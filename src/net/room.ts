@@ -2,8 +2,10 @@ import type { Card, GameState, Player } from '../game/types';
 import { DEFAULT_CARDS } from '../game/cards';
 import { newGame } from '../game/logic';
 import { APP_VERSION } from '../config';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config';
+import { hostIsAway, markAway, type PlayerRow } from '../game/presence';
 import { getClient } from './supabase';
-import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom } from './identity';
+import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom, markRoomClosed } from './identity';
 
 export { getLastRoom };
 
@@ -24,7 +26,10 @@ export interface AnswerRow {
 
 export interface RoomSnapshot {
   room: { host_id: string; state: GameState };
+  /** Everybody in the room; `away` marks players not seen for a minute (see game/presence). */
   players: Player[];
+  /** Host's row exists but they haven't been seen for 30 s. */
+  hostAway?: boolean;
   votes: VoteRow[];
   answers: AnswerRow[];
 }
@@ -96,10 +101,55 @@ export async function joinRoom(code: string, name: string): Promise<void> {
     throw new Error(error.message);
   }
   setLastRoom(c);
+  void touchPlayer();
+}
+
+/** Heartbeat (fire and forget; also works before migration 007 is applied – the error is ignored). */
+export async function touchPlayer(): Promise<void> {
+  try {
+    await getClient().rpc('touch_player', { p_id: getPlayerId() });
+  } catch {
+    /* offline: next beat retries */
+  }
+}
+
+/** Host housekeeping: delete players not seen for 10 minutes (realtime DELETE then updates everyone). */
+export async function prunePlayers(code: string): Promise<void> {
+  try {
+    await getClient().rpc('prune_players', { p_code: normCode(code) });
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Real close (pagehide, not bfcache): best-effort delete of my own row. fetch+keepalive survives the unload;
+ * the 10-minute prune is the fallback where the event never fires (iOS).
+ */
+export function leaveOnClose(code: string): void {
+  const id = getPlayerId();
+  try {
+    void fetch(`${SUPABASE_URL}/rest/v1/players?id=eq.${encodeURIComponent(id)}&room_code=eq.${encodeURIComponent(normCode(code))}`, {
+      method: 'DELETE',
+      keepalive: true,
+      headers: { apikey: SUPABASE_KEY },
+    }).catch(() => undefined);
+  } catch {
+    /* ignore */
+  }
+  markRoomClosed(normCode(code));
 }
 
 /** Answers older than this many rounds are not needed (forsæt reads writeRound, ≤ ~16 back). */
 const ANSWER_WINDOW = 20;
+
+/** Reads last_seen too; falls back to plain rows if migration 007 isn't applied yet. */
+async function selectPlayers(code: string) {
+  const db = getClient();
+  const r = await db.from('players').select('id,name,last_seen').eq('room_code', code).order('joined_at');
+  if (!r.error) return r;
+  return db.from('players').select('id,name').eq('room_code', code).order('joined_at');
+}
 
 async function fetchAll(code: string): Promise<RoomSnapshot | null> {
   const db = getClient();
@@ -108,14 +158,16 @@ async function fetchAll(code: string): Promise<RoomSnapshot | null> {
   const room = r.data as RoomSnapshot['room'];
   const since = Math.max(0, room.state.round - ANSWER_WINDOW);
   const [p, v, a] = await Promise.all([
-    db.from('players').select('id,name').eq('room_code', code).order('joined_at'),
+    selectPlayers(code),
     db.from('votes').select('voter_id,target_id,round').eq('room_code', code).gte('round', since),
     db.from('answers').select('player_id,round,value').eq('room_code', code).gte('round', since),
   ]);
   if (p.error || v.error || a.error) return null;
+  const rows = (p.data ?? []) as PlayerRow[];
   return {
     room,
-    players: (p.data ?? []) as Player[],
+    players: markAway(rows),
+    hostAway: hostIsAway(rows, room.host_id),
     votes: (v.data ?? []) as VoteRow[],
     answers: (a.data ?? []) as AnswerRow[],
   };
@@ -139,7 +191,8 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void): ()
   const channel = db
     .channel(`room-${c}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${c}` }, onEvent)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_code=eq.${c}` }, onEvent)
+    // Not '*': heartbeat UPDATEs (every 20 s per phone) must not trigger refetches; the 5 s poll picks up away/back.
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'players', filter: `room_code=eq.${c}` }, onEvent)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `room_code=eq.${c}` }, onEvent)
     // Realtime does not deliver filtered DELETE events, so listen unfiltered.
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, onEvent)

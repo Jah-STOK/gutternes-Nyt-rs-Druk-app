@@ -1,3 +1,4 @@
+import { eligible } from '../game/presence';
 import { h } from './render';
 import { playerChip, popDelays } from './chips';
 import { icon } from './icons';
@@ -21,7 +22,8 @@ export function playerGrid(ctx: RoomCtx): HTMLElement {
 }
 
 export function lobbyScreen(ctx: RoomCtx): HTMLElement {
-  const n = ctx.snap.players.length;
+  const n = eligible(ctx.snap.players).length;
+  const total = ctx.snap.players.length;
   const host = isHost(ctx.snap, ctx.me);
   return h(
     'section',
@@ -29,7 +31,7 @@ export function lobbyScreen(ctx: RoomCtx): HTMLElement {
     h('div', { class: 'lobby-logo' }, logo({ size: 'sm' })),
     h('p', { class: 'hint center label' }, 'Rumkode – giv den til vennerne'),
     h('div', { class: 'code' }, ctx.code),
-    h('p', { class: 'hint count' }, icon('users', 20), `${n}/${MAX_PLAYERS} spillere`),
+    h('p', { class: 'hint count' }, icon('users', 20), `${total}/${MAX_PLAYERS} spillere`),
     playerGrid(ctx),
     autoSettingsPanel(ctx),
     host

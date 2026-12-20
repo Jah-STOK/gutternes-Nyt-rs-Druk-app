@@ -1,3 +1,4 @@
+import { eligible } from '../../game/presence';
 import { ALL_KINDS, gameBlockReason, gameLabel, minPlayers } from '../../game/games/framework';
 import type { GameKind } from '../../game/games/types';
 import { h } from '../render';
@@ -29,7 +30,7 @@ export function syncMenu(host: boolean, phase: string): void {
 
 /** Host "Lege" button plus the bottom sheet that lists all games. Returns [button, sheet]. */
 export function gameMenu(ctx: RoomCtx): HTMLElement[] {
-  const n = ctx.snap.players.length;
+  const n = eligible(ctx.snap.players).length;
   const sheet = h('div', { class: 'sheet-wrap', hidden: !open });
   const setOpen = (v: boolean) => { open = v; sheet.hidden = !v; if (v) stopConfetti(); };
   const rows = ALL_KINDS.map((kind) => {

@@ -1,3 +1,4 @@
+import { eligible } from '../../game/presence';
 import { h } from '../render';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
@@ -19,7 +20,7 @@ function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
   const st = ctx.snap.room.state;
   if (draftRound !== st.round) { draft = ''; draftRound = st.round; }
   const mine = answersFor(ctx.snap, st.round).find((a) => a.player_id === ctx.me);
-  const writers = forsaetWriters(ctx.snap.answers, st.round, ctx.snap.players);
+  const writers = forsaetWriters(ctx.snap.answers, st.round, eligible(ctx.snap.players));
   const hadFocus = typeof document !== 'undefined' && document.activeElement?.classList.contains('forsaet-input');
   const input = h('textarea', {
     class: 'forsaet-input', maxlength: String(MAX_LEN), rows: '3', placeholder: 'Fx: Jeg vil holde op med at sige ja til én øl mere',
@@ -39,7 +40,7 @@ function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
       h('div', { class: 'card-text' }, 'Skriv dit nytårsforsæt'),
       h('p', { class: 'hint', style: 'margin:6px 0 14px' }, 'Alle kan læse dem bagefter – og gætte, hvem der skrev hvad.'),
       input,
-      h('p', { class: 'hint count' }, `${writers.length}/${ctx.snap.players.length} har skrevet`)),
+      h('p', { class: 'hint count' }, `${writers.length}/${Math.max(writers.length, eligible(ctx.snap.players).length)} har skrevet`)),
     send,
   ];
   if (mine) out.push(h('p', { class: 'hint center' }, 'Sendt – du kan stadig rette det'));

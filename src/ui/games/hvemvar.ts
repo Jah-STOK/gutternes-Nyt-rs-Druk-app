@@ -1,3 +1,4 @@
+import { eligible } from '../../game/presence';
 import './cardtypes.css';
 import { h } from '../render';
 import { icon } from '../icons';
@@ -22,6 +23,7 @@ export function hvemvarAnswering(ctx: RoomCtx): HTMLElement[] {
   const { question } = parseHvemvar(cur.text);
   if (draftRound !== st.round) { draft = ''; draftRound = st.round; }
   const answers = answersFor(ctx.snap, st.round);
+  const here = eligible(ctx.snap.players);
   const mine = answers.find((a) => a.player_id === ctx.me)?.value;
   const hadFocus = typeof document !== 'undefined' && document.activeElement?.classList.contains('hv-input');
   const input = h('input', {
@@ -45,7 +47,7 @@ export function hvemvarAnswering(ctx: RoomCtx): HTMLElement[] {
     mine !== undefined
       ? h('p', { class: 'hint center hv-sent' }, h('strong', null, 'Sendt ✓'), ` – du skrev “${mine}”. Du kan stadig ændre det`)
       : h('p', { class: 'hint center' }, 'Skriv navnet og tryk Send'),
-    h('p', { class: 'hint center' }, `${answers.length}/${ctx.snap.players.length} har svaret`),
+    h('p', { class: 'hint center' }, `${Math.min(answers.length, here.length)}/${here.length} har svaret`),
   ];
 }
 

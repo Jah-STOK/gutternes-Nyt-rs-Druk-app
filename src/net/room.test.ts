@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const store = new Map<string, string>();
+const sstore = new Map<string, string>();
+(globalThis as any).sessionStorage = {
+  getItem: (k: string) => (sstore.has(k) ? sstore.get(k)! : null),
+  setItem: (k: string, v: string) => void sstore.set(k, String(v)),
+  removeItem: (k: string) => void sstore.delete(k),
+};
 (globalThis as any).localStorage = {
   getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
   setItem: (k: string, v: string) => void store.set(k, String(v)),
@@ -237,5 +243,33 @@ describe('room service', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(calls).toHaveLength(1);
     un();
+  });
+
+  it('room is remembered in sessionStorage only; an old localStorage key is dropped, not used', async () => {
+    sstore.clear();
+    store.set('gn_last_room', 'OLDX');
+    expect(getLastRoom()).toBeNull();
+    expect(store.has('gn_last_room')).toBe(false);
+    const { code } = await createRoom('Anna');
+    expect(sstore.get('gn_last_room')).toBe(code);
+    expect(store.has('gn_last_room')).toBe(false);
+  });
+
+  it('snapshot marks players unseen for >60 s as away and a stale host as hostAway', async () => {
+    const { code } = await createRoom('Anna');
+    const me = getPlayerId();
+    const t = Date.parse('2026-12-20T20:00:00Z');
+    f.db.players[0].last_seen = new Date(t - 40_000).toISOString();
+    f.db.players.push({ id: 'zz', room_code: code, name: 'Bo', last_seen: new Date(t - 100_000).toISOString() });
+    f.db.players.push({ id: 'yy', room_code: code, name: 'Cy', last_seen: new Date(t).toISOString() });
+    f.db.players.push({ id: 'ww', room_code: code, name: 'Old' }); // old client, no last_seen
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    un();
+    const s = calls[calls.length - 1];
+    expect(s.players.map((p: any) => [p.id === me ? 'me' : p.id, !!p.away])).toEqual([['me', false], ['zz', true], ['yy', false], ['ww', false]]);
+    expect(s.players[0]).not.toHaveProperty('last_seen');
+    expect(s.hostAway).toBe(true);
   });
 });

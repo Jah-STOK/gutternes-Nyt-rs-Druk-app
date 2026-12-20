@@ -1,3 +1,4 @@
+import { eligible } from '../../game/presence';
 import { h } from '../render';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
@@ -66,7 +67,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
   const locked = answers.some((a) => a.player_id === teller.id);
   const guesses = answers.filter((a) => a.player_id !== teller.id);
   const mine = answers.find((a) => a.player_id === ctx.me)?.value;
-  const others = Math.max(0, ctx.snap.players.length - 1);
+  const others = Math.max(0, eligible(ctx.snap.players).length - 1);
 
   const opts = ['1', '2', '3'].map((n) =>
     h('button', {

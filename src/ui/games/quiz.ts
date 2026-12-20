@@ -1,3 +1,4 @@
+import { eligible } from '../../game/presence';
 import { h } from '../render';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
@@ -55,7 +56,7 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
   const locked = g.reveal ? g.picks?.[g.qIndex] : undefined;
   const answers = locked ? Object.entries(locked).map(([player_id, value]) => ({ player_id, round: st.round, value })) : live;
   const mine = answers.find((a) => a.player_id === ctx.me)?.value;
-  const total = ctx.snap.players.length;
+  const total = Math.max(eligible(ctx.snap.players).length, answers.length);
   const counts = [0, 0, 0, 0];
   answers.forEach((a) => { counts[Number(a.value)]++; });
 

@@ -1,3 +1,4 @@
+import { eligible } from '../../game/presence';
 import './autosettings.css';
 import { h } from '../render';
 import { ALL_KINDS, gameLabel, minPlayers } from '../../game/games/framework';
@@ -42,7 +43,7 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
   if (!isHost(ctx.snap, ctx.me)) {
     return h('p', { class: 'hint center auto-sum' }, `Lege og imposter dukker op tilfældigt – lege: ${LEVEL_LABEL[gl]}, imposter: ${LEVEL_LABEL[il]} · drikkeniveau: ${DRINK_LEVEL_LABEL[dl]}`);
   }
-  const n = ctx.snap.players.length;
+  const n = eligible(ctx.snap.players).length;
   const on = new Set<GameKind>(enabledGames(st.settings));
   const rows = ALL_KINDS.map((kind) => {
     const short = n < minPlayers(kind);

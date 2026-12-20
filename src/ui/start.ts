@@ -3,7 +3,7 @@ import { errorMessage, h } from './render';
 import { icon } from './icons';
 import { logo } from './logo';
 
-const NAME_KEY = 'gn_name';
+export const NAME_KEY = 'gn_name';
 
 export interface StartOpts {
   code?: string;

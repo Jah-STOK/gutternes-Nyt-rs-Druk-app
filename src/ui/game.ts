@@ -1,3 +1,4 @@
+import { eligible } from '../game/presence';
 import { isVoteCard, type Card } from '../game/types';
 import { DEFAULT_CARDS } from '../game/cards';
 import { getCustomCards, withCustom } from '../net/cards';
@@ -102,7 +103,7 @@ export function hostBtn(ctx: RoomCtx, label: string, fn: () => void, cls = 'big'
 }
 
 function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElement {
-  const n = ctx.snap.players.length;
+  const n = eligible(ctx.snap.players).length;
   const [lege, sheet] = gameMenu(ctx);
   return h(
     'div',
@@ -114,27 +115,19 @@ function hostButtons(ctx: RoomCtx, ...first: (HTMLElement | null)[]): HTMLElemen
 }
 
 const nextBtn = (ctx: RoomCtx) => hostBtn(ctx, 'Næste kort', () => ctx.actions.next(), 'big', false, 'next');
-/** Always offers a takeover: a locked/dead host phone keeps its player row, so hostGone never fires. */
-export function takeoverBtn(ctx: RoomCtx): HTMLElement {
-  return h('button', {
-    class: 'ghost',
-    onclick: () => { if (confirm('Vil du overtage som vært?')) ctx.actions.claimHost(); },
-  }, icon('crown', 22), 'Værten svarer ikke? Bliv vært');
-}
-
 export function waitingFor(ctx: RoomCtx, text = 'Venter på værten…'): HTMLElement {
-  return hostGone(ctx.snap)
-    ? hostGoneBox(ctx)
-    : h('div', { class: 'actions' }, h('p', { class: 'hint center' }, text), takeoverBtn(ctx));
+  return h('div', { class: 'actions' }, h('p', { class: 'hint center' }, hostGone(ctx.snap) ? 'Værten er væk…' : text));
 }
 
 const waiting = (ctx: RoomCtx) => waitingFor(ctx);
 
-export function hostGoneBox(ctx: RoomCtx): HTMLElement {
+/** Banner for everybody but the host while the host is away/pruned. A present player can take over. */
+export function hostGoneBanner(ctx: RoomCtx): HTMLElement | null {
+  if (!hostGone(ctx.snap) || isHost(ctx.snap, ctx.me)) return null;
   return h(
     'div',
-    { class: 'rules' },
-    h('p', { class: 'center', style: 'margin:0 0 10px' }, 'Værten er væk – åbn menuen og vælg Bliv vært'),
+    { class: 'host-gone', role: 'status' },
+    h('p', null, 'Værten er væk'),
     h('button', { class: 'big', onclick: () => ctx.actions.claimHost() }, icon('crown', 22), 'Bliv vært'),
   );
 }
