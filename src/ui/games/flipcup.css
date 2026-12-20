@@ -5,19 +5,31 @@
 .fc-me--b, .fc-win--b { --cc: var(--fc-b); --cf: var(--fc-ink); }
 .card--flipcup .card-text { font-size: 26px; }
 
-.fc-play { padding-bottom: 8px; }
+.fc-play { padding-bottom: 8px; position: relative; }
+.fc-sfx { position: absolute; top: 0; right: 0; z-index: 4; width: 48px; height: 48px; min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: var(--outline); background: var(--glass-solid); color: inherit; cursor: pointer; }
+.fc-sfx[aria-pressed='false'] { opacity: 0.65; }
 .fc-bund { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: stretch; padding: 8px 0; }
 .fc-big { font-family: var(--font-head); font-size: 40px; font-weight: 700; color: var(--gold); line-height: 1.1; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--pink); }
 .fc-title { margin: 0; font-family: var(--font-head); font-size: 32px; }
 .fc-bundbtn { min-height: 72px; font-size: 24px; }
-.fc-scene { display: flex; align-items: stretch; gap: 14px; justify-content: center; margin: 4px 0 8px; }
+.fc-scene { overflow-x: clip; display: flex; align-items: stretch; gap: 14px; justify-content: center; margin: 4px 0 8px; }
 .fc-gauge { position: relative; width: 24px; height: 250px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); border: var(--outline); flex: none; align-self: flex-end; }
 .fc-band { position: absolute; left: 0; right: 0; border-radius: 9px; background: var(--c-right); }
 .fc-mark { position: absolute; left: -8px; right: -8px; height: 8px; margin-bottom: -4px; bottom: 0; border-radius: 4px; background: var(--gold); border: 2px solid var(--ink); opacity: 0; }
 .fc-mark.on { opacity: 1; }
-.fc-stage { position: relative; width: 170px; height: 290px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.fc-cup { width: 120px; height: 144px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; position: relative; z-index: 2; margin-bottom: -4px; }
-.fc-cup-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.45)); pointer-events: none; }
+.fc-stage { position: relative; width: 170px; height: 290px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; perspective: 620px; perspective-origin: 50% 65%; }
+.fc-cup { width: 120px; height: 144px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; position: relative; z-index: 2; margin-bottom: -4px; transform-style: preserve-3d; will-change: transform; }
+.fc-fly .fc-cup { pointer-events: none; }
+.fc-face, .fc-disc { position: absolute; pointer-events: none; }
+.fc-face { inset: 0; }
+.fc-cup-svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+/* open mouth and base: discs standing on the rim / base plane so they show when the cup tilts */
+.fc-disc--mouth { width: 91px; height: 91px; left: 14.5px; top: -35px; border-radius: 50%; transform: rotateX(90deg); background: radial-gradient(circle, #4a0d17 0 52%, #7f1d1d 62%, #be123c 70% 100%); border: 3px solid #120a2e; box-sizing: border-box; }
+.fc-disc--base { width: 67px; height: 67px; left: 26.5px; top: 108px; border-radius: 50%; transform: rotateX(90deg); background: radial-gradient(circle, #9f1239 0 60%, #be123c 100%); border: 3px solid #120a2e; box-sizing: border-box; }
+.fc-shadow { position: absolute; left: 50%; bottom: 9px; width: 112px; height: 16px; margin-left: 0; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.9) 0 45%, rgba(0, 0, 0, 0) 72%); transform: translateX(-50%); z-index: 1; pointer-events: none; opacity: 0.8; }
+.fc-puff { position: absolute; bottom: 12px; pointer-events: none; z-index: 3; opacity: 0; }
+.fc-puff--ring { width: 60px; height: 20px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.75); }
+.fc-puff--dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.8); }
 .fc-table { width: 170px; height: 16px; border-radius: 6px 6px 0 0; background: linear-gradient(#8b5a2b, #5b3a1a); border: var(--outline); border-bottom: 0; position: relative; z-index: 1; }
 .fc-pop { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-family: var(--font-head); font-size: 40px; font-weight: 700; color: var(--c-right); opacity: 0; transform: scale(0.6); pointer-events: none; z-index: 3; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
 .fc-pop.bad { color: #ff8a9a; font-size: 34px; }

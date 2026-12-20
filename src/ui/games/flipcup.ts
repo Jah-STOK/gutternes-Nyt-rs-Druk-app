@@ -13,6 +13,7 @@ import type { RoomCtx } from '../types';
 import type { FlipcupRound } from '../../game/games/types';
 import type { Player } from '../../game/types';
 import { tx } from '../level';
+import { clatter, clonk, setSfxOn, sfxOn, unlockSfx, whoosh } from '../sfx';
 
 const NS = 'http://www.w3.org/2000/svg';
 let lastDone = '';
@@ -37,7 +38,7 @@ function cupSvg(): SVGElement {
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     svg.append(e);
   };
-  add('path', { d: 'M12 8 H88 L78 112 Q77 118 70 118 H30 Q23 118 22 112 Z', fill: '#e11d48' });
+  add('path', { d: 'M12 8 H88 L78 112 Q77 118 70 118 H30 Q23 118 22 112 Z', fill: '#e11d48', stroke: '#120a2e', 'stroke-width': '3', 'stroke-linejoin': 'round' });
   add('path', { d: 'M15 40 H85 L83 62 H17 Z', fill: '#fff', opacity: '0.92' });
   add('path', { d: 'M12 8 H88 L87 18 H13 Z', fill: '#be123c' });
   add('ellipse', { cx: '50', cy: '8', rx: '38', ry: '6', fill: '#7f1d1d' });
@@ -58,28 +59,102 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
   const band = h('div', { class: 'fc-band' });
   const mark = h('div', { class: 'fc-mark' });
   const gauge = h('div', { class: 'fc-gauge', 'aria-hidden': 'true' }, band, mark);
-  const cup = h('div', { class: 'fc-cup' }, cupSvg());
+  const cup = h('div', { class: 'fc-cup' }, h('div', { class: 'fc-face' }, cupSvg()), h('div', { class: 'fc-disc fc-disc--mouth' }), h('div', { class: 'fc-disc fc-disc--base' }));
+  const shadow = h('div', { class: 'fc-shadow', 'aria-hidden': 'true' });
   const pop = h('div', { class: 'fc-pop', 'aria-hidden': 'true' });
+  const stage = h('div', { class: 'fc-stage' }, pop, shadow, cup, h('div', { class: 'fc-table' }));
   const setZone = () => {
     band.style.bottom = `${(zone.centre - zone.width / 2) * 100}%`;
     band.style.height = `${zone.width * 100}%`;
   };
   setZone();
 
+  /** Frame: [ms, x, y, rotZ, rotX, scaleX, scaleY, easing to next frame]. Same function list everywhere so frames interpolate. */
+  type Fr = [number, number, number, number, number, number, number, string];
+  const UP = 'cubic-bezier(.2,.65,.4,1)';
+  const DOWN = 'cubic-bezier(.55,0,.9,.55)';
+  const SMOOTH = 'ease-in-out';
+  const tf = (f: Fr) => `translate(${f[1]}px,${f[2]}px) rotateZ(${f[3]}deg) scale(${f[5]},${f[6]}) rotateX(${f[4]}deg)`;
+  const track = (el: HTMLElement, frames: Fr[], total: number) =>
+    el.animate(frames.map((f) => ({ transform: tf(f), offset: f[0] / total, easing: f[7] })), { duration: total, fill: 'forwards' });
+  const PLAN: Record<'land' | 'hard' | 'soft', { total: number; frames: Fr[]; shadow: [number, number, number, number][] }> = {
+    // mouth-down landing, squash-and-stretch, two tiny hops
+    land: {
+      total: 1000,
+      frames: [
+        [0, 0, 0, 0, 0, 1, 1, UP], [380, 0, -175, 0, -270, 0.97, 1.04, DOWN], [680, 0, 0, 0, -540, 1.0, 1.0, 'linear'],
+        [720, 0, 8, 0, -540, 1.1, 0.88, 'ease-out'], [790, 0, -16, 0, -540, 0.97, 1.05, DOWN], [850, 0, 3, 0, -540, 1.04, 0.95, 'ease-out'],
+        [910, 0, -5, 0, -540, 0.99, 1.01, DOWN], [960, 0, 0, 0, -540, 1, 1, SMOOTH], [1000, 0, 0, 0, -540, 1, 1, 'linear'],
+      ],
+      shadow: [[0, 0, 1, 0.8], [380, 0, 0.45, 0.3], [680, 0, 1.05, 0.85], [790, 0, 0.85, 0.6], [850, 0, 1, 0.85], [1000, 0, 1, 0.85]],
+    },
+    // over-rotates, lands on the rim, bounces and tips off to the right
+    hard: {
+      total: 1000,
+      frames: [
+        [0, 0, 0, 0, 0, 1, 1, UP], [340, 6, -195, 0, -330, 0.97, 1.04, DOWN], [580, 22, 16, 4, -402, 1.04, 0.95, 'ease-out'],
+        [660, 32, -40, 14, -418, 1, 1, DOWN], [730, 48, 8, 38, -392, 1.05, 0.94, 'ease-out'], [800, 62, -12, 62, -372, 1, 1, DOWN],
+        [870, 76, 12, 88, -360, 1.03, 0.97, 'ease-out'], [930, 84, 12, 96, -360, 1, 1, SMOOTH], [1000, 92, 12, 90, -360, 1, 1, 'linear'],
+      ],
+      shadow: [[0, 0, 1, 0.8], [340, 6, 0.4, 0.3], [580, 22, 1, 0.85], [660, 32, 0.7, 0.5], [800, 62, 0.9, 0.7], [1000, 92, 1.1, 0.8]],
+    },
+    // half flip, drops on its side, wobbles and rolls a little
+    soft: {
+      total: 1000,
+      frames: [
+        [0, 0, 0, 0, 0, 1, 1, UP], [300, -10, -80, -20, -140, 0.97, 1.03, DOWN], [520, -24, 12, -78, -180, 1.06, 0.95, 'ease-out'],
+        [620, -28, 2, -92, -180, 1, 1, SMOOTH], [720, -31, 12, -83, -180, 1, 1, SMOOTH], [820, -34, 12, -89, -180, 1, 1, SMOOTH],
+        [920, -36, 12, -86, -180, 1, 1, SMOOTH], [1000, -37, 12, -87, -180, 1, 1, 'linear'],
+      ],
+      shadow: [[0, 0, 1, 0.8], [300, -10, 0.6, 0.4], [520, -24, 1.1, 0.8], [1000, -37, 1.1, 0.8]],
+    },
+  };
+
+  /** Dust ring + puffs where the cup meets the table (delay is the impact time in ms). */
+  const puff = (x: number, delay: number, big: number): void => {
+    const ring = h('div', { class: 'fc-puff fc-puff--ring' });
+    stage.append(ring);
+    ring.style.left = `calc(50% + ${x}px)`;
+    ring.animate(
+      [{ transform: 'translateX(-50%) scale(.3,.3)', opacity: 0.9 }, { transform: `translateX(-50%) scale(${2.4 * big},${1.4 * big})`, opacity: 0 }],
+      { duration: 460, delay, easing: 'ease-out', fill: 'both' });
+    for (let i = 0; i < 5; i++) {
+      const dot = h('div', { class: 'fc-puff fc-puff--dot' });
+      stage.append(dot);
+      dot.style.left = `calc(50% + ${x}px)`;
+      const dir = i % 2 ? 1 : -1;
+      const dx = dir * (22 + i * 9) * big;
+      dot.animate(
+        [{ transform: 'translate(-50%,0) scale(.5)', opacity: 0.85 }, { transform: `translate(calc(-50% + ${dx}px),${-14 - (i % 3) * 7}px) scale(${1.1 + i * 0.12})`, opacity: 0 }],
+        { duration: 520, delay: delay + i * 12, easing: 'ease-out', fill: 'both' });
+    }
+  };
+  const clearPuffs = () => stage.querySelectorAll('.fc-puff').forEach((e) => e.remove());
+
   const animate = (res: 'land' | 'hard' | 'soft'): Promise<void> => {
-    if (reduced() || !cup.animate) return Promise.resolve();
-    const kf: Keyframe[] =
-      res === 'land'
-        ? [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-190px) rotate(180deg)', offset: 0.5 }, { transform: 'translateY(0) rotate(360deg)' }]
-        : res === 'hard'
-          ? [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-240px) rotate(260deg)', offset: 0.5 }, { transform: 'translate(70px,0) rotate(450deg)' }]
-          : [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-50px) rotate(-60deg)', offset: 0.5 }, { transform: 'translate(-60px,0) rotate(-90deg)' }];
-    const a = cup.animate(kf, { duration: 600, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
-    return a.finished.then(() => undefined, () => undefined);
+    const impact = res === 'land' ? 680 : res === 'hard' ? 580 : 520;
+    const plan = PLAN[res];
+    if (reduced() || !cup.animate) {
+      // no big motion, but the sound and the result text still come
+      if (res === 'land') clonk(); else clatter();
+      return Promise.resolve();
+    }
+    root.classList.add('fc-fly');
+    whoosh(impact / 1000 * 0.85);
+    if (res === 'land') clonk(impact / 1000); else clatter(impact / 1000);
+    puff(res === 'land' ? 0 : res === 'hard' ? 22 : -46, impact, res === 'land' ? 1 : 0.8);
+    shadow.animate(
+      plan.shadow.map(([t, x, sc, o]) => ({ transform: `translateX(calc(-50% + ${x}px)) scale(${sc},${sc})`, opacity: o, offset: t / plan.total })),
+      { duration: plan.total, fill: 'forwards' });
+    const a = track(cup, plan.frames, plan.total);
+    return a.finished.then(() => undefined, () => undefined).then(() => { root.classList.remove('fc-fly'); });
   };
 
   function reset(): void {
     cup.getAnimations?.().forEach((a) => a.cancel());
+    shadow.getAnimations?.().forEach((a) => a.cancel());
+    clearPuffs();
+    root.classList.remove('fc-fly');
     pop.classList.remove('show', 'bad');
     mark.classList.remove('on');
     zone = randomZone();
@@ -97,7 +172,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     mark.classList.add('on');
     await animate(res);
     if (res === 'land') {
-      navigator.vibrate?.(30);
+      try { navigator.vibrate?.(30); } catch { /* unsupported */ }
       pop.textContent = 'KLONK!';
       pop.classList.add('show');
       status.textContent = 'Landede! Sender videre…';
@@ -121,6 +196,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
       reset();
       return;
     }
+    try { navigator.vibrate?.([40, 50, 30, 50, 20]); } catch { /* unsupported */ }
     pop.textContent = res === 'hard' ? 'For hårdt!' : 'For blødt!';
     pop.classList.add('show', 'bad');
     status.textContent = 'Prøv igen';
@@ -131,6 +207,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
   // Flick: pointer samples of the last ~80ms → upward velocity.
   let samples: { t: number; y: number }[] = [];
   cup.addEventListener('pointerdown', (e) => {
+    unlockSfx();
     if (busy) return;
     samples = [{ t: performance.now(), y: e.clientY }];
     try { cup.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
@@ -168,6 +245,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     void attemptFlip(pendulum(performance.now() - t0));
   };
   hold.addEventListener('pointerdown', (e) => {
+    unlockSfx();
     if (busy) return;
     e.preventDefault();
     if (raf) { cancelAnimationFrame(raf); raf = 0; } // never two loops
@@ -184,9 +262,19 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
   cup.addEventListener('lostpointercapture', () => { samples = []; });
 
-  const scene = h('div', { class: 'fc-scene' }, gauge, h('div', { class: 'fc-stage' }, pop, cup, h('div', { class: 'fc-table' })));
+  const scene = h('div', { class: 'fc-scene' }, gauge, stage);
+  const sfxBtn = h('button', { class: 'fc-sfx', type: 'button' });
+  const paintSfx = () => {
+    const on = sfxOn();
+    sfxBtn.replaceChildren(icon(on ? 'volume' : 'volume-off', 22));
+    sfxBtn.setAttribute('aria-label', on ? 'Lyd til' : 'Lyd fra');
+    sfxBtn.setAttribute('aria-pressed', String(on));
+  };
+  sfxBtn.addEventListener('click', () => { unlockSfx(); setSfxOn(!sfxOn()); paintSfx(); });
+  paintSfx();
   const show = () => {
     root.replaceChildren(
+      sfxBtn,
       drank
         ? h('div', null, scene, status, hold)
         : h('div', { class: 'fc-bund' },

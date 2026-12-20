@@ -1,7 +1,7 @@
 export type IconName =
   | 'menu' | 'crown' | 'users' | 'play' | 'next' | 'dice' | 'cards' | 'vote' | 'eye' | 'logout'
   | 'back' | 'trash' | 'plus' | 'sparkles' | 'glass' | 'mask'
-  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close' | 'cup';
+  | 'waterfall' | 'rotate-cw' | 'rotate-ccw' | 'question' | 'bolt' | 'close' | 'cup' | 'volume' | 'volume-off';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -30,6 +30,8 @@ const PATHS: Record<IconName, string[]> = {
   bolt: ['M13 2L4 14h7l-1 8 9-12h-7z'],
   cup: ['M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z', 'M6.4 9h11.2'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
+  volume: ['M4 9h4l5-4v14l-5-4H4z', 'M16.5 8.5a5 5 0 0 1 0 7', 'M19 6a9 9 0 0 1 0 12'],
+  'volume-off': ['M4 9h4l5-4v14l-5-4H4z', 'M17 9l5 6', 'M22 9l-5 6'],
 };
 
 export function icon(name: IconName, size = 24): SVGElement {
