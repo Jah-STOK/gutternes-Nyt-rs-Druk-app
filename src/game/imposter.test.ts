@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imposterCount, imposterOutcome, roleFor, shouldAutoImposter, startImposter, topVoted } from './imposter';
+import { imposterCount, imposterOutcome, roleFor, startImposter, topVoted } from './imposter';
 import { IMPOSTER_WORDS } from './words';
 import { newGame, drawNext } from './logic';
 import type { Card, Player } from './types';
@@ -94,12 +94,3 @@ describe('topVoted', () => {
   });
 });
 
-describe('shouldAutoImposter', () => {
-  it('every 10th round with >=3 players', () => {
-    expect(shouldAutoImposter(0, 5)).toBe(false);
-    expect(shouldAutoImposter(10, 5)).toBe(true);
-    expect(shouldAutoImposter(20, 3)).toBe(true);
-    expect(shouldAutoImposter(10, 2)).toBe(false);
-    expect(shouldAutoImposter(9, 5)).toBe(false);
-  });
-});

@@ -5,6 +5,7 @@ import { logo } from './logo';
 import type { RoomCtx } from './types';
 import { hostBtn, waitingFor } from './game';
 import { canStart, isHost } from './viewModel';
+import { autoSettingsPanel } from './games/autosettings';
 import { MAX_PLAYERS } from '../net/room';
 
 export function playerGrid(ctx: RoomCtx): HTMLElement {
@@ -30,6 +31,7 @@ export function lobbyScreen(ctx: RoomCtx): HTMLElement {
     h('div', { class: 'code' }, ctx.code),
     h('p', { class: 'hint count' }, icon('users', 20), `${n}/${MAX_PLAYERS} spillere`),
     playerGrid(ctx),
+    autoSettingsPanel(ctx),
     host
       ? h('div', { class: 'host-bar' },
           !canStart(n) ? h('p', { class: 'hint center' }, 'Der skal mindst være 2 spillere') : null,

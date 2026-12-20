@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl [&me=p3] [&host=pN]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|flipcup [&s=wait|done] [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -7,6 +7,7 @@ import { QUIZ } from '../game/games/quizQuestions';
 import { ourCardsScreen, type CardsApi } from './ourCards';
 import { roomScreen } from './room';
 import { startScreen } from './start';
+import type { FlipcupRound } from '../game/games/types';
 import type { Actions } from './types';
 
 const NAMES = ['Mikkel', 'Søren', 'Frederik', 'Anders', 'Christian', 'Jonathan', 'Magnus', 'Emil', 'Oliver',
@@ -43,7 +44,15 @@ function tosDemo(s: string | null): GameState['game'] {
   return { kind: 'tosandheder', order, idx: 0, stage: 'tell', rounds: [41] };
 }
 
+function fcDemo(): FlipcupRound {
+  return { kind: 'flipcup', stage: 'play', teamA: ['p1', 'p2', 'p3', 'p4'], teamB: ['p5', 'p6', 'p7', 'p5'], skipped: [], round: 50 };
+}
+
 function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
+  if (name === 'flipcup') {
+    if (s === 'done') return [1, 2, 3, 4].map((i) => ({ player_id: `p${i}`, round: 50, value: '1' }));
+    return [{ player_id: 'p1', round: 50, value: '1' }, { player_id: 'p5', round: 50, value: '1' }];
+  }
   if (name === 'tosandheder') {
     if (s === 'tell-open') return [{ player_id: 'p4', round: 41, value: '1' }];
     return [{ player_id: 'p2', round: 41, value: '2' }, ...['p4', 'p1', 'p6', 'p3'].map((id, i) => ({ player_id: id, round: 41, value: String((i % 3) + 1) }))];
@@ -112,6 +121,7 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       expiredRules: ['Man må ikke sige "nej"'],
       current: { card: { id: 'u1', type: 'udfordring', text: 'x' }, text: 'Mikkel laver sit bedste hanegal. Nægger han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     tosandheder: [{ ...base, phase: 'game', round: 41, game: tosDemo(q.get('s')) }, []],
+    flipcup: [{ ...base, phase: 'game', round: 50, game: q.get('s') === 'done' ? { ...fcDemo(), stage: 'done', winner: 'A' } : fcDemo() }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
       text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
@@ -147,8 +157,8 @@ export function runDemo(app: HTMLElement): void {
   }
   const noop = () => undefined;
   const actions: Actions = { start: noop, next: noop, imposterRound: noop, showResult: noop, startVoting: noop,
-    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
-  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
+    vote: noop, playGame: noop, backToCards: noop, sandhedSkip: noop, kongenDraw: noop, rodsortNext: noop, rodsortSkip: noop, rodsortContinue: noop, forsaetGaet: noop, forsaetReveal: noop, forsaetNext: noop, quizReveal: noop, quizNext: noop, tosandhederReveal: noop, tosandhederNext: noop, flipcupSkip: noop, flipcupRematch: noop, setAutoSettings: noop, removeRule: noop, answer: noop, claimHost: noop, leave: noop, ourCards: noop };
+  const me = q.get('me') || (name === 'sandhed' || name === 'rodsort' ? 'p1' : name === 'quiz' ? 'p3' : name === 'flipcup' ? (q.get('s') === 'wait' ? 'p4' : 'p2') : name === 'tosandheder' ? (q.get('s') === 'teller' ? 'p2' : 'p3') : 'p0');
   app.replaceChildren(roomScreen({ code: 'KXMT', me, snap: snapFor(name, q), actions }));
   if (name === 'menu') app.querySelector<HTMLButtonElement>('.menu-btn')?.click();
 }

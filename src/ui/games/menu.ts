@@ -1,8 +1,10 @@
 import { ALL_KINDS, gameBlockReason, gameLabel, minPlayers } from '../../game/games/framework';
 import type { GameKind } from '../../game/games/types';
 import { h } from '../render';
+import { stopConfetti } from '../confetti';
 import { icon, type IconName } from '../icons';
 import type { RoomCtx } from '../types';
+import { autoSettingsPanel } from './autosettings';
 
 export const GAME_ICON: Record<GameKind, IconName> = {
   vandfald: 'waterfall',
@@ -12,6 +14,7 @@ export const GAME_ICON: Record<GameKind, IconName> = {
   forsaet: 'sparkles',
   quiz: 'glass',
   tosandheder: 'mask',
+  flipcup: 'cup',
 };
 
 let open = false;
@@ -27,7 +30,7 @@ export function syncMenu(host: boolean, phase: string): void {
 export function gameMenu(ctx: RoomCtx): HTMLElement[] {
   const n = ctx.snap.players.length;
   const sheet = h('div', { class: 'sheet-wrap', hidden: !open });
-  const setOpen = (v: boolean) => { open = v; sheet.hidden = !v; };
+  const setOpen = (v: boolean) => { open = v; sheet.hidden = !v; if (v) stopConfetti(); };
   const rows = ALL_KINDS.map((kind) => {
     const reason = gameBlockReason(kind, n);
     return h(
@@ -49,7 +52,8 @@ export function gameMenu(ctx: RoomCtx): HTMLElement[] {
       h('div', { class: 'sheet-head' },
         h('h2', null, 'Vælg en leg'),
         h('button', { class: 'ghost sheet-x', 'aria-label': 'Luk', onclick: () => setOpen(false) }, icon('close', 24))),
-      h('div', { class: 'game-list' }, rows)),
+      h('div', { class: 'game-list' }, rows),
+      autoSettingsPanel(ctx)),
   );
   const btn = h('button', { class: 'ghost', disabled: !!ctx.busy, onclick: () => setOpen(true) }, icon('dice', 22), 'Lege');
   return [btn, sheet];

@@ -1,5 +1,14 @@
 const COLORS = ['#f5c542', '#7c3aed', '#e11d48', '#0d9488', '#f1f0f7', '#fb923c'];
 
+/** Removes every running confetti canvas at once (menu opened, phase changed). */
+export function stopConfetti(): void {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('canvas.confetti').forEach((c) => c.remove());
+  stopFns.forEach((f) => f());
+  stopFns.clear();
+}
+const stopFns = new Set<() => void>();
+
 /** Short canvas confetti overlay; removes itself after ~2.5s. No-op with reduced motion. */
 export function confettiBurst(opts: { count?: number } = {}): void {
   if (typeof document === 'undefined' || typeof matchMedia === 'undefined') return;
@@ -7,6 +16,7 @@ export function confettiBurst(opts: { count?: number } = {}): void {
   const count = opts.count ?? 90;
   const canvas = document.createElement('canvas');
   canvas.className = 'confetti';
+  canvas.style.pointerEvents = 'none';
   canvas.setAttribute('aria-hidden', 'true');
   let w = (canvas.width = window.innerWidth);
   let hgt = (canvas.height = window.innerHeight);
@@ -17,7 +27,9 @@ export function confettiBurst(opts: { count?: number } = {}): void {
     window.removeEventListener('resize', resize);
     window.removeEventListener('orientationchange', resize);
     canvas.remove();
+    stopFns.delete(done);
   };
+  stopFns.add(done);
   document.body.append(canvas);
   const ctx = canvas.getContext('2d');
   if (!ctx) { done(); return; }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, Player } from '../types';
 import { drawNext, newGame } from '../logic';
 import { startImposter } from '../imposter';
-import { gameBlockReason, IMPLEMENTED, minPlayers, randomKind, shouldAutoGame, startGame } from './framework';
+import { gameBlockReason, IMPLEMENTED, minPlayers, randomKind, startGame } from './framework';
 import { KONSEKVENS, SANDHED } from './content';
 import { resolveSandhed } from './sandhed';
 
@@ -52,14 +52,7 @@ describe('forsaet/quiz start', () => {
   });
 });
 
-describe('shouldAutoGame', () => {
-  it('every 7th, not imposter rounds', () => {
-    expect(shouldAutoGame(7, 3)).toBe(true);
-    expect(shouldAutoGame(14, 3)).toBe(true);
-    expect(shouldAutoGame(70, 3)).toBe(false);
-    expect(shouldAutoGame(10, 3)).toBe(false);
-    expect(shouldAutoGame(7, 1)).toBe(false);
-  });
+describe('randomKind', () => {
   it('picks only implemented kinds', () => {
     for (let i = 0; i < 20; i++) expect(IMPLEMENTED).toContain(randomKind(4, Math.random));
   });

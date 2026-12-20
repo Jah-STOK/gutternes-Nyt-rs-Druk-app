@@ -2,6 +2,7 @@ import { h } from '../render';
 import { hostBtn, waitingFor } from '../game';
 import { isHost } from '../viewModel';
 import type { RoomCtx } from '../types';
+import { flipcupScreen } from './flipcup';
 import { forsaetScreen } from './forsaet';
 import { quizScreen } from './quiz';
 import { gameMenu } from './menu';
@@ -26,6 +27,7 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
     case 'forsaet': body = forsaetScreen(ctx, g, host); break;
     case 'quiz': body = quizScreen(ctx, g, host); break;
     case 'tosandheder': body = tosandhederScreen(ctx, g, host); break;
+    case 'flipcup': body = flipcupScreen(ctx, g, host); break;
     default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
   }
   // Host: the screen's own action buttons (top-level buttons / .actions rows) move into a sticky bar
@@ -39,6 +41,6 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
         h('div', { class: 'host-bar-row' },
           hostBtn(ctx, 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
           ...gameMenu(ctx)))
-    : waitingFor(ctx, 'Venter på værten…');
+    : g.kind === 'flipcup' && g.stage === 'play' ? null : waitingFor(ctx, 'Venter på værten…');
   return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
 }

@@ -1,6 +1,7 @@
 import { h } from './render';
 import { icon } from './icons';
 import { logo } from './logo';
+import { stopConfetti } from './confetti';
 import type { RoomCtx } from './types';
 import { lobbyScreen } from './lobby';
 import { gameScreen } from './game';
@@ -25,13 +26,17 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
     onclick: () => {
       menuOpen = !menuOpen;
       panel.hidden = !menuOpen;
+      if (menuOpen) stopConfetti();
     },
   }, icon('menu', 26));
   return h('header', { class: 'room-head' }, h('span', { class: 'room-tag' }, `Rum ${ctx.code}`), toggle, panel);
 }
 
+let lastPhase = '';
 export function roomScreen(ctx: RoomCtx): HTMLElement {
   const { phase } = ctx.snap.room.state;
+  if (phase !== lastPhase) stopConfetti();
+  lastPhase = phase;
   syncMenu(isHost(ctx.snap, ctx.me), phase);
   const body = phase === 'lobby' ? lobbyScreen(ctx) : gameScreen(ctx);
   return h('main', { class: 'screen' }, roomHeader(ctx), body);

@@ -38,32 +38,39 @@ describe('resultState', () => {
 
 describe('nextState', () => {
   it('draws a normal card', () => {
-    const s = nextState(snap(base()), cards);
+    const s = nextState(snap(base()), cards, () => 0.99);
     expect(s.phase).toBe('card');
     expect(s.round).toBe(4);
   });
 
-  it('starts imposter when next round is a multiple of 10 and >=3 players', () => {
-    const s = nextState(snap({ ...base(), round: 9 }), cards);
+  it('imposter roll hits → imposter round, cards counter and cooldown marker set', () => {
+    const s = nextState(snap(base()), cards, () => 0);
     expect(s.phase).toBe('imposter');
-    expect(s.round).toBe(10);
-    expect(s.imposter).toBeDefined();
+    expect(s.cards).toBe(4);
+    expect(s.lastAutoCard).toBe(4);
   });
 
   it('does not auto-imposter with 2 players', () => {
-    const s = nextState(snap({ ...base(), round: 9 }, [], players.slice(0, 2)), cards);
+    const s = nextState(snap(base(), [], players.slice(0, 2)), cards, () => 0.9);
     expect(s.phase).toBe('card');
   });
 });
 
 describe('games in actions', () => {
-  it('imposter beats game on round 70', () => {
-    const s = nextState(snap({ ...base(), round: 69 }), cards);
-    expect(s.phase).toBe('imposter');
+  it('imposter roll beats the game roll', () => {
+    expect(nextState(snap(base()), cards, () => 0).phase).toBe('imposter');
   });
-  it('round 7 auto-starts an implemented game; other rounds draw cards', () => {
-    expect(nextState(snap({ ...base(), round: 6 }), cards).phase).toBe('game');
-    expect(nextState(snap({ ...base(), round: 7 }), cards).phase).toBe('card');
+  it('game roll hits → an enabled game starts; misses draw cards', () => {
+    const r = [0.9, 0.01, 0];
+    let i = 0;
+    const s = nextState(snap(base()), cards, () => r[i++] ?? 0);
+    expect(s.phase).toBe('game');
+    expect(s.lastAutoGame).toBe(s.game!.kind);
+    expect(nextState(snap(base()), cards, () => 0.99).phase).toBe('card');
+  });
+  it('settings Fra: never auto', () => {
+    const st = { ...base(), settings: { autoChance: 0, imposterChance: 0 } };
+    expect(nextState(snap(st), cards, () => 0).phase).toBe('card');
   });
   it('sandhedResolveState: only after the chosen player answered', () => {
     const st: GameState = { ...base(), phase: 'game', round: 5, game: { kind: 'sandhed', playerId: 'b' } };
@@ -145,25 +152,38 @@ describe('rødsort/kongen host transitions', () => {
 
 describe('cadence on drawn-card counter', () => {
   const ps5 = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id }));
-  it('missing cards falls back to round (v1 compat)', () => {
-    expect(nextState(snap({ ...base(), round: 6 }), cards).phase).toBe('game');
+  it('cooldown blocks an auto event right after one', () => {
+    const st = { ...base(), cards: 6, lastAutoCard: 5 };
+    expect(nextState(snap(st, [], ps5), cards, () => 0).phase).toBe('card');
   });
-  it('mini-game rounds do not shift the rhythm: back to cards after auto-game draws a normal card', () => {
-    let st = nextState(snap({ ...base(), round: 6, cards: 6 }), cards);
+  it('mini-game rounds do not shift the counter: normal draw after auto-game increments cards by 1', () => {
+    let st = nextState(snap({ ...base(), cards: 6 }), cards, (() => { const r = [0.9, 0, 0]; let i = 0; return () => r[i++] ?? 0; })());
     expect(st.phase).toBe('game');
     expect(st.cards).toBe(7);
-    st = { ...st, round: st.round + 5 }; // skips etc. bump round
-    const back = nextState(snap(st), cards);
+    st = { ...st, round: st.round + 5 };
+    const back = nextState(snap(st), cards, () => 0);
     expect(back.phase).toBe('card');
     expect(back.cards).toBe(8);
   });
-  it('imposter still comes at the 10th drawn card despite inflated rounds', () => {
-    const s = nextState(snap({ ...base(), round: 25, cards: 9 }, [], ps5), cards);
-    expect(s.phase).toBe('imposter');
-    expect(s.cards).toBe(10);
-  });
   it('normal draw increments cards', () => {
-    expect(nextState(snap({ ...base(), round: 3, cards: 2 }), cards).cards).toBe(3);
+    expect(nextState(snap({ ...base(), round: 3, cards: 2 }), cards, () => 0.99).cards).toBe(3);
+  });
+});
+
+describe('B1: back to cards after a game', () => {
+  it('never triggers an auto event and restarts the cooldown', async () => {
+    const { backToCardsState } = await import('./actions');
+    const st = { ...base(), phase: 'game' as const, cards: 6, lastAutoCard: 7, game: { kind: 'kongen' as const, deck: [], drawn: [], kings: 0 } };
+    const b = backToCardsState(snap(st), cards, () => 0);
+    expect(b.phase).toBe('card');
+    expect(b.lastAutoCard).toBe(b.cards);
+    // the next three normal draws are protected even with rolls that always hit
+    let cur = b;
+    for (let i = 0; i < 3; i++) {
+      cur = nextState(snap(cur), cards, () => 0);
+      expect(cur.phase).toBe('card');
+    }
+    expect(nextState(snap(cur), cards, () => 0).phase).not.toBe('card');
   });
 });
 

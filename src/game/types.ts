@@ -5,7 +5,7 @@ export function isVoteCard(type: CardType | undefined): boolean {
   return type === 'mest' || type === 'hvem';
 }
 
-import type { GameRound } from './games/types';
+import type { GameKind, GameRound } from './games/types';
 
 export interface Card {
   id: string;
@@ -37,6 +37,16 @@ export interface ImposterRound {
   voting?: boolean;
 }
 
+/** Host-controlled random appearance of mini-games / imposter rounds; missing = defaults (all games, normal). */
+export interface AutoSettings {
+  /** Games allowed to pop up on their own (default: all implemented). */
+  autoGames?: GameKind[];
+  /** Chance per drawn card that a mini-game starts instead (default 0.14). */
+  autoChance?: number;
+  /** Chance per drawn card that an imposter round starts instead (default 0.08). */
+  imposterChance?: number;
+}
+
 export interface GameState {
   /** Version of the host app that last wrote the state (absent in v1). */
   v?: number;
@@ -55,4 +65,8 @@ export interface GameState {
   result?: { loserIds: string[] };
   imposter?: ImposterRound;
   game?: GameRound;
+  settings?: AutoSettings;
+  /** Card counter at the last auto-started game/imposter (cooldown). */
+  lastAutoCard?: number;
+  lastAutoGame?: GameKind;
 }

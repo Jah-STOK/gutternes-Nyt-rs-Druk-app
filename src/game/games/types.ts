@@ -1,4 +1,4 @@
-export type GameKind = 'vandfald' | 'kongen' | 'rodsort' | 'sandhed' | 'forsaet' | 'quiz' | 'tosandheder';
+export type GameKind = 'vandfald' | 'kongen' | 'rodsort' | 'sandhed' | 'forsaet' | 'quiz' | 'tosandheder' | 'flipcup';
 
 export interface VandfaldRound {
   kind: 'vandfald';
@@ -68,4 +68,17 @@ export interface TosandhederRound {
   guesses?: Record<string, number>;
 }
 
-export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound | TosandhederRound;
+/** Team relay. Slot order = player ids (the smaller team's first player appears twice when the count is odd). */
+export interface FlipcupRound {
+  kind: 'flipcup';
+  stage: 'play' | 'done';
+  teamA: string[];
+  teamB: string[];
+  winner?: 'A' | 'B';
+  /** Skipped slot keys: team A slot i = i, team B slot i = 1000 + i. */
+  skipped: number[];
+  /** state.round the landings (answers) belong to. */
+  round: number;
+}
+
+export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound | TosandhederRound | FlipcupRound;

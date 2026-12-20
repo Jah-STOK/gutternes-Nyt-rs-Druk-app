@@ -1,0 +1,277 @@
+import './flipcup.css';
+import { h } from '../render';
+import { icon } from '../icons';
+import { playerChip } from '../chips';
+import { confettiBurst } from '../confetti';
+import { hostBtn } from '../game';
+import { answersFor } from '../viewModel';
+import {
+  TEAM_NAME, activeSlot, judge, landedCount, loserOf, pendulum, powerFromVelocity, randomZone, teamProgress,
+  type Team, type Zone,
+} from '../../game/games/flipcup';
+import type { RoomCtx } from '../types';
+import type { FlipcupRound } from '../../game/games/types';
+import type { Player } from '../../game/types';
+
+const NS = 'http://www.w3.org/2000/svg';
+let lastDone = '';
+/** Landings written this session, so the screen moves on before the realtime echo arrives. */
+const localLand = new Map<string, number>();
+let cache: { key: string; el: HTMLElement } | null = null;
+let curCtx: RoomCtx | null = null;
+
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const members = (g: FlipcupRound, t: Team) => (t === 'A' ? g.teamA : g.teamB);
+
+function cupSvg(): SVGElement {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 120');
+  svg.setAttribute('class', 'fc-cup-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag: string, attrs: Record<string, string>) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    svg.append(e);
+  };
+  add('path', { d: 'M12 8 H88 L78 112 Q77 118 70 118 H30 Q23 118 22 112 Z', fill: '#e11d48' });
+  add('path', { d: 'M15 40 H85 L83 62 H17 Z', fill: '#fff', opacity: '0.92' });
+  add('path', { d: 'M12 8 H88 L87 18 H13 Z', fill: '#be123c' });
+  add('ellipse', { cx: '50', cy: '8', rx: '38', ry: '6', fill: '#7f1d1d' });
+  add('path', { d: 'M24 24 L28 108', stroke: 'rgba(255,255,255,.35)', 'stroke-width': '5', 'stroke-linecap': 'round', fill: 'none' });
+  return svg;
+}
+
+const HINT = 'Swipe koppen opad – eller hold knappen';
+
+/** The active flipper's widget. Cached across re-renders so snapshots don't wipe a flick in progress. */
+function cupWidget(round: number, myId: string, base: number): HTMLElement {
+  let drank = false;
+  let zone: Zone = randomZone();
+  let busy = false;
+  const root = h('div', { class: 'fc-play' });
+  const status = h('p', { class: 'fc-status', 'aria-live': 'polite' }, HINT);
+  const band = h('div', { class: 'fc-band' });
+  const mark = h('div', { class: 'fc-mark' });
+  const gauge = h('div', { class: 'fc-gauge', 'aria-hidden': 'true' }, band, mark);
+  const cup = h('div', { class: 'fc-cup' }, cupSvg());
+  const pop = h('div', { class: 'fc-pop', 'aria-hidden': 'true' });
+  const setZone = () => {
+    band.style.bottom = `${(zone.centre - zone.width / 2) * 100}%`;
+    band.style.height = `${zone.width * 100}%`;
+  };
+  setZone();
+
+  const animate = (res: 'land' | 'hard' | 'soft'): Promise<void> => {
+    if (reduced() || !cup.animate) return Promise.resolve();
+    const kf: Keyframe[] =
+      res === 'land'
+        ? [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-190px) rotate(180deg)', offset: 0.5 }, { transform: 'translateY(0) rotate(360deg)' }]
+        : res === 'hard'
+          ? [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-240px) rotate(260deg)', offset: 0.5 }, { transform: 'translate(70px,0) rotate(450deg)' }]
+          : [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-50px) rotate(-60deg)', offset: 0.5 }, { transform: 'translate(-60px,0) rotate(-90deg)' }];
+    const a = cup.animate(kf, { duration: 600, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+    return a.finished.then(() => undefined, () => undefined);
+  };
+
+  /** Shared by the flick and the hold button. */
+  const attemptFlip = async (power: number): Promise<void> => {
+    if (busy) return;
+    busy = true;
+    const res = judge(power, zone);
+    mark.style.bottom = `${Math.max(0, Math.min(1, power)) * 100}%`;
+    mark.classList.add('on');
+    await animate(res);
+    if (res === 'land') {
+      navigator.vibrate?.(30);
+      pop.textContent = 'KLONK!';
+      pop.classList.add('show');
+      status.textContent = 'Landede! Sender videre…';
+      const k = `${round}:${myId}`;
+      const n = Math.max(base, localLand.get(k) ?? 0) + 1;
+      localLand.set(k, n);
+      curCtx?.actions.answer(String(n));
+      return;
+    }
+    pop.textContent = res === 'hard' ? 'For hårdt!' : 'For blødt!';
+    pop.classList.add('show', 'bad');
+    status.textContent = 'Prøv igen';
+    await new Promise((r) => setTimeout(r, reduced() ? 400 : 900));
+    cup.getAnimations?.().forEach((a) => a.cancel());
+    pop.classList.remove('show', 'bad');
+    mark.classList.remove('on');
+    zone = randomZone();
+    setZone();
+    status.textContent = HINT;
+    busy = false;
+  };
+
+  // Flick: pointer samples of the last ~80ms → upward velocity.
+  let samples: { t: number; y: number }[] = [];
+  cup.addEventListener('pointerdown', (e) => {
+    if (busy) return;
+    samples = [{ t: performance.now(), y: e.clientY }];
+    try { cup.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+  });
+  cup.addEventListener('pointermove', (e) => {
+    if (samples.length) samples.push({ t: performance.now(), y: e.clientY });
+  });
+  cup.addEventListener('pointerup', (e) => {
+    if (!samples.length) return;
+    samples.push({ t: performance.now(), y: e.clientY });
+    const last = samples[samples.length - 1];
+    const first = samples.filter((s) => last.t - s.t <= 80)[0];
+    samples = [];
+    const v = (first.y - last.y) / Math.max(1, last.t - first.t);
+    if (v < 0.12) { status.textContent = 'Swipe hurtigere opad!'; return; }
+    void attemptFlip(powerFromVelocity(v));
+  });
+  cup.addEventListener('pointercancel', () => { samples = []; });
+
+  // Fallback: press-and-hold pendulum.
+  let raf = 0;
+  let t0 = 0;
+  let holdPower = 0;
+  const tick = (now: number) => {
+    holdPower = pendulum(now - t0);
+    mark.style.bottom = `${holdPower * 100}%`;
+    raf = requestAnimationFrame(tick);
+  };
+  const hold = h('button', { class: 'big fc-hold', type: 'button' }, icon('bolt', 22), 'Hold for kraft');
+  hold.addEventListener('pointerdown', (e) => {
+    if (busy) return;
+    e.preventDefault();
+    try { hold.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    t0 = performance.now();
+    mark.classList.add('on');
+    raf = requestAnimationFrame(tick);
+  });
+  const letGo = () => {
+    if (!raf) return;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    void attemptFlip(holdPower);
+  };
+  hold.addEventListener('pointerup', letGo);
+  hold.addEventListener('pointercancel', letGo);
+  hold.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const scene = h('div', { class: 'fc-scene' }, gauge, h('div', { class: 'fc-stage' }, pop, cup, h('div', { class: 'fc-table' })));
+  const show = () => {
+    root.replaceChildren(
+      drank
+        ? h('div', null, scene, status, hold)
+        : h('div', { class: 'fc-bund' },
+            h('div', { class: 'fc-big' }, 'Din tur!'),
+            h('h2', { class: 'fc-title' }, 'Bund din kop!'),
+            h('p', { class: 'hint center' }, 'Først skal koppen bundes – så må du flippe.'),
+            h('button', { class: 'big fc-bundbtn', type: 'button', onclick: () => { drank = true; show(); } }, icon('glass', 24), 'Jeg har bundet')),
+    );
+  };
+  show();
+  return root;
+}
+
+function board(ctx: RoomCtx, g: FlipcupRound, answers: { player_id: string; round: number; value: string }[]): HTMLElement {
+  const byId = new Map<string, Player>(ctx.snap.players.map((p) => [p.id, p]));
+  const col = (t: Team) => {
+    const o = members(g, t);
+    const prog = teamProgress(g, t, answers);
+    const act = activeSlot(g, t, answers);
+    const seen = new Map<string, number>();
+    const slots = o.map((id, i) => {
+      const n = (seen.get(id) ?? 0) + 1;
+      seen.set(id, n);
+      const p = byId.get(id) ?? { id, name: 'Væk' };
+      const twice = o.filter((x) => x === id).length > 1;
+      return h('div', { class: 'fc-slot' + (i < prog ? ' done' : '') + (i === act ? ' active' : '') },
+        h('span', { class: 'fc-tick' }, i < prog ? '✓' : String(i + 1)),
+        h('span', { class: 'fc-who' },
+          h('span', { class: 'fc-name' + (id === ctx.me ? ' me' : ''), title: p.name }, p.name),
+          twice ? h('span', { class: 'fc-x2' }, `${n}/2 flip`) : null));
+    });
+    return h('div', { class: `fc-col fc-col--${t.toLowerCase()}` },
+      h('div', { class: 'fc-colhead' }, h('strong', null, TEAM_NAME[t]), h('span', { class: 'fc-count' }, `${prog}/${o.length}`)),
+      slots);
+  };
+  return h('div', { class: 'fc-board' }, col('A'), col('B'));
+}
+
+function doubles(ctx: RoomCtx, g: FlipcupRound): string[] {
+  const out: string[] = [];
+  for (const o of [g.teamA, g.teamB]) {
+    const id = o.find((x) => o.indexOf(x) !== o.lastIndexOf(x));
+    const p = id && ctx.snap.players.find((q) => q.id === id);
+    if (p) out.push(`${p.name} flipper 2 gange`);
+  }
+  return out;
+}
+
+export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTMLElement[] {
+  curCtx = ctx;
+  const byId = new Map(ctx.snap.players.map((p) => [p.id, p]));
+  const name = (id: string) => byId.get(id)?.name ?? 'Væk';
+  const head = h('div', { class: 'card-type' }, icon('cup', 22), 'Flip the cup');
+  const raw = answersFor(ctx.snap, g.round);
+  // Overlay my own just-written landings so the relay moves on immediately.
+  const mineLocal = localLand.get(`${g.round}:${ctx.me}`) ?? 0;
+  const answers = mineLocal > landedCount(raw, ctx.me, g.round)
+    ? [...raw.filter((a) => a.player_id !== ctx.me), { player_id: ctx.me, round: g.round, value: String(mineLocal) }]
+    : raw;
+
+  if (g.stage === 'done' && g.winner) {
+    cache = null;
+    const w = g.winner;
+    const l = loserOf(w);
+    const key = `${g.round}:${w}`;
+    if (key !== lastDone) setTimeout(() => confettiBurst({ count: 140 }), 0);
+    lastDone = key;
+    const mine = members(g, w).includes(ctx.me);
+    const losers = [...new Set(members(g, l))].map((id) => byId.get(id)).filter((p): p is Player => !!p);
+    return [
+      h('div', { class: `card card--flipcup fc-win fc-win--${w.toLowerCase()}` }, head,
+        h('div', { class: 'card-text' }, `${TEAM_NAME[w]} vinder!`),
+        h('p', { class: 'quip' }, mine ? 'Jeres kop står stolt – skål!' : 'Flot kæmpet – næste gang!')),
+      h('div', { class: 'verdict' }, `${TEAM_NAME[l]} taber – drik 3 tår hver`),
+      h('div', { class: 'losers' }, losers.map((p) => playerChip(p, { me: p.id === ctx.me }))),
+      ...(host ? [hostBtn(ctx, 'Omkamp', () => ctx.actions.flipcupRematch(), 'big', false, 'rotate-cw')] : []),
+    ];
+  }
+
+  const myTeam: Team | null = g.teamA.includes(ctx.me) ? 'A' : g.teamB.includes(ctx.me) ? 'B' : null;
+  const act = myTeam ? activeSlot(g, myTeam, answers) : -1;
+  const imActive = !!myTeam && act !== -1 && members(g, myTeam)[act] === ctx.me;
+
+  const out: HTMLElement[] = [];
+  if (imActive && myTeam) {
+    const key = `${g.round}:${myTeam}:${act}`;
+    if (!cache || cache.key !== key) cache = { key, el: cupWidget(g.round, ctx.me, landedCount(raw, ctx.me, g.round)) };
+    out.push(h('div', { class: `card card--flipcup fc-me fc-me--${myTeam.toLowerCase()}` }, head,
+      h('div', { class: 'card-text' }, TEAM_NAME[myTeam])), cache.el);
+  } else {
+    cache = null;
+    let line = 'Du er tilskuer i denne runde';
+    if (myTeam) {
+      const o = members(g, myTeam);
+      const mineAt = act === -1 ? -1 : o.indexOf(ctx.me, act);
+      if (act === -1) line = 'Jeres hold er færdigt – hep!';
+      else if (mineAt === -1) line = `${name(o[act])} flipper`;
+      else if (mineAt - act === 1) line = `${name(o[act])} flipper – du er næste!`;
+      else line = `${name(o[act])} flipper – ${mineAt - act} foran dig`;
+    }
+    out.push(h('div', { class: `card card--flipcup${myTeam ? ` fc-me fc-me--${myTeam.toLowerCase()}` : ''}` }, head,
+      h('div', { class: 'card-text' }, line),
+      h('p', { class: 'quip' }, 'Fyld en lille tår i koppen – det er et kapløb, ikke en druk-konkurrence.')));
+  }
+  out.push(board(ctx, g, answers));
+  const dbl = doubles(ctx, g);
+  if (dbl.length) out.push(h('p', { class: 'hint center' }, `${dbl.join(' · ')} – så begge hold lander lige mange gange`));
+  out.push(h('p', { class: 'hint center' }, 'Bund koppen, så flip den. Første hold med alle landet vinder – taberne drikker 3 tår.'));
+  if (host) {
+    for (const t of ['A', 'B'] as Team[]) {
+      const a = activeSlot(g, t, answers);
+      if (a === -1) continue;
+      out.push(hostBtn(ctx, `Spring over ${name(members(g, t)[a])}`, () => ctx.actions.flipcupSkip(t), `ghost fc-skip fc-skip--${t.toLowerCase()}`, false, 'next'));
+    }
+  }
+  return out;
+}
