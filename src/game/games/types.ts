@@ -1,4 +1,4 @@
-export type GameKind = 'vandfald' | 'kongen' | 'rodsort' | 'sandhed' | 'forsaet' | 'quiz';
+export type GameKind = 'vandfald' | 'kongen' | 'rodsort' | 'sandhed' | 'forsaet' | 'quiz' | 'tosandheder';
 
 export interface VandfaldRound {
   kind: 'vandfald';
@@ -55,4 +55,17 @@ export interface QuizRound {
   picks?: Record<string, string>[];
 }
 
-export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound;
+export interface TosandhederRound {
+  kind: 'tosandheder';
+  /** Shuffled player ids; everybody tells once. */
+  order: string[];
+  idx: number;
+  stage: 'tell' | 'reveal';
+  /** state.round of each teller (index = idx); the teller's and the guessers' answers use it. */
+  rounds: number[];
+  /** Locked at reveal: the number of the lie (1-3) and each guesser's pick. */
+  lie?: number;
+  guesses?: Record<string, number>;
+}
+
+export type GameRound = VandfaldRound | KongenRound | RodSortRound | SandhedRound | ForsaetRound | QuizRound | TosandhederRound;

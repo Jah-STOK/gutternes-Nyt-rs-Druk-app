@@ -6,15 +6,16 @@ import { initRodSort } from './rodsort';
 import { initQuiz } from './quiz';
 import { initSandhed } from './sandhed';
 import type { GameKind } from './types';
+import { initTosandheder } from './tosandheder';
 import { initVandfald } from './vandfald';
 
 type Rng = () => number;
 
-export const ALL_KINDS: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz'];
+export const ALL_KINDS: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz', 'tosandheder'];
 /** Kinds with working logic and screens. Later tasks extend this list. */
-export const IMPLEMENTED: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz'];
+export const IMPLEMENTED: GameKind[] = ['vandfald', 'kongen', 'rodsort', 'sandhed', 'forsaet', 'quiz', 'tosandheder'];
 
-const MIN: Record<GameKind, number> = { vandfald: 2, kongen: 2, rodsort: 2, sandhed: 2, forsaet: 3, quiz: 2 };
+const MIN: Record<GameKind, number> = { vandfald: 2, kongen: 2, rodsort: 2, sandhed: 2, forsaet: 3, quiz: 2, tosandheder: 3 };
 const LABEL: Record<GameKind, string> = {
   vandfald: 'Vandfald',
   kongen: 'Kongens bæger',
@@ -22,6 +23,7 @@ const LABEL: Record<GameKind, string> = {
   sandhed: 'Sandhed eller konsekvens',
   forsaet: 'Nytårsforsæt',
   quiz: 'Nytårsquiz',
+  tosandheder: 'To sandheder og en løgn',
 };
 
 export function minPlayers(kind: GameKind): number {
@@ -60,6 +62,7 @@ export function startGame(state: GameState, kind: GameKind, players: Player[], r
     : kind === 'kongen' ? initKongen(rng)
     : kind === 'rodsort' ? initRodSort(players, rng)
     : kind === 'forsaet' ? initForsaet()
+    : kind === 'tosandheder' ? initTosandheder(players, rng, state.round + 1)
     : kind === 'quiz' ? initQuiz(rng, state.round + 1)
     : initSandhed(players, rng);
   return { ...state, phase: 'game', round: state.round + 1, current: undefined, result: undefined, imposter: undefined, game };
