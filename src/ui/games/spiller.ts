@@ -16,7 +16,7 @@ export function spillerCard(ctx: RoomCtx, cur: NonNullable<GameState['current']>
       head,
       h('div', { class: 'sp-burst', 'aria-hidden': 'true' }, '🍻 🎉 🍻'),
       h('div', { class: 'card-text sp-name' }, `${(name ?? 'Nogen').toLocaleUpperCase('da')} – BUNDER!`),
-      h('div', { class: 'card-sub sp-sub' }, sipsLabel(sc.sips)));
+      h('div', { class: 'card-sub sp-sub' }, 'Hele glasset – 10 tår i bund'));
   }
   return h('div', { class: `card card--spiller ${cls}` },
     head,

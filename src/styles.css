@@ -158,7 +158,7 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
   background: var(--glass-solid); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 999px;
   font: inherit; font-family: var(--font-head); font-weight: 700; color: var(--fg); text-align: left; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
-.chip-name { flex: 1; min-width: 0; overflow: hidden; line-height: 1.05; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.chip-name { flex: 1; min-width: 0; overflow: hidden; line-height: 1.05; overflow-wrap: break-word; hyphens: manual; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .chip-name.long { font-size: 16px; }
 .rules .avatar, .losers .avatar { width: 36px; height: 36px; font-size: 14px; }
 .chip-crown { flex: none; display: inline-flex; color: var(--gold); }
