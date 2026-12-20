@@ -25,7 +25,7 @@ const pairs = [...root.matchAll(/--c-([a-z]+):\s*(#[0-9a-fA-F]{6});\s*--f-\1:\s*
 describe('pop palette (src/styles.css :root)', () => {
   it('declares every card type and mini-game', () => {
     const names = pairs.map((p) => p.name);
-    for (const n of ['mest', 'hvem', 'udfordring', 'aldrig', 'regel', 'imposter', 'vandfald', 'sandhed', 'konsekvens', 'kongen', 'rodsort', 'forsaet', 'quiz', 'tosandheder', 'right', 'wrong']) {
+    for (const n of ['mest', 'hvem', 'udfordring', 'aldrig', 'regel', 'drikhvis', 'imposter', 'vandfald', 'sandhed', 'konsekvens', 'kongen', 'rodsort', 'forsaet', 'quiz', 'tosandheder', 'right', 'wrong']) {
       expect(names, n).toContain(n);
     }
   });

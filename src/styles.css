@@ -191,6 +191,8 @@ button.chip:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: tra
 .card--hvem { --cc: var(--c-hvem); --cf: var(--f-hvem); }
 .card--udfordring { --cc: var(--c-udfordring); --cf: var(--f-udfordring); }
 .card--aldrig { --cc: var(--c-aldrig); --cf: var(--f-aldrig); }
+.card--drikhvis { --cc: var(--c-drikhvis); --cf: var(--f-drikhvis); }
+.card-sub { margin-top: 14px; font-family: var(--font-head); font-size: 18px; font-weight: 600; opacity: 0.85; }
 .card--regel { --cc: var(--c-regel); --cf: var(--f-regel); }
 .card--imposter { --cc: var(--c-imposter); --cf: var(--f-imposter); padding: 12px; margin-top: 0; }
 .card--imposter .card-type { position: static; rotate: none; box-shadow: none; border: 0; background: none; padding: 0; justify-content: center; letter-spacing: 0.12em; }
@@ -249,6 +251,7 @@ button.pick[aria-pressed='true'] { background: var(--gold); color: var(--ink); b
 .card-row--hvem { --cc: var(--c-hvem); }
 .card-row--udfordring { --cc: var(--c-udfordring); }
 .card-row--aldrig { --cc: var(--c-aldrig); }
+.card-row--drikhvis { --cc: var(--c-drikhvis); }
 .card-row--regel { --cc: var(--c-regel); }
 .card-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .card-row .tag { font-family: var(--font-head); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cc); }

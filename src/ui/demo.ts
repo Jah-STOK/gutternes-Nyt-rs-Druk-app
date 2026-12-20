@@ -124,6 +124,8 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
     quiz: [{ ...base, phase: 'game', round: 37, game: quizDemo(q.get('s')) }, []],
     hvem: [{ ...base, phase: 'card', round: 8, cards: 8, current: { card: { id: 'hvem-01', type: 'hvem', text: 'x' },
       text: 'Hvem i dette rum ville sælge os alle for en gratis kebab kl. 04?', targets: [] }, rules: [] }, votes(5, 8, (i) => `p${i % 3}`)],
+    drikhvis_kort: [{ ...base, phase: 'card', round: 9, cards: 9, current: { card: { id: 'drikhvis-0', type: 'drikhvis', text: 'x' },
+      text: 'Drik hvis du har ghostet nogen', targets: [] }, rules: [] }, []],
     regler: [{ ...base, phase: 'card', round: 12, cards: 12, lastRuleCard: 12,
       rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 99, untilCard: 14 }, { text: 'Drik med venstre hånd', untilRound: 99, untilCard: 12 }],
       expiredRules: ['Man må ikke sige "nej"'],

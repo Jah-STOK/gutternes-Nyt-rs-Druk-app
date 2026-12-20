@@ -100,9 +100,26 @@ export function drawNext(
     }
     return idx;
   };
+  // Same type at most twice in a row (only enforced while another playable type exists).
+  const recent = state.recentTypes ?? [];
+  const lastType = recent[recent.length - 1];
+  const blockedType =
+    recent.length >= 2 && recent[recent.length - 2] === lastType &&
+    cards.some((x) => x.type !== lastType && playable(x.id) && !(skipRegel && x.type === 'regel'))
+      ? lastType
+      : undefined;
   const notRegel = (id: string) => playable(id) && byId.get(id)!.type !== 'regel';
-  let idx = skipRegel ? select(notRegel) : select(playable);
-  // Never deadlock: if only regel cards can be played, draw one anyway.
+  const okType = (id: string) => byId.get(id)!.type !== blockedType;
+  const strict = skipRegel ? (id: string) => notRegel(id) && okType(id) : (id: string) => playable(id) && okType(id);
+  // Prefer a drikhvis statement that was not just played in the mini-game (no side effects if none is left).
+  const fresh = (id: string) => {
+    const c2 = byId.get(id)!;
+    return c2.type !== 'drikhvis' || !(state.drikhvisUsed ?? []).includes(Number(c2.id.split('-')[1]));
+  };
+  let idx = deck.findIndex((id) => strict(id) && fresh(id));
+  if (idx === -1) idx = select(strict);
+  // Regel cooldown beats the type rule; never deadlock: a regel is drawn if nothing else can be.
+  if (idx === -1 && skipRegel) idx = select(notRegel);
   if (idx === -1) idx = select(playable);
   if (idx === -1) throw new Error('Ingen kort kan spilles med det antal spillere');
 
@@ -139,6 +156,7 @@ export function drawNext(
     current: { card, text, targets },
     rules,
     lastRuleCard,
+    recentTypes: [...recent, card.type].slice(-2),
     expiredRules,
     result: undefined,
     imposter: undefined,

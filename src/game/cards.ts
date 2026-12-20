@@ -1,4 +1,8 @@
 import type { Card } from './types';
+import { STATEMENTS } from './games/drikhvisContent';
+
+/** Plain "Drik hvis du …" cards: every second mini-game statement (single source: drikhvisContent). Id = statement index. */
+const DRIKHVIS_CARDS: Card[] = STATEMENTS.flatMap((text, i) => (i % 2 === 0 ? [{ id: `drikhvis-${i}`, type: 'drikhvis' as const, text }] : []));
 
 export const DEFAULT_CARDS: Card[] = [
   { id: 'mest-01', type: 'mest', text: "Hvem er mest tilbøjelig til at sove igennem tolvslagene og vågne kl. 00.40 med en kransekagering siddende i håret?" },
@@ -261,4 +265,5 @@ export const DEFAULT_CARDS: Card[] = [
   { id: 'regel-50', type: 'regel', text: "Alle skal tale som en ægte nytårsvært. Mangler man entusiasme, 1 tår.", rounds: 5 },
   { id: 'regel-51', type: 'regel', text: "Man må kun drikke, når en anden har skålet med én. Ellers 2 tår.", rounds: 5 },
   { id: 'regel-52', type: 'regel', text: "Man må ikke sige \"nytår\". Fejl = 1 tår og et nytårsforsæt højt.", rounds: 5 },
+  ...DRIKHVIS_CARDS,
 ];

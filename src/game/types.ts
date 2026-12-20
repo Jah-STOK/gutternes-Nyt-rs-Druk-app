@@ -1,4 +1,4 @@
-export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel';
+export type CardType = 'mest' | 'hvem' | 'udfordring' | 'aldrig' | 'regel' | 'drikhvis';
 
 /** Cards where everybody votes on a player. */
 export function isVoteCard(type: CardType | undefined): boolean {
@@ -69,6 +69,8 @@ export interface GameState {
   /** Card counter at the last auto-started game/imposter (cooldown). */
   lastAutoCard?: number;
   lastAutoGame?: GameKind;
+  /** Types of the last (up to 2) drawn normal cards; missing = no history. Auto-events leave it untouched. */
+  recentTypes?: CardType[];
   /** "Drik hvis…" statement indexes already shown in this room (no repeats across rounds). */
   drikhvisUsed?: number[];
 }

@@ -18,6 +18,7 @@ export const PICKER: [CardType, string][] = [
   ['udfordring', 'Udfordring'],
   ['aldrig', 'Jeg har aldrig…'],
   ['regel', 'Regel'],
+  ['drikhvis', 'Drik hvis…'],
 ];
 
 const LABELS = Object.fromEntries(PICKER) as Record<string, string>;

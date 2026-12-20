@@ -135,7 +135,7 @@ export function hostGoneBox(ctx: RoomCtx): HTMLElement {
   );
 }
 
-const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles' };
+const TYPE_ICON: Record<string, IconName> = { mest: 'bolt', hvem: 'users', udfordring: 'dice', aldrig: 'eye', regel: 'sparkles', drikhvis: 'glass' };
 let lastCardKey = '';
 let lastResultKey = '';
 
@@ -167,6 +167,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '') },
     h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
     h('div', { class: 'card-text' }, cur.text),
+    cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
   );
   const parts: (HTMLElement | HTMLElement[] | null)[] = [
     h('p', { class: 'hint center' }, `Kort ${st.round}`),

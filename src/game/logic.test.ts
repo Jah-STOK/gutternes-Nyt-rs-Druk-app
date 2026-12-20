@@ -304,3 +304,57 @@ describe('ruleCardsLeft / removeRule', () => {
     expect(removeRule(base, 'zzz')).toBe(base);
   });
 });
+
+describe('max two of the same type in a row', () => {
+  const mk = (type: Card['type'], n: number): Card[] => Array.from({ length: n }, (_, i) => ({ id: `${type}-${i}`, type, text: `${type} ${i}` }));
+  const run = (pool: Card[], seed: number, draws: number, ps: Player[] = players): string[] => {
+    const rng = mulberry32(seed);
+    let s = newGame(pool, rng);
+    const types: string[] = [];
+    for (let i = 0; i < draws; i++) {
+      s = drawNext(s, pool, ps, rng);
+      types.push(s.current!.card.type);
+    }
+    return types;
+  };
+  const maxRun = (t: string[]) => {
+    let best = 0, cur = 0;
+    t.forEach((x, i) => { cur = i && t[i - 1] === x ? cur + 1 : 1; best = Math.max(best, cur); });
+    return best;
+  };
+
+  it('holds over 2000 draws of the real deck', async () => {
+    const { DEFAULT_CARDS } = await import('./cards');
+    for (const seed of [1, 2, 3]) expect(maxRun(run(DEFAULT_CARDS, seed, 2000))).toBeLessThanOrEqual(2);
+  });
+  it('holds with a heavily skewed deck', () => {
+    const pool = [...mk('mest', 40), ...mk('aldrig', 2), ...mk('udfordring', 3)];
+    for (const seed of [1, 2, 3, 4]) expect(maxRun(run(pool, seed, 2000))).toBeLessThanOrEqual(2);
+  });
+  it('allows repeats when only one type is playable', () => {
+    const t = run(mk('mest', 10), 5, 50);
+    expect(t.every((x) => x === 'mest')).toBe(true);
+  });
+  it('old states without history still draw, and history is kept across auto-events', () => {
+    const pool = [...mk('mest', 5), ...mk('aldrig', 5)];
+    const rng = mulberry32(9);
+    let s = newGame(pool, rng);
+    expect(s.recentTypes).toBeUndefined();
+    s = drawNext(s, pool, players, rng);
+    expect(s.recentTypes).toHaveLength(1);
+    const after = { ...s, phase: 'game' as const, current: undefined };
+    expect(drawNext(after, pool, players, rng).recentTypes).toHaveLength(2);
+  });
+  it('drikhvis cards use the shared statement pool and skip recently played statements', async () => {
+    const { DEFAULT_CARDS } = await import('./cards');
+    const { STATEMENTS } = await import('./games/drikhvisContent');
+    const dh = DEFAULT_CARDS.filter((c) => c.type === 'drikhvis');
+    expect(dh.length).toBeGreaterThanOrEqual(40);
+    for (const c of dh) expect(STATEMENTS).toContain(c.text);
+    const used = dh.slice(0, dh.length - 1).map((c) => Number(c.id.split('-')[1]));
+    const only = dh;
+    const rng = mulberry32(4);
+    const s = drawNext({ ...newGame(only, rng), drikhvisUsed: used }, only, players, rng);
+    expect(s.current!.card.id).toBe(dh[dh.length - 1].id);
+  });
+});
