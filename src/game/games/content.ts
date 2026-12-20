@@ -37,12 +37,12 @@ export const SANDHED: string[] = [
 /** {spiller} is replaced with another player's name. */
 export const KONSEKVENS: string[] = [
   "Lav din bedste imitation af {spiller} i 20 sekunder. Gruppen bedømmer, om det rammer plet – hvis ikke: 2 tår.",
-  "Drik tre små slurke, mens du holder øjenkontakt med {spiller} – uden at grine. Griner du, drikker du en slurk mere.",
+  "Drik tre små tår, mens du holder øjenkontakt med {spiller} – uden at grine. Griner du, drikker du en tår mere.",
   "Skriv en nytårshilsen til din værste lærer fra skolen og læs den højt. Den sendes ALDRIG.",
   "Sig noget oprigtigt sødt om alle i rummet, ét ad gangen – uden at sige \"men\".",
   "Lad {spiller} vælge titlen på din selvbiografi. Du skal læse den højt som en forfatter på en bestsellerliste.",
-  "Dans uden musik i et helt minut, som om du var i musikvideo til en sang om kransekage.",
-  "Tal som en nyhedsoplæser fra TV Avisen resten af runden. Alt er \"breaking news\".",
+  "Dans uden musik i et helt minut, som om du var med i en musikvideo til en sang om kransekage.",
+  "Tal som en nyhedsoplæser fra TV-Avisen resten af runden. Alt er \"breaking news\".",
   "Giv {spiller} en nakkemassage i 30 sekunder – hvis {spiller} har lyst. Ellers drikker du 1 tår.",
   "Fortæl en historie, hvor hvert ord skal starte med bogstavet N – ellers drikker du 1 tår.",
   "Hold en nytårstale til nationen i 30 sekunder, med fuld alvor og et ærligt løfte, du ved, du ikke holder.",
@@ -50,7 +50,7 @@ export const KONSEKVENS: string[] = [
   "Gruppen vælger en akavet pose, som du holder i 30 sekunder. Griner nogen, drikker de 1 tår.",
   "Gå som en pingvin rundt om bordet, mens alle råber \"hygge!\".",
   "Sig dit mellemnavn og dit værste kælenavn fra skolen højt.",
-  "Lad {spiller} tegne et lille mærke på din arm med en kuglepen. Vask-ud-pen, tak.",
+  "Lad {spiller} tegne et lille mærke på din arm med en kuglepen. Brug en vaskbar pen, tak.",
   "Syng første vers af en julesang så højt og dramatisk, du kan – som om det var Eurovision.",
   "Hold en minuts tavshed, mens alle andre prøver at få dig til at grine. Griner du, drikker du 1 tår.",
   "Vis gruppen din sidst brugte emoji og forklar, hvorfor den er din – eller drik 3 tår.",
@@ -65,5 +65,5 @@ export const KONSEKVENS: string[] = [
   "Lad {spiller} bestemme, hvordan du skal drikke din næste tår – inden for rimelighedens grænser.",
   "Vis et talent, som ingen af os kender til – eller et, du IKKE har, med fuld selvtillid.",
   "Giv en pantomime af din værste nytårsaften nogensinde. Gruppen gætter.",
-  "Sig alfabetet baglæns så langt, du kan – hver fejl er en lille slurk.",
+  "Sig alfabetet baglæns så langt, du kan – hver fejl er en lille tår.",
 ];

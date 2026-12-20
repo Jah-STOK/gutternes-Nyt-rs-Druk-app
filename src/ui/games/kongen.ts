@@ -30,6 +30,6 @@ export function kongenScreen(ctx: RoomCtx, g: KongenRound, host: boolean): HTMLE
   } else if (host) {
     out.push(hostBtn(ctx, 'Træk kort', () => ctx.actions.kongenDraw(), 'big', false, 'cards'));
   }
-  if (!done) out.push(h('p', { class: 'hint center' }, 'Den der sidder for tur trækker – værten trykker'));
+  if (!done) out.push(h('p', { class: 'hint center' }, 'Den, der står for tur, trækker – værten trykker'));
   return out;
 }

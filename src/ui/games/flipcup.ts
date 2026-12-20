@@ -42,7 +42,7 @@ function cupSvg(): SVGElement {
   return svg;
 }
 
-const SIP = 'Kun en lille tår i koppen – det er et kapløb, ikke en druk-konkurrence.';
+const SIP = 'Kun en lille tår i koppen – det er et kapløb, ikke en drukkonkurrence.';
 const HINT = 'Swipe koppen opad – eller hold knappen';
 
 /** The active flipper's widget. Cached across re-renders so snapshots don't wipe a flick in progress. */

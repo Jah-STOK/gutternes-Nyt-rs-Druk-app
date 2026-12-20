@@ -107,7 +107,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
                   });
                 },
               }, icon('trash', 20), 'Slet')))
-        : [h('li', { class: 'hint' }, 'Ingen kort endnu – skriv jeres første internal joke ovenfor')]),
+        : [h('li', { class: 'hint' }, 'Ingen kort endnu – skriv jeres første interne joke ovenfor')]),
     );
   };
   const load = () =>

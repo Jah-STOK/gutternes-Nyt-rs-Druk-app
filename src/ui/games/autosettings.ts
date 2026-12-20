@@ -73,6 +73,6 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
     h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Lege dukker op tilfældigt midt i kortene'),
     segmented(ctx, 'Hvor ofte lege dukker op', gl, GAME_CHANCE, 'autoChance'),
     h('div', { class: 'auto-rows' }, rows),
-    h('h3', { class: 'auto-h' }, 'Imposter-runder'),
+    h('h3', { class: 'auto-h' }, 'Imposterrunder'),
     segmented(ctx, 'Hvor ofte imposter-runder dukker op', il, IMPOSTER_CHANCE, 'imposterChance'));
 }

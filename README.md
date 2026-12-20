@@ -6,13 +6,13 @@ Spillet ligger her: https://jah-stok.github.io/gutternes-Nyt-rs-Druk-app/
 
 ## Sådan spiller I
 
-1. Den ene trykker **Opret spil** og får en 4-bogstavs kode.
+1. Den ene trykker **Opret spil** og får en kode på 4 bogstaver.
 2. De andre åbner siden og trykker **Deltag** og skriver koden.
 3. Værten styrer runden. Der kan være op til 20 spillere.
-4. Imposter-runde: alle får samme ord, undtagen imposteren, der kun får kategorien. Find ud af hvem.
+4. Imposterrunde: alle får samme ord, undtagen imposteren, der kun får kategorien. Find ud af hvem.
 
 Hvis en anden overtager som vært, skal vedkommende have åbnet Vores kort med kodeordet, ellers kommer jeres egne kort ikke med.
-5. **Vores kort**: skriv jeres egne interne jokes med et fælles kodeord (mindst 6 tegn). Del kodeordet kun med vennerne.
+5. **Vores kort**: skriv jeres egne interne jokes med et fælles kodeord (mindst 10 tegn). Del kodeordet kun med vennerne.
 
 Mistede du forbindelsen, eller låste telefonen? Åbn siden igen, så kommer du tilbage i samme spil.
 

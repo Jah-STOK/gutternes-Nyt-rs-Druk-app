@@ -251,8 +251,8 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       { class: 'game' },
       head,
       h('p', { class: 'center' }, round.imposterIds.length > 1
-        ? `Stem på den du mistænker mest – de ${round.imposterIds.length} med flest stemmer er ude`
-        : 'Stem på den du mistænker mest'),
+        ? `Stem på den, du mistænker mest – de ${round.imposterIds.length} med flest stemmer er ude`
+        : 'Stem på den, du mistænker mest'),
       voteBlock(ctx),
       host ? h('div', { class: 'actions' }, forceBtn(ctx, 'Vis nu', () => ctx.actions.showResult())) : waitingFor(ctx, 'Resultatet vises, når alle har stemt…'),
     );

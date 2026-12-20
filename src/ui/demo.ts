@@ -97,7 +97,7 @@ function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
     return [{ player_id: 'p2', round: 41, value: '2' }, ...['p4', 'p1', 'p6', 'p3'].map((id, i) => ({ player_id: id, round: 41, value: String((i % 3) + 1) }))];
   }
   if (name === 'forsaet') {
-    const texts = ['Holde op med at sige "bare én til"', 'Lære at lave kransekage selv', 'Aldrig mere svare på mails efter kl. 20', 'Løbe en tur hver dag – ihvert fald i januar'];
+    const texts = ['Holde op med at sige "bare én til"', 'Lære at lave kransekage selv', 'Aldrig mere svare på mails efter kl. 20', 'Løbe en tur hver dag – i hvert fald i januar'];
     if (s === 'skriv') return [{ player_id: 'p1', round: 30, value: texts[0] }, { player_id: 'p4', round: 30, value: texts[1] }];
     return ['p2', 'p4', 'p1', 'p6'].map((id, i) => ({ player_id: id, round: 30, value: texts[i] }));
   }
@@ -137,7 +137,7 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
       rules: [], result: { loserIds: ['p1', 'p3'] } }, []],
     udfordring: [{ ...base, phase: 'card', round: 4, rules: [{ text: 'Drik med venstre hånd', untilRound: 8 }],
       current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
-        text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+        text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 tår.', targets: ['p0'] } }, []],
     aldrig: [{ ...base, phase: 'card', round: 5,
       current: { card: { id: 'a1', type: 'aldrig', text: 'x' }, text: 'Jeg har aldrig sendt en sms til min eks nytårsaften', targets: [] } }, []],
     regel: [{ ...base, phase: 'card', round: 6, rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 11 }],
@@ -168,18 +168,18 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
     regler: [{ ...base, phase: 'card', round: 12, cards: 12, lastRuleCard: 12,
       rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 99, untilCard: 14 }, { text: 'Drik med venstre hånd', untilRound: 99, untilCard: 12 }],
       expiredRules: ['Man må ikke sige "nej"'],
-      current: { card: { id: 'u1', type: 'udfordring', text: 'x' }, text: 'Mikkel laver sit bedste hanegal. Nægger han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+      current: { card: { id: 'u1', type: 'udfordring', text: 'x' }, text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 tår.', targets: ['p0'] } }, []],
     tosandheder: [{ ...base, phase: 'game', round: 41, game: tosDemo(q.get('s')) }, []],
     flipcup: [{ ...base, phase: 'game', round: 50, game: q.get('s') === 'done' ? { ...fcDemo(), stage: 'done', winner: 'A' } : fcDemo() }, []],
     drikhvis: [{ ...base, phase: 'game', round: 60, game: dhDemo(q.get('s')) }, []],
     menu: [{ ...base, phase: 'card', round: 3, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
-      text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+      text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 tår.', targets: ['p0'] } }, []],
     giv: [givState(false), []],
     'giv-wait': [givState(false), []],
     'giv-host': [givState(false), []],
     'giv-done': [givState(true), []],
     klar: [{ ...base, phase: 'card', round: 4, cards: 4, current: { card: { id: 'u1', type: 'udfordring', text: 'x' },
-      text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 slurke.', targets: ['p0'] } }, []],
+      text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 tår.', targets: ['p0'] } }, []],
     ended: [{ ...base, phase: 'ended', round: 5 }, []],
     'imposter-result': [{ ...base, phase: 'result', round: 10, imposter: { ...imposter, voting: true, revealed: true },
       result: { loserIds: ['p2', 'p5', 'p9'] } }, []],
@@ -210,7 +210,7 @@ export function runDemo(app: HTMLElement): void {
   if (name === 'ourcards') {
     const rows: CustomRow[] = [
       ['mest', 'Hvem er mest tilbøjelig til at ende i fontænen ved Rådhuspladsen?'],
-      ['udfordring', '{spiller} skal imitere Jens-Peters berømte "jeg kan godt køre" – ellers 3 slurke'],
+      ['udfordring', '{spiller} skal imitere Jens-Peters berømte "jeg kan godt køre" – ellers 3 tår'],
       ['aldrig', 'Jeg har aldrig grædt til Mikkels karaoke'],
       ['regel', 'Alle skal sige "mon dog" efter hver sætning'],
     ].map(([type, text], i) => ({ id: `d${i}`, deck: 'demodemo', type: type as CardType, text, created_at: '' }));
