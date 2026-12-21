@@ -1,3 +1,4 @@
+import { spicyFilter } from './spicyCards';
 import type { ActiveRule, Card, GameState, Player } from './types';
 import { MAX_SIPS, canBunder, drinkLevel, rollSpillerSips, sipsLabel } from './sips';
 import { rollGivSips } from './giv';
@@ -64,6 +65,7 @@ export function drawNext(
   players: Player[],
   rng: Rng = Math.random,
 ): GameState {
+  cards = spicyFilter(cards, state.settings);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const playable = (id: string): boolean => {
     const c = byId.get(id);

@@ -475,3 +475,46 @@ describe('giv card (Del ud)', () => {
     expect(types).toContain('giv');
   });
 });
+
+import { SPICY_CARDS } from './spicyCards';
+describe('spicy kort', () => {
+  const ps = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+  const pool = [...SPICY_CARDS, { id: 'mest-x', type: 'mest' as const, text: 'Hvem er mest?' }];
+  it('trækkes aldrig, når spicy er slået fra', () => {
+    let st = newGame(pool);
+    for (let i = 0; i < 40; i++) {
+      st = drawNext(st, pool, ps);
+      expect(st.current!.card.id.startsWith('spicy-')).toBe(false);
+    }
+  });
+  it('trækkes, når spicy er slået til', () => {
+    let st: GameState = { ...newGame(pool), settings: { spicy: true } };
+    let seen = false;
+    for (let i = 0; i < 40; i++) {
+      st = drawNext(st, pool, ps);
+      if (st.current!.card.id.startsWith('spicy-')) seen = true;
+    }
+    expect(seen).toBe(true);
+  });
+  it('har unikke id’er', () => {
+    expect(new Set(SPICY_CARDS.map((c) => c.id)).size).toBe(SPICY_CARDS.length);
+  });
+});
+
+import { OFFENSIVE_CARDS } from './spicyCards';
+describe('offensive kort', () => {
+  const ps = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+  const pool = [...OFFENSIVE_CARDS, { id: 'mest-x', type: 'mest' as const, text: 'Hvem er mest?' }];
+  it('kun med, når offensiv er slået til', () => {
+    let off = newGame(pool);
+    let on: GameState = { ...newGame(pool), settings: { offensive: true } };
+    let seen = false;
+    for (let i = 0; i < 40; i++) {
+      off = drawNext(off, pool, ps);
+      expect(off.current!.card.id.startsWith('off-')).toBe(false);
+      on = drawNext(on, pool, ps);
+      if (on.current!.card.id.startsWith('off-')) seen = true;
+    }
+    expect(seen).toBe(true);
+  });
+});

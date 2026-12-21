@@ -50,6 +50,10 @@ export interface AutoSettings {
   imposterChance?: number;
   /** Drinking intensity (default normal). */
   level?: DrinkLevel;
+  /** Spicy 🌶️ cards in the deck (default off). */
+  spicy?: boolean;
+  /** Offensiv 😈 cards in the deck (default off). */
+  offensive?: boolean;
 }
 
 export interface GameState {

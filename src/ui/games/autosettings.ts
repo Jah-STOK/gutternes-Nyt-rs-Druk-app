@@ -41,8 +41,23 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
   const il = levelOf(imposterChance(st.settings), IMPOSTER_CHANCE);
   const dl = drinkLevel(st.settings);
   if (!isHost(ctx.snap, ctx.me)) {
-    return h('p', { class: 'hint center auto-sum' }, `Lege og imposter dukker op tilfældigt – lege: ${LEVEL_LABEL[gl]}, imposter: ${LEVEL_LABEL[il]} · drikkeniveau: ${DRINK_LEVEL_LABEL[dl]}`);
+    return h('p', { class: 'hint center auto-sum' }, `Lege og imposter dukker op tilfældigt – lege: ${LEVEL_LABEL[gl]}, imposter: ${LEVEL_LABEL[il]} · drikkeniveau: ${DRINK_LEVEL_LABEL[dl]}${st.settings?.spicy ? ' · spicy 🌶️' : ''}${st.settings?.offensive ? ' · offensiv 😈' : ''}`);
   }
+  const optRow = (key: 'spicy' | 'offensive', title: string, sub: string) => {
+    const on = !!st.settings?.[key];
+    return h('button', {
+      class: 'auto-row' + (on ? ' on' : ''),
+      role: 'switch',
+      'aria-checked': String(on),
+      disabled: !!ctx.busy,
+      onclick: () => ctx.actions.setAutoSettings((cur) => ({ [key]: !cur?.[key] })),
+    },
+    h('span', { class: 'auto-label' }, h('strong', null, title), h('small', null, sub)),
+    h('span', { class: 'auto-switch', 'aria-hidden': 'true' }, h('span', { class: 'auto-knob' })));
+  };
+  const extraRows = h('div', { class: 'auto-rows' },
+    optRow('spicy', 'Spicy kort 🌶️', 'Seksuelle spørgsmål og udfordringer – kun for voksne, der er med på den'),
+    optRow('offensive', 'Offensive kort 😈', 'Brutale roasts og ærlige spørgsmål om hinanden'));
   const n = eligible(ctx.snap.players).length;
   const on = new Set<GameKind>(enabledGames(st.settings));
   const rows = ALL_KINDS.map((kind) => {
@@ -69,6 +84,8 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
     h('h3', { class: 'auto-h' }, 'Drikkeniveau'),
     h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Hvor mange tår der drikkes'),
     levelSeg(ctx, dl),
+    h('h3', { class: 'auto-h' }, 'Ekstra kort'),
+    extraRows,
     h('h3', { class: 'auto-h' }, 'Automatiske lege'),
     h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Lege dukker op tilfældigt midt i kortene'),
     segmented(ctx, 'Hvor ofte lege dukker op', gl, GAME_CHANCE, 'autoChance'),

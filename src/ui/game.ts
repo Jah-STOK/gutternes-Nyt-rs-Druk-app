@@ -2,6 +2,7 @@ import { eligible } from '../game/presence';
 import { isVoteCard, type Card } from '../game/types';
 import { DEFAULT_CARDS } from '../game/cards';
 import { getCustomCards, withCustom } from '../net/cards';
+import { EXTRA_CARDS, isOffensive, isSpicy } from '../game/spicyCards';
 import { roleFor } from '../game/imposter';
 import { h } from './render';
 import { playerChip, popDelays } from './chips';
@@ -24,7 +25,7 @@ import {
 
 /** Single source of the card list the host plays with: defaults plus the deck's custom cards (2× weight). */
 export function getRoomCards(): Card[] {
-  return withCustom(DEFAULT_CARDS, getCustomCards());
+  return withCustom([...DEFAULT_CARDS, ...EXTRA_CARDS], getCustomCards());
 }
 
 let holding = false;
@@ -205,7 +206,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     : h(
         'div',
         { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + tilt },
-        h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type]),
+        h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type], isSpicy(cur.card) ? ' 🌶️' : isOffensive(cur.card) ? ' 😈' : null),
         h('div', { class: 'card-text' }, isBuiltin(cur.card) ? tx(ctx, cur.text) : cur.text),
         cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
       );
