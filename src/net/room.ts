@@ -6,7 +6,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from '../config';
 import type { ReadyRow } from '../game/advance';
 import { computeOffset, hostIsAway, markAway, type PlayerRow } from '../game/presence';
 import { getClient } from './supabase';
-import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom, markRoomClosed } from './identity';
+import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom, markRoomClosed, touchNativeRoom } from './identity';
 
 export { getLastRoom };
 
@@ -113,6 +113,7 @@ let serverOffset = 0;
 export const serverNow = (): number => Date.now() + serverOffset;
 
 export async function touchPlayer(): Promise<void> {
+  touchNativeRoom();
   try {
     const t0 = Date.now();
     const r = await getClient().rpc('touch_player', { p_id: getPlayerId() });
@@ -156,7 +157,7 @@ const ANSWER_WINDOW = 20;
 /** Reads last_seen too; falls back to plain rows if migration 007 isn't applied yet. */
 async function selectPlayers(code: string) {
   const db = getClient();
-  const r = await db.from('players').select('id,name,last_seen').eq('room_code', code).order('joined_at');
+  const r = await db.from('players').select('id,name,last_seen,closing_at').eq('room_code', code).order('joined_at');
   if (!r.error) return r;
   return db.from('players').select('id,name').eq('room_code', code).order('joined_at');
 }
@@ -233,7 +234,7 @@ export function applyChange(snap: RoomSnapshot, code: string, ch: Change, now: n
       return snap.players.some((p) => p.id === o.id) ? { ...snap, players: snap.players.filter((p) => p.id !== o.id) } : 'ignore';
     }
     if (ch.eventType !== 'INSERT' || !n || n.room_code !== code || !str(n.id) || !str(n.name) || n.id === snap.room.host_id) return null;
-    const row = markAway([{ id: n.id, name: n.name, last_seen: str(n.last_seen) ? n.last_seen : null }], now)[0];
+    const row = markAway([{ id: n.id, name: n.name, last_seen: str(n.last_seen) ? n.last_seen : null, closing_at: str(n.closing_at) ? n.closing_at : null }], now)[0];
     const i = snap.players.findIndex((p) => p.id === row.id);
     const players = i >= 0 ? snap.players.map((p, k) => (k === i ? row : p)) : [...snap.players, row];
     return { ...snap, players };
@@ -271,6 +272,8 @@ export function applyChange(snap: RoomSnapshot, code: string, ch: Change, now: n
 export const FETCH_GAP_MS = 150;
 /** Confirming refetch after a change that was already applied from its payload. */
 export const CONFIRM_DELAY_MS = 250;
+/** Random extra wait on the confirming refetch, so 20 phones don't all hit the database at once. */
+export const CONFIRM_JITTER_MS = 250;
 
 /**
  * Coalesces refetch requests: at most one fetch in flight, fetch starts at least `gap` ms apart, and requests
@@ -319,6 +322,14 @@ export function createFetchScheduler(run: () => Promise<void>, gap = FETCH_GAP_M
   };
 }
 
+/** Refetch of the active subscription (see refreshRoom). */
+let askRefresh: (() => void) | null = null;
+
+/** Fetch a fresh snapshot now instead of waiting for realtime or the poll. */
+export function refreshRoom(): void {
+  askRefresh?.();
+}
+
 export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onGone?: () => void): () => void {
   const c = normCode(code);
   const db = getClient();
@@ -350,6 +361,8 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onG
     }
   };
   const sched = createFetchScheduler(refetch);
+  const ask = () => sched.ask(0);
+  askRefresh = ask;
   const onEvent = (table: string) => (payload: unknown) => {
     const p = (payload ?? {}) as { eventType?: string; new?: Rec; old?: Rec };
     const res = cur && p.eventType ? applyChange(cur, c, { table, eventType: p.eventType, new: p.new, old: p.old }, serverNow()) : null;
@@ -361,7 +374,7 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onG
     epoch++;
     cur = res;
     onChange(res);
-    sched.ask(CONFIRM_DELAY_MS);
+    sched.ask(CONFIRM_DELAY_MS + Math.random() * CONFIRM_JITTER_MS);
   };
   const channel = db
     .channel(`room-${c}`)
@@ -387,6 +400,7 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onG
   sched.ask(0);
   return () => {
     active = false;
+    if (askRefresh === ask) askRefresh = null;
     sched.stop();
     clearInterval(poll);
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
@@ -473,12 +487,15 @@ export async function endRoom(code: string): Promise<boolean> {
   return data === true;
 }
 
-export async function claimHost(code: string): Promise<void> {
-  const { error } = await getClient()
-    .from('rooms')
-    .update({ host_id: getPlayerId() })
-    .eq('code', normCode(code));
+/**
+ * Take over from a host who is gone (RPC claim_host; direct host_id updates are rejected by the database).
+ * False when nothing changed: the host came back, or somebody else got there first.
+ */
+export async function claimHost(code: string, oldHost: string): Promise<boolean> {
+  const { data, error } = await getClient().rpc('claim_host', { p_code: normCode(code), p_player: getPlayerId(), p_old_host: oldHost });
   fail(error);
+  refreshRoom();
+  return data === true;
 }
 
 export async function leaveRoom(code: string): Promise<void> {

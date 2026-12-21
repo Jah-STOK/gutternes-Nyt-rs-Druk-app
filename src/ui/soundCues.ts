@@ -3,7 +3,7 @@
  * `observeSnapshot` keeps the previous snapshot so every cue fires once per transition: never on the first
  * snapshot, never on identical re-renders, and never for changes that happened while the page was hidden.
  */
-import type { RoomSnapshot } from '../net/room';
+import { serverNow, type RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import { dueIn } from '../game/games/drikhvis';
 import { playCue, unlockSfx, type Cue } from './sfx';
@@ -136,7 +136,7 @@ function scheduleTicks(s: GameState): void {
   clearTicks();
   tickKey = key;
   if (!key || g?.kind !== 'drikhvis') return;
-  const due = dueIn(g, Date.now());
+  const due = dueIn(g, serverNow());
   for (const left of [3, 2, 1]) {
     const wait = due - left * 1000;
     if (wait > 0) tickTimers.push(setTimeout(() => { if (document.visibilityState === 'visible') playCue('tick'); }, wait));

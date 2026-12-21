@@ -18,6 +18,8 @@ export interface PlayerRow {
   name: string;
   /** timestamptz from the database; missing/null for old clients. */
   last_seen?: string | null;
+  /** Set by pagehide, cleared by the next heartbeat. */
+  closing_at?: string | null;
 }
 
 const seenMs = (r: PlayerRow): number | undefined => {
@@ -34,7 +36,10 @@ export function isAway(lastSeen: number | undefined, ref: number, limit = AWAY_M
 export function markAway(rows: PlayerRow[], now: number): Player[] {
   return rows.map((r) => {
     const away = isAway(seenMs(r), now);
-    return away ? { id: r.id, name: r.name, away: true } : { id: r.id, name: r.name };
+    const p: Player = { id: r.id, name: r.name };
+    if (away) p.away = true;
+    if (r.closing_at) p.closing = true;
+    return p;
   });
 }
 
@@ -82,6 +87,24 @@ export function settlePresence(
     hostAway: since !== null && now - since >= HOST_HOLD_MS,
     state: { ...state, hostAwaySince: since },
   };
+}
+
+/** The host has been gone this long on this phone → the next in line takes over by itself. */
+export const AUTO_CLAIM_MS = 12_000;
+
+/** Who takes over from a gone host: the earliest joined player who is here (`players` is in join order). */
+export function claimCandidate(players: Player[], hostId: string): string | undefined {
+  return players.find((p) => p.id !== hostId && !p.away && !p.closing)?.id;
+}
+
+/**
+ * One tick of the automatic takeover. `since` is the previous result, `awaySince` when this phone first saw the
+ * host as away (if known). `claim` is true once the host has been gone for AUTO_CLAIM_MS without a break.
+ */
+export function takeoverStep(since: number | null, gone: boolean, awaySince: number | null, now: number): { since: number | null; claim: boolean } {
+  if (!gone) return { since: null, claim: false };
+  const from = since ?? awaySince ?? now;
+  return { since: from, claim: now - from >= AUTO_CLAIM_MS };
 }
 
 /** Mirrors prune_players: gone for more than 10 minutes. */

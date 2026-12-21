@@ -1,3 +1,5 @@
+import { isNativeApp } from '../native';
+
 const ID_KEY = 'gn_player_id';
 const ROOM_KEY = 'gn_last_room';
 
@@ -44,14 +46,51 @@ export function getLastRoom(): string | null {
   return session.get(ROOM_KEY);
 }
 
+/**
+ * Native app only: Android may kill the WebView in the background, which wipes sessionStorage. A copy with a
+ * timestamp (refreshed by the heartbeat) lets boot rejoin if the app was gone for less than 10 minutes.
+ */
+const NATIVE_KEY = 'gn_native_room';
+export const NATIVE_REJOIN_MS = 10 * 60_000;
+
+function readNative(): { code: string; at: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(NATIVE_KEY) ?? 'null') as { code?: unknown; at?: unknown } | null;
+    return v && typeof v.code === 'string' && typeof v.at === 'number' ? { code: v.code, at: v.at } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeNative(code: string): void {
+  try { localStorage.setItem(NATIVE_KEY, JSON.stringify({ code, at: Date.now() })); } catch { /* ignore */ }
+}
+
+export function getNativeRoom(): string | null {
+  if (!isNativeApp()) return null;
+  const v = readNative();
+  return v && Date.now() - v.at < NATIVE_REJOIN_MS ? v.code : null;
+}
+
+/** Heartbeat: still in the room. */
+export function touchNativeRoom(): void {
+  if (!isNativeApp()) return;
+  const v = readNative();
+  if (v) writeNative(v.code);
+}
+
 export function setLastRoom(code: string): void {
   dropLegacyRoom();
   session.set(ROOM_KEY, code);
+  if (isNativeApp()) writeNative(code);
 }
 
 export function clearLastRoom(): void {
   dropLegacyRoom();
   session.del(ROOM_KEY);
+  if (isNativeApp()) {
+    try { localStorage.removeItem(NATIVE_KEY); } catch { /* ignore */ }
+  }
 }
 
 /**

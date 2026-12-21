@@ -1,7 +1,7 @@
 import { cardCount, drawNext, removeRule, tally } from '../game/logic';
 import { startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
-import { answer, claimHost, endRoom, leaveRoom, readState, setReady, setState, vote } from '../net/room';
+import { answer, claimHost, endRoom, leaveRoom, readState, serverNow, setReady, setState, setStateIf, vote } from '../net/room';
 import { readyStep, revealStep, revealTarget, type RevealKind, type StepKind } from '../game/advance';
 import type { RoomSnapshot } from '../net/room';
 import type { AutoSettings, Card, GameState } from '../game/types';
@@ -55,7 +55,7 @@ export function nextState(snap: RoomSnapshot, cards: Card[] = getRoomCards(), rn
   const c = cardCount(st) + 1;
   const pick = decideAuto(st, players.length, rng);
   if (pick?.type === 'imposter') return { ...startImposter(st, players, rng), cards: c, lastAutoCard: c };
-  if (pick?.type === 'game') return { ...startGame(st, pick.kind, players, rng), cards: c, lastAutoCard: c, lastAutoGame: pick.kind };
+  if (pick?.type === 'game') return { ...startGame(st, pick.kind, players, rng, serverNow()), cards: c, lastAutoCard: c, lastAutoGame: pick.kind };
   return drawNext(st, cards, players, rng);
 }
 
@@ -224,14 +224,14 @@ export function flipcupRematchState(snap: RoomSnapshot): GameState {
  * Host: next "Drik hvis…" statement (auto timer and "Næste"). Every write bumps `round`, so a stale auto-advance
  * that lost a race against a button press is dropped by main's compare-and-set.
  */
-export function drikhvisNextState(snap: RoomSnapshot, now: number = Date.now()): GameState {
+export function drikhvisNextState(snap: RoomSnapshot, now: number = serverNow()): GameState {
   const st = snap.room.state;
   const g = st.game;
   if (g?.kind !== 'drikhvis' || g.stage !== 'play') throw new Error('Ingen Drik hvis-runde');
   return { ...st, round: st.round + 1, game: advanceDrikhvis(g, now) };
 }
 
-export function drikhvisPauseState(snap: RoomSnapshot, now: number = Date.now()): GameState {
+export function drikhvisPauseState(snap: RoomSnapshot, now: number = serverNow()): GameState {
   const st = snap.room.state;
   const g = st.game;
   if (g?.kind !== 'drikhvis' || g.stage !== 'play') throw new Error('Ingen Drik hvis-runde');
@@ -239,7 +239,7 @@ export function drikhvisPauseState(snap: RoomSnapshot, now: number = Date.now())
 }
 
 /** Host "Én runde til": 10 fresh statements (none already used in this room while the pool lasts). */
-export function drikhvisAgainState(snap: RoomSnapshot, rng: () => number = Math.random, now: number = Date.now()): GameState {
+export function drikhvisAgainState(snap: RoomSnapshot, rng: () => number = Math.random, now: number = serverNow()): GameState {
   const st = snap.room.state;
   if (st.game?.kind !== 'drikhvis') throw new Error('Ingen Drik hvis-runde');
   return startGame(st, 'drikhvis', eligible(snap.players), rng, now);
@@ -383,11 +383,16 @@ export function makeActions(
         if (!s) break;
         const c = getCode();
         try {
-          // Re-read so this builds on earlier writes even before their realtime echo.
-          const fresh = await readState(c);
-          let base: RoomSnapshot = fresh ? { ...s, room: { ...s.room, state: fresh } } : s;
-          for (const p of batch) base = { ...base, room: { ...base.room, state: autoSettingsState(base, p) } };
-          await setState(c, base.room.state);
+          // Re-read so this builds on earlier writes even before their realtime echo. If the game moved on between
+          // the read and the write, apply the patch on top of the new state and try once more.
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const fresh = await readState(c);
+            let base: RoomSnapshot = fresh ? { ...s, room: { ...s.room, state: fresh } } : s;
+            const was = base.room.state;
+            for (const p of batch) base = { ...base, room: { ...base.room, state: autoSettingsState(base, p) } };
+            if (await setStateIf(c, base.room.state, { round: was.round, phase: was.phase })) break;
+            if (attempt === 1) optimistic = {};
+          }
         } catch (e) {
           optimistic = {};
           flash(errorMessage(e));
@@ -397,14 +402,14 @@ export function makeActions(
       settingsRunning = false;
     }
   };
-  /** Host fallback buttons: compare-and-set against a fresh read so a late press never repeats an auto-advance. */
+  /** Writes only if round/phase are still the ones `next` was built on; a lost race is left to the next snapshot. */
+  const casWrite = (c: string, s: RoomSnapshot, next: GameState) =>
+    setStateIf(c, next, { round: s.room.state.round, phase: s.room.state.phase });
+  /** Host fallback buttons: a late press never repeats an auto-advance. */
   const forceWrite = (compute: (s: RoomSnapshot) => GameState | null) =>
     void run(async (s, c) => {
       const next = compute(s);
-      if (!next) return;
-      const cur = await readState(c);
-      if (!cur || cur.round !== s.room.state.round || cur.phase !== s.room.state.phase) return;
-      await setState(c, next);
+      if (next) await casWrite(c, s, next);
     });
   return {
     start: () =>
@@ -412,11 +417,11 @@ export function makeActions(
         await loadCustomCards();
         await setState(c, drawNext(s.room.state, getRoomCards(), eligible(s.players)));
       }),
-    next: () => void run((s, c) => setState(c, nextState(s))),
+    next: () => void run(async (s, c) => { await casWrite(c, s, nextState(s)); }),
     imposterRound: () => void run((s, c) => setState(c, { ...startImposter(s.room.state, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
     showResult: () => void run((s, c) => setState(c, resultState(s))),
     startVoting: () => void run((s, c) => setState(c, imposterVoteState(s))),
-    playGame: (kind: GameKind) => void run((s, c) => setState(c, { ...startGame(s.room.state, kind, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
+    playGame: (kind: GameKind) => void run((s, c) => setState(c, { ...startGame(s.room.state, kind, eligible(s.players), Math.random, serverNow()), lastAutoCard: cardCount(s.room.state) + 1 })),
     backToCards: () => void run((s, c) => setState(c, backToCardsState(s))),
     sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
     kongenDraw: () => void run((s, c) => setState(c, kongenDrawState(s))),
@@ -439,7 +444,7 @@ export function makeActions(
         await setState(c, givRandomState({ ...s, room: { ...s.room, state: cur } }));
       }),
     hvemvarReveal: () => void run((s, c) => setState(c, hvemvarRevealState(s))),
-    drikhvisNext: () => void run((s, c) => setState(c, drikhvisNextState(s))),
+    drikhvisNext: () => void run(async (s, c) => { await casWrite(c, s, drikhvisNextState(s)); }),
     drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),
     drikhvisAgain: () => void run((s, c) => setState(c, drikhvisAgainState(s))),
     setAutoSettings: (patch) => {
@@ -494,7 +499,7 @@ export function makeActions(
         onEnded(c);
       });
     },
-    claimHost: () => void free((_s, c) => claimHost(c)),
+    claimHost: () => void free(async (s, c) => { await claimHost(c, s.room.host_id); }),
     leave: () => {
       if (!confirm('Vil du forlade spillet?')) return;
       void free(async (_s, c) => {

@@ -1,3 +1,5 @@
+import { serverNow } from '../net/room';
+
 /** Milliseconds from `now` to the next local 00:00 (a full day at exactly 00:00:00.000). */
 export function msToMidnight(now: Date): number {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -44,7 +46,8 @@ function computeOffset(): number {
   const t = v ? new Date(v).getTime() : NaN;
   return Number.isNaN(t) ? 0 : t - Date.now();
 }
+/** Server clock (same on every phone), unless the DEV override is in use. */
 export function appNow(): Date {
   offset ??= computeOffset();
-  return new Date(Date.now() + offset);
+  return new Date(offset ? Date.now() + offset : serverNow());
 }

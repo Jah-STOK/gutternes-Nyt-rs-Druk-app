@@ -21,6 +21,8 @@ export interface Player {
   name: string;
   /** Not seen for a minute (set from players.last_seen when the snapshot is read; never stored in GameState). */
   away?: boolean;
+  /** Closed the page a moment ago (players.closing_at). */
+  closing?: boolean;
 }
 
 export interface ActiveRule {

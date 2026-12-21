@@ -157,11 +157,12 @@ describe('room service', () => {
     expect(f.db.rooms.map((r) => r.code)).toEqual([code]);
   });
 
-  it('claimHost sets host_id', async () => {
-    const { code } = await createRoom('Anna');
+  it('claimHost asks the claim_host RPC and returns its answer', async () => {
     store.set('gn_player_id', 'new-host');
-    await claimHost(code);
-    expect(f.db.rooms[0].host_id).toBe('new-host');
+    f.client.rpc.mockResolvedValueOnce({ data: true, error: null } as any);
+    await expect(claimHost(' abcd ', 'old-host')).resolves.toBe(true);
+    expect(f.client.rpc).toHaveBeenLastCalledWith('claim_host', { p_code: 'ABCD', p_player: 'new-host', p_old_host: 'old-host' });
+    await expect(claimHost('ABCD', 'old-host')).resolves.toBe(false);
   });
 
   it('vote upserts so vote can change', async () => {

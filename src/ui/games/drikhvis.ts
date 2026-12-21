@@ -3,13 +3,14 @@ import { h } from '../render';
 import { icon } from '../icons';
 import { hostBtn } from '../game';
 import { namesOf } from '../viewModel';
+import { serverNow } from '../../net/room';
 import { STEP_MS, elapsedOf, statementBody, statementOf } from '../../game/games/drikhvis';
 import type { RoomCtx } from '../types';
 import type { DrikhvisRound } from '../../game/games/types';
 
 /** Shrinking bar: the CSS animation is keyed on `startedAt` (negative delay = time already used), so every phone shows the same position. */
 function timerBar(g: DrikhvisRound): HTMLElement {
-  const used = elapsedOf(g, Date.now());
+  const used = elapsedOf(g, serverNow());
   return h('div', { class: 'dh-timer', role: 'presentation' },
     h('div', {
       class: 'dh-bar' + (g.paused ? ' paused' : ''),
@@ -33,7 +34,7 @@ export function drikhvisScreen(ctx: RoomCtx, g: DrikhvisRound, host: boolean): H
   const readerId = ctx.snap.room.host_id;
   const reader = host ? 'Du læser op' : `${namesOf(ctx.snap, [readerId])[0] ?? 'Værten'} læser op`;
   // Re-renders inside the 460 ms flip-in continue it (negative delay) instead of restarting it.
-  const age = elapsedOf(g, Date.now());
+  const age = elapsedOf(g, serverNow());
   const fresh = !g.paused && age < 460;
   const card = h('div', { class: `card card--drikhvis dh-card${fresh ? ' flip' : ''}`, style: fresh ? `animation-delay:-${Math.max(0, Math.round(age))}ms` : null },
     head,

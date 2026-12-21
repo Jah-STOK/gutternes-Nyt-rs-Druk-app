@@ -23,9 +23,9 @@ function chips(ctx: RoomCtx, ids: string[]): HTMLElement {
 }
 
 export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boolean): HTMLElement[] {
-  const ids = ctx.snap.players.map((p) => p.id);
   const teller = ctx.snap.players.find((p) => p.id === g.order[g.idx]);
-  const more = hasNextTeller(g, ids);
+  // Same filter as tosandhederNextState and readyStep, so "Spring over" never leads to an error.
+  const more = hasNextTeller(g, eligible(ctx.snap.players).map((p) => p.id));
 
   if (!teller) {
     return [
