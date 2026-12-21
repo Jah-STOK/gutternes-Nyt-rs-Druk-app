@@ -3,3 +3,9 @@ dist
 .superpowers/
 *.local
 .vite/
+
+# Ruflo runtime state
+.claude-flow/
+.claude/proven-config.json
+.claude/.proven-config-version
+.swarm/
