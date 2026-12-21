@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AWAY_MS, HOST_AWAY_MS, PRUNE_MS, computeOffset, eligible, hostIsAway, isAway, markAway, settlePresence, shouldPrune } from './presence';
+import { AWAY_MS, HOST_AWAY_MS, PRUNE_MS, computeOffset, eligible, hostIsAway, isAway, markAway, settlePresence, shouldPrune, AUTO_CLAIM_MS, claimCandidate, takeoverStep } from './presence';
 
 const T = Date.parse('2026-12-20T20:00:00Z');
 const iso = (offsetSec: number) => new Date(T + offsetSec * 1000).toISOString();
@@ -92,5 +92,31 @@ describe('shouldPrune', () => {
     expect(shouldPrune(T - PRUNE_MS + 1000, T)).toBe(false);
     expect(shouldPrune(T - PRUNE_MS - 1, T)).toBe(true);
     expect(shouldPrune(undefined, T)).toBe(false);
+  });
+});
+
+describe('automatic host takeover', () => {
+  const ps = [
+    { id: 'host', name: 'H' },
+    { id: 'b', name: 'B', away: true },
+    { id: 'c', name: 'C', closing: true },
+    { id: 'd', name: 'D' },
+    { id: 'a', name: 'A' },
+  ];
+  it('picks the earliest joined player who is here, never the old host', () => {
+    expect(claimCandidate(ps, 'host')).toBe('d');
+    expect(claimCandidate(ps.slice(0, 3), 'host')).toBeUndefined();
+  });
+  it('claims only after an unbroken wait', () => {
+    expect(takeoverStep(null, true, null, 1000)).toEqual({ since: 1000, claim: false });
+    expect(takeoverStep(1000, true, null, 1000 + AUTO_CLAIM_MS - 1).claim).toBe(false);
+    expect(takeoverStep(1000, true, null, 1000 + AUTO_CLAIM_MS).claim).toBe(true);
+    expect(takeoverStep(1000, false, null, 99_000)).toEqual({ since: null, claim: false });
+  });
+  it('counts from when the host was first seen as away', () => {
+    expect(takeoverStep(null, true, 5000, 15_000)).toEqual({ since: 5000, claim: false });
+  });
+  it('markAway flags closing rows', () => {
+    expect(markAway([{ id: 'c', name: 'C', closing_at: '2026-01-01T00:00:00Z' }], 0)).toEqual([{ id: 'c', name: 'C', closing: true }]);
   });
 });

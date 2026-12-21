@@ -2,9 +2,9 @@ import { resetAnimationSync, syncAnimations } from './ui/animSync';
 import './styles.css';
 import { APP_VERSION, APP_DOWNLOAD_URL } from './config';
 import { initNative, isNativeApp, nativePlatform } from './native';
-import { clearLastRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
-import { getLastRoom, joinRoom, markClosing, prunePlayers, setStateIf, subscribe, touchPlayer } from './net/room';
-import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, settlePresence, type SettleState } from './game/presence';
+import { clearLastRoom, getNativeRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
+import { claimHost, getLastRoom, joinRoom, markClosing, prunePlayers, serverNow, setStateIf, subscribe, touchPlayer } from './net/room';
+import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, claimCandidate, settlePresence, takeoverStep, type SettleState } from './game/presence';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
@@ -13,11 +13,11 @@ import { clearOptimisticSettings, withOptimisticSettings, autoReveal, givResolve
 import { initMidnight } from './ui/midnight';
 import { initHaptics } from './ui/haptics';
 import { initSound, observeSnapshot, resetSound, soundEnded } from './ui/soundCues';
-import { h } from './ui/render';
+import { errorMessage, h } from './ui/render';
 import { roomScreen } from './ui/room';
 import { ourCardsScreen } from './ui/ourCards';
 import { NAME_KEY, startScreen } from './ui/start';
-import { currentVotes, isHost, voteProgress } from './ui/viewModel';
+import { currentVotes, hostGone, isHost, voteProgress } from './ui/viewModel';
 import { endedScreen } from './ui/ended';
 import { readyProgress } from './game/advance';
 
@@ -30,6 +30,10 @@ let seenMe = false;
 let lastJson = '';
 let lastRaw: RoomSnapshot | null = null;
 let autoShown = '';
+/** Room/round/phase `autoShown` belongs to. */
+let autoAt = '';
+/** Since when the host has been gone (automatic takeover). */
+let hostLostSince: number | null = null;
 let busy = false;
 let connectTimer: ReturnType<typeof setTimeout> | undefined;
 let wakeLock: { release?: () => Promise<void> } | null = null;
@@ -47,6 +51,9 @@ function stop(): void {
   seenMe = false;
   lastJson = '';
   lastRaw = null;
+  autoShown = '';
+  autoAt = '';
+  hostLostSince = null;
   resetSound();
   clearTimeout(dhTimer);
   dhKey = '';
@@ -257,7 +264,7 @@ function autoDrikhvis(s: RoomSnapshot): void {
     guardedWrite(cur, drikhvisNextState(cur), key);
     dhTimer = setTimeout(() => { if (snap && dhKey === key) fire(); }, 1500);
   };
-  dhTimer = setTimeout(fire, dueIn(g, Date.now()));
+  dhTimer = setTimeout(fire, dueIn(g, serverNow()));
 }
 
 /** Shown with the code prefilled when my row was pruned (phone slept >10 min) or removed. */
@@ -294,6 +301,12 @@ function onSnap(raw: RoomSnapshot): void {
   }
   clearTimeout(connectTimer);
   snap = s;
+  // A round/phase that changed (also backwards: new game, overwritten write) must never leave a key stuck.
+  const at = `${code}:${s.room.state.round}:${s.room.state.phase}`;
+  if (at !== autoAt) {
+    autoAt = at;
+    autoShown = '';
+  }
   render();
   // render() never throws, so the host's auto-actions always run
   autoResult(s);
@@ -309,6 +322,7 @@ function onSnap(raw: RoomSnapshot): void {
 function enter(c: string): void {
   stop();
   code = c;
+  presence = { graceUntil: Date.now() + GRACE_MS, hostAwaySince: null };
   app.replaceChildren(
     h(
       'main',
@@ -358,23 +372,40 @@ async function boot(): Promise<void> {
     showJoinLink(joinCode);
     return;
   }
-  if (closed && nav?.type !== 'reload') {
+  // App only (null on the web): the room we were in before the WebView was killed.
+  const native = getNativeRoom();
+  if (closed && nav?.type !== 'reload' && closed !== native) {
     showStart(undefined, closed);
     return;
   }
-  if (closed) {
+  const last = getLastRoom();
+  const rejoin = closed ?? (last ? null : native);
+  if (rejoin) {
     try {
-      await joinRoom(closed, localStorage.getItem(NAME_KEY) ?? '');
-      enter(closed);
-    } catch {
-      showStart(undefined, closed);
+      await joinRoom(rejoin, localStorage.getItem(NAME_KEY) ?? '');
+      enter(rejoin);
+    } catch (e) {
+      if (errorMessage(e) === 'Rummet findes ikke') clearLastRoom();
+      showStart(undefined, rejoin);
     }
     return;
   }
-  const last = getLastRoom();
   if (last) enter(last);
   else showStart();
 }
+
+/** Host gone for a while: the next in line takes over (the database decides who actually wins). */
+function autoClaim(): void {
+  const s = snap;
+  const gone = !!s && !!unsub && visible() && !inGrace() && !isHost(s, getPlayerId()) && hostGone(s);
+  const step = takeoverStep(hostLostSince, gone, presence.hostAwaySince, Date.now());
+  hostLostSince = step.since;
+  if (!s || !step.claim || claimCandidate(s.players, s.room.host_id) !== getPlayerId()) return;
+  // Start over, so a failed attempt is only repeated after another full wait.
+  hostLostSince = Date.now();
+  void claimHost(code, s.room.host_id).catch(() => undefined);
+}
+setInterval(autoClaim, 1000);
 
 /* Presence: heartbeat while visible; the host prunes players unseen for 10 min. */
 const visible = () => document.visibilityState === 'visible';
