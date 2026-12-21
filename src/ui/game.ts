@@ -144,7 +144,10 @@ let lastBunderKey = '';
 const BUILTIN_TEXTS = new Set(DEFAULT_CARDS.filter((c) => c.type !== 'drikhvis').map((c) => c.text));
 const isBuiltin = (c: Card) => !c.id.startsWith('c-') && c.type !== 'drikhvis';
 let lastCardKey = '';
+let lastCardAt = 0;
 let lastResultKey = '';
+/** Length of the card flip-in animation (styles.css `flip-in`). */
+const FLIP_MS = 460;
 
 function resultBlock(ctx: RoomCtx, loserIds: string[], key: string): HTMLElement[] {
   const names = namesOf(ctx.snap, loserIds);
@@ -175,7 +178,12 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   const key = `${st.round}:${cur.card.id}`;
   const fresh = key !== lastCardKey;
   lastCardKey = key;
-  const tilt = (st.round % 2 ? ' tilt-l' : ' tilt-r') + (fresh ? ' flip' : '');
+  if (fresh) lastCardAt = performance.now();
+  // A snapshot that arrives mid-flip rebuilds the card: keep the animation going from where it was
+  // (negative delay) instead of cutting it off; afterwards the card is plain.
+  const flipAge = performance.now() - lastCardAt;
+  const flipping = flipAge < FLIP_MS;
+  const tilt = (st.round % 2 ? ' tilt-l' : ' tilt-r') + (flipping ? ' flip' : '');
   if (cur.card.type === 'hvemvar') {
     const body = result ? hvemvarReveal(ctx) : hvemvarAnswering(ctx);
     const bar = result ? readyBar(ctx) : host ? hostButtons(ctx, forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow())) : null;
@@ -201,6 +209,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
         h('div', { class: 'card-text' }, isBuiltin(cur.card) ? tx(ctx, cur.text) : cur.text),
         cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
       );
+  if (flipping && !fresh) cardEl.style.animationDelay = `-${Math.round(flipAge)}ms`;
   const parts: (HTMLElement | HTMLElement[] | null)[] = [
     h('p', { class: 'hint center' }, `Kort ${st.round}`),
     cardEl,

@@ -15,7 +15,7 @@
 .fc-scene { overflow-x: clip; display: flex; align-items: stretch; gap: 14px; justify-content: center; margin: 4px 0 8px; }
 .fc-gauge { position: relative; width: 24px; height: 250px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); border: var(--outline); flex: none; align-self: flex-end; }
 .fc-band { position: absolute; left: 0; right: 0; border-radius: 9px; background: var(--c-right); }
-.fc-mark { position: absolute; left: -8px; right: -8px; height: 8px; margin-bottom: -4px; bottom: 0; border-radius: 4px; background: var(--gold); border: 2px solid var(--ink); opacity: 0; }
+.fc-mark { will-change: transform; position: absolute; left: -8px; right: -8px; height: 8px; margin-bottom: -4px; bottom: 0; border-radius: 4px; background: var(--gold); border: 2px solid var(--ink); opacity: 0; }
 .fc-mark.on { opacity: 1; }
 .fc-stage { position: relative; width: 170px; height: 290px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; perspective: 620px; perspective-origin: 50% 65%; }
 .fc-cup { width: 120px; height: 144px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; position: relative; z-index: 2; margin-bottom: -4px; transform-style: preserve-3d; will-change: transform; }

@@ -15,7 +15,7 @@ const sstore = new Map<string, string>();
 
 import { setClientForTests } from './supabase';
 import {
-  makeRoomCode, createRoom, setReady, endRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
+  makeRoomCode, createRoom, setReady, applyChange, createFetchScheduler, setStateIf, FETCH_GAP_MS, CONFIRM_DELAY_MS, endRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
 } from './room';
 import { APP_VERSION } from '../config';
 import { getPlayerId, takeClosedRoom } from './identity';
@@ -32,11 +32,22 @@ function makeFake() {
   function from(t: string) {
     const filters: [string, any][] = [];
     const gtes: [string, number][] = [];
+    const nulls: string[] = [];
+    let mutated = false;
+    let returning = false;
+    // 'state->>round' / 'state->current->giv->>split': follow the path like PostgREST does (text result).
+    const at = (r: Row, k: string) => {
+      const [head, ...path] = k.split(/->>?/);
+      let v: any = r[head];
+      for (const seg of path) v = v == null ? undefined : v[seg];
+      return path.length && v != null ? String(v) : v;
+    };
     let op: () => any = () => ({ data: db[t], error: null });
     const b: any = {
       select() { return b; },
       order() { return b; },
       eq(k: string, v: any) { filters.push([k, v]); return b; },
+      is(k: string, _v: null) { nulls.push(k); return b; },
       gte(k: string, v: number) { gtes.push([k, v]); return b; },
       insert(row: Row) {
         op = () => {
@@ -54,7 +65,8 @@ function makeFake() {
         }; return b;
       },
       update(patch: Row) {
-        op = () => { match().forEach((r) => Object.assign(r, patch)); return { data: null, error: null }; };
+        mutated = true;
+        op = () => { const m = match(); m.forEach((r) => Object.assign(r, patch)); return { data: returning ? m.map((r) => ({ ...r })) : null, error: null }; };
         return b;
       },
       delete() {
@@ -66,10 +78,14 @@ function makeFake() {
       },
       then(res: any, rej: any) { return Promise.resolve(op()).then(res, rej); },
     };
-    const match = () => db[t].filter((r) => filters.every(([k, v]) => r[k] === v) && gtes.every(([k, v]) => r[k] >= v));
+    const match = () => db[t].filter((r) => filters.every(([k, v]) => at(r, k) === v) && nulls.every((k) => at(r, k) == null) && gtes.every(([k, v]) => r[k] >= v));
     // plain select returns filtered rows
     const origSelect = b.select;
-    b.select = () => { op = () => ({ data: match(), error: null }); return origSelect(); };
+    b.select = () => {
+      if (mutated) { returning = true; return b; }
+      op = () => ({ data: match(), error: null });
+      return origSelect();
+    };
     return b;
   }
   const client = {
@@ -205,7 +221,10 @@ describe('room service', () => {
     expect(ch.handlers[0].cfg.filter).toBe(`code=eq.${code}`);
     expect(ch.handlers[1].cfg.filter).toBe(`room_code=eq.${code}`);
     ch.handlers[1].cb({});
+    // The initial fetch just started: the refetch is held back by the 150 ms minimum gap.
     await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, FETCH_GAP_MS + 50));
     expect(calls).toHaveLength(2);
     un();
     expect(f.removed).toContain(ch);
@@ -220,7 +239,7 @@ describe('room service', () => {
       await vi.advanceTimersByTimeAsync(0);
       const base = calls.length;
       f.channels[0].statusCb('SUBSCRIBED');
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FETCH_GAP_MS);
       expect(calls.length).toBe(base + 1);
       await vi.advanceTimersByTimeAsync(5000);
       expect(calls.length).toBe(base + 2);
@@ -241,7 +260,7 @@ describe('room service', () => {
     const ch = f.channels[0];
     ch.handlers[1].cb({});
     ch.handlers[1].cb({});
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, FETCH_GAP_MS + 50));
     expect(calls).toHaveLength(1);
     un();
   });
@@ -323,5 +342,185 @@ describe('room service', () => {
     await new Promise((r) => setTimeout(r, 1700));
     un();
     expect(onGone).toHaveBeenCalledTimes(1);
+  });
+
+  it('setStateIf is a one-request compare-and-set on round + phase (and an optional "no giv split yet")', async () => {
+    const { code } = await createRoom('Anna');
+    const st = f.db.rooms[0].state;
+    f.db.rooms[0].state = { ...st, phase: 'card', round: 4, current: { giv: { playerId: 'p1', sips: 5 } } };
+    const reads = vi.spyOn(f.client, 'from');
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 3, phase: 'card' })).toBe(false);
+    expect(f.db.rooms[0].state.round).toBe(4);
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 4, phase: 'result' })).toBe(false);
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 4, phase: 'card', noGivSplit: true })).toBe(true);
+    expect(f.db.rooms[0].state.round).toBe(5);
+    expect(f.db.rooms[0].state.v).toBe(APP_VERSION);
+    expect(reads).toHaveBeenCalledTimes(3); // exactly one request each, never a separate read
+    f.db.rooms[0].state = { ...f.db.rooms[0].state, round: 6, current: { giv: { playerId: 'p1', sips: 5, split: { p2: 5 } } } };
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 7 }, { round: 6, phase: 'card', noGivSplit: true })).toBe(false);
+    expect(f.db.rooms[0].state.round).toBe(6);
+  });
+
+  it('applies a realtime payload at once (no fetch), then confirms with one refetch', async () => {
+    const { code } = await createRoom('Anna');
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(1);
+    const ch = f.channels[0];
+    const readySpy = vi.spyOn(f.client, 'from');
+    // handlers[6] = ready '*' (see the handler order above)
+    ch.handlers[6].cb({ eventType: 'INSERT', new: { room_code: code, round: 0, player_id: getPlayerId() }, old: {} });
+    expect(calls).toHaveLength(2); // synchronous: no round trip
+    expect(calls[1].ready).toEqual([{ player_id: getPlayerId(), round: 0 }]);
+    expect(readySpy).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, CONFIRM_DELAY_MS + FETCH_GAP_MS + 50));
+    expect(readySpy).toHaveBeenCalled(); // the confirming refetch (DB has no such ready row → snapshot corrected)
+    expect(calls[calls.length - 1].ready).toEqual([]);
+    un();
+  });
+
+  it('drops a fetch that started before an applied payload (it would be older than what is on screen)', async () => {
+    const { code } = await createRoom('Anna');
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, FETCH_GAP_MS + 20));
+    calls.length = 0;
+    // From now on the room read hangs until we let it go.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const orig = f.client.from;
+    f.client.from = ((t: string) => {
+      const b: any = orig(t);
+      if (t === 'rooms') { const then = b.then; b.then = (res: any, rej: any) => gate.then(() => then.call(b, res, rej)); }
+      return b;
+    }) as any;
+    const ch = f.channels[0];
+    ch.handlers[1].cb({}); // unapplicable → fetch starts (gated)
+    ch.handlers[0].cb({ eventType: 'UPDATE', new: { code, host_id: getPlayerId(), state: { ...f.db.rooms[0].state, round: 9 } }, old: {} });
+    expect(calls.map((c) => c.room.state.round)).toEqual([9]);
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls.map((c) => c.room.state.round)).toEqual([9]); // the older DB read (round 0) did not overwrite it
+    f.client.from = orig;
+    await new Promise((r) => setTimeout(r, CONFIRM_DELAY_MS + FETCH_GAP_MS + 50));
+    expect(calls[calls.length - 1].room.state.round).toBe(f.db.rooms[0].state.round); // confirming fetch brings the DB truth
+    un();
+  });
+
+  it('ignores deletes of other rooms and of unknown players without refetching', async () => {
+    const { code } = await createRoom('Anna');
+    const calls: any[] = [];
+    const un = subscribe(code, (s) => calls.push(s));
+    await new Promise((r) => setTimeout(r, FETCH_GAP_MS + 20));
+    const n = calls.length;
+    const spy = vi.spyOn(f.client, 'from');
+    const ch = f.channels[0];
+    ch.handlers[3].cb({ eventType: 'DELETE', new: {}, old: { id: 'someone-else' } });
+    ch.handlers[5].cb({ eventType: 'DELETE', new: {}, old: { room_code: 'ZZZZ', round: 1, player_id: 'x' } });
+    ch.handlers[8].cb({ eventType: 'DELETE', new: {}, old: { code: 'ZZZZ' } });
+    await new Promise((r) => setTimeout(r, FETCH_GAP_MS + 50));
+    expect(calls).toHaveLength(n);
+    expect(spy).not.toHaveBeenCalled();
+    un();
+  });
+});
+
+describe('applyChange', () => {
+  const base = (): any => ({
+    room: { host_id: 'h', state: { phase: 'card', round: 3 } },
+    players: [{ id: 'h', name: 'Host' }, { id: 'a', name: 'Ann' }],
+    votes: [{ voter_id: 'a', target_id: 'h', round: 3 }],
+    answers: [{ player_id: 'a', round: 3, value: '1' }],
+    ready: [{ player_id: 'a', round: 3 }],
+  });
+  const ap = (table: string, eventType: string, n?: any, o?: any) => applyChange(base(), 'ABCD', { table, eventType, new: n, old: o }, 1_000_000);
+
+  it('rooms: takes the new state, but refetches when the host changed or the state is missing', () => {
+    const r: any = ap('rooms', 'UPDATE', { code: 'ABCD', host_id: 'h', state: { phase: 'result', round: 4 } });
+    expect(r.room.state.round).toBe(4);
+    expect(r.players).toHaveLength(2);
+    expect(ap('rooms', 'UPDATE', { code: 'ABCD', host_id: 'a', state: { round: 4 } })).toBeNull();
+    expect(ap('rooms', 'UPDATE', { code: 'ABCD', host_id: 'h' })).toBeNull();
+    expect(ap('rooms', 'DELETE', {}, { code: 'ABCD' })).toBeNull();
+    expect(ap('rooms', 'DELETE', {}, { code: 'WXYZ' })).toBe('ignore');
+  });
+
+  it('ready/votes/answers: upsert by key (a changed vote replaces the old one)', () => {
+    expect((ap('ready', 'INSERT', { room_code: 'ABCD', round: 4, player_id: 'h' }) as any).ready).toHaveLength(2);
+    expect((ap('ready', 'INSERT', { room_code: 'ABCD', round: 3, player_id: 'a' }) as any).ready).toHaveLength(1);
+    expect((ap('ready', 'DELETE', {}, { room_code: 'ABCD', round: 3, player_id: 'a' }) as any).ready).toEqual([]);
+    expect(ap('ready', 'DELETE', {}, { id: 7 })).toBeNull();
+    const v: any = ap('votes', 'UPDATE', { room_code: 'ABCD', round: 3, voter_id: 'a', target_id: 'a' });
+    expect(v.votes).toEqual([{ voter_id: 'a', target_id: 'a', round: 3 }]);
+    const a: any = ap('answers', 'INSERT', { room_code: 'ABCD', round: 3, player_id: 'h', value: '2' });
+    expect(a.answers).toHaveLength(2);
+    expect(ap('answers', 'INSERT', { room_code: 'ABCD', round: 3, player_id: 'h' })).toBeNull(); // value missing
+  });
+
+  it('players: insert marks away from last_seen; delete only when we know the player', () => {
+    const p: any = ap('players', 'INSERT', { room_code: 'ABCD', id: 'n', name: 'Ny', last_seen: new Date(1_000_000 - 120_000).toISOString() });
+    expect(p.players[2]).toEqual({ id: 'n', name: 'Ny', away: true });
+    expect((ap('players', 'DELETE', {}, { id: 'a' }) as any).players).toEqual([{ id: 'h', name: 'Host' }]);
+    expect(ap('players', 'DELETE', {}, { id: 'zzz' })).toBe('ignore');
+    expect(ap('players', 'DELETE', {}, {})).toBeNull();
+    expect(ap('players', 'INSERT', { room_code: 'ABCD', id: 'h', name: 'Host' })).toBeNull(); // host row: presence flags need a read
+  });
+});
+
+describe('createFetchScheduler', () => {
+  it('runs the first ask at once, folds a burst into one trailing fetch, never two at a time', async () => {
+    vi.useFakeTimers();
+    try {
+      let running = 0;
+      let maxRunning = 0;
+      let starts: number[] = [];
+      const run = async () => {
+        running++;
+        maxRunning = Math.max(maxRunning, running);
+        starts.push(Date.now());
+        await new Promise((r) => setTimeout(r, 400)); // slow network
+        running--;
+      };
+      const s = createFetchScheduler(run);
+      s.ask(0);
+      expect(starts).toHaveLength(1); // leading edge, synchronous
+      for (let i = 0; i < 20; i++) s.ask(0); // 20 phones tap Klar
+      await vi.advanceTimersByTimeAsync(300);
+      expect(starts).toHaveLength(1); // still in flight
+      await vi.advanceTimersByTimeAsync(200);
+      expect(starts).toHaveLength(2); // one trailing fetch, started when the first one ended
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(starts).toHaveLength(2);
+      expect(maxRunning).toBe(1);
+      s.stop();
+      s.ask(0);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(starts).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps FETCH_GAP_MS between fetch starts and lets a later ask pull a delayed one forward', async () => {
+    vi.useFakeTimers();
+    try {
+      const starts: number[] = [];
+      const s = createFetchScheduler(async () => { starts.push(Date.now()); });
+      const t0 = Date.now();
+      s.ask(0);
+      s.ask(1000); // confirming refetch, far out
+      s.ask(0); // a real event pulls it forward, but not inside the gap
+      await vi.advanceTimersByTimeAsync(FETCH_GAP_MS - 1);
+      expect(starts).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2);
+      expect(starts).toHaveLength(2);
+      expect(starts[1] - t0).toBeGreaterThanOrEqual(FETCH_GAP_MS);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(starts).toHaveLength(2);
+      s.stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -70,8 +70,9 @@ export function initMidnight(): void {
 
   // Align to second boundaries so the display never lags up to a second.
   const loop = (): void => {
-    tick();
+    if (!document.hidden) tick(); // nothing to paint while hidden; the visibilitychange below catches up
     setTimeout(loop, 1000 - appNow().getMilliseconds());
   };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   loop();
 }

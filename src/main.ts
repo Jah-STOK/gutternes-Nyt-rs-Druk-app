@@ -1,7 +1,7 @@
 import './styles.css';
 import { APP_VERSION } from './config';
 import { clearLastRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
-import { getLastRoom, joinRoom, markClosing, prunePlayers, readState, setState, subscribe, touchPlayer } from './net/room';
+import { getLastRoom, joinRoom, markClosing, prunePlayers, setStateIf, subscribe, touchPlayer } from './net/room';
 import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, settlePresence, type SettleState } from './game/presence';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
@@ -119,9 +119,9 @@ function render(): void {
 
 /**
  * Auto-writes must not resurrect a state the host has already left: skip while a host button write is
- * in flight, and compare round+phase against a fresh read right before writing.
+ * in flight, and let the database compare round+phase (compare-and-set) as part of the write itself.
  */
-function guardedWrite(s: RoomSnapshot, next: GameState, key: string, stillOk: (cur: GameState) => boolean = () => true): void {
+function guardedWrite(s: RoomSnapshot, next: GameState, key: string, guard: { noGivSplit?: boolean } = {}): void {
   const c = code;
   // Clearing lastJson lets the next poll (same JSON) retry the auto-write.
   const reset = () => { if (autoShown === key) { autoShown = ''; lastJson = ''; } };
@@ -129,9 +129,9 @@ function guardedWrite(s: RoomSnapshot, next: GameState, key: string, stillOk: (c
   const was = s.room.state;
   void (async () => {
     try {
-      const cur = await readState(c);
-      if (busy || c !== code || !cur || cur.round !== was.round || cur.phase !== was.phase || !stillOk(cur)) { reset(); return; }
-      await setState(c, next);
+      // One request: the database itself compares round + phase (+ giv split) and only then writes.
+      const ok = await setStateIf(c, next, { round: was.round, phase: was.phase, ...guard });
+      if (!ok) reset();
     } catch {
       reset();
     }
@@ -182,7 +182,7 @@ function autoGiv(s: RoomSnapshot): void {
   const key = `${code}:${s.room.state.round}:giv`;
   if (autoShown === key) return;
   autoShown = key;
-  guardedWrite(s, next, key, (cur) => !cur.current?.giv?.split);
+  guardedWrite(s, next, key, { noGivSplit: true });
 }
 
 /** Host fills in the sandhed/konsekvens text once, as soon as the chosen player has answered. */

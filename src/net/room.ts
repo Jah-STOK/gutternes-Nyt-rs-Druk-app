@@ -164,19 +164,28 @@ async function selectPlayers(code: string) {
 /** Room row is gone (host ended the game / cleanup). */
 export const GONE = 'gone' as const;
 
+/** Newest round seen per room: lets the answers/votes/ready reads start in parallel with the room read. */
+const knownRound = new Map<string, number>();
+
 async function fetchAll(code: string): Promise<RoomSnapshot | typeof GONE | null> {
   const db = getClient();
-  const r = await db.from('rooms').select('host_id,state').eq('code', code).maybeSingle();
+  // One round trip instead of two: everything is requested at once, using the last known round for the window.
+  // (A window that is too wide is harmless; if the round went backwards – new game in the same room – we re-read below.)
+  const guess = Math.max(0, (knownRound.get(code) ?? 0) - ANSWER_WINDOW);
+  const readRest = (since: number) =>
+    Promise.all([
+      selectPlayers(code),
+      db.from('votes').select('voter_id,target_id,round').eq('room_code', code).gte('round', since),
+      db.from('answers').select('player_id,round,value').eq('room_code', code).gte('round', since),
+      db.from('ready').select('player_id,round').eq('room_code', code).gte('round', since),
+    ]);
+  const [r, rest] = await Promise.all([db.from('rooms').select('host_id,state').eq('code', code).maybeSingle(), readRest(guess)]);
   if (!r.error && !r.data) return GONE;
   if (r.error || !r.data) return null;
   const room = r.data as RoomSnapshot['room'];
   const since = Math.max(0, room.state.round - ANSWER_WINDOW);
-  const [p, v, a, rd] = await Promise.all([
-    selectPlayers(code),
-    db.from('votes').select('voter_id,target_id,round').eq('room_code', code).gte('round', since),
-    db.from('answers').select('player_id,round,value').eq('room_code', code).gte('round', since),
-    db.from('ready').select('player_id,round').eq('room_code', code).gte('round', since),
-  ]);
+  knownRound.set(code, room.state.round);
+  const [p, v, a, rd] = since < guess ? await readRest(since) : rest;
   if (p.error || v.error || a.error) return null;
   const rows = (p.data ?? []) as PlayerRow[];
   const now = serverNow();
@@ -184,10 +193,129 @@ async function fetchAll(code: string): Promise<RoomSnapshot | typeof GONE | null
     room,
     players: markAway(rows, now),
     hostAway: hostIsAway(rows, room.host_id, now),
-    votes: (v.data ?? []) as VoteRow[],
-    answers: (a.data ?? []) as AnswerRow[],
+    votes: ((v.data ?? []) as VoteRow[]).filter((x) => x.round >= since),
+    answers: ((a.data ?? []) as AnswerRow[]).filter((x) => x.round >= since),
     // Before migration 009 the table is missing: the error is ignored (no Klar rows, host fallback still works).
-    ready: rd.error ? [] : ((rd.data ?? []) as ReadyRow[]),
+    ready: rd.error ? [] : ((rd.data ?? []) as ReadyRow[]).filter((x) => x.round >= since),
+  };
+}
+
+type Rec = Record<string, unknown>;
+export interface Change {
+  table: string;
+  eventType: string;
+  new?: Rec;
+  old?: Rec;
+}
+
+const str = (v: unknown): v is string => typeof v === 'string';
+const num = (v: unknown): v is number => typeof v === 'number';
+
+/**
+ * Applies one realtime change to the last snapshot, so the screen can update without waiting for a refetch.
+ * Returns the new snapshot, 'ignore' when the event cannot concern this room, or null when the payload is not
+ * enough to be sure (caller refetches). A confirming refetch always follows applied changes.
+ */
+export function applyChange(snap: RoomSnapshot, code: string, ch: Change, now: number): RoomSnapshot | 'ignore' | null {
+  const n = ch.new;
+  const o = ch.old;
+  const upsert = ch.eventType === 'INSERT' || ch.eventType === 'UPDATE';
+  const del = ch.eventType === 'DELETE';
+  if (ch.table === 'rooms') {
+    if (del) return o && str(o.code) && o.code !== code ? 'ignore' : null;
+    // A changed host needs the presence flags recomputed; a missing state means an unchanged TOASTed column.
+    if (!upsert || !n || n.code !== code || n.host_id !== snap.room.host_id || !n.state || typeof n.state !== 'object') return null;
+    return { ...snap, room: { host_id: snap.room.host_id, state: n.state as GameState } };
+  }
+  if (ch.table === 'players') {
+    if (del) {
+      if (!o || !str(o.id)) return null;
+      return snap.players.some((p) => p.id === o.id) ? { ...snap, players: snap.players.filter((p) => p.id !== o.id) } : 'ignore';
+    }
+    if (ch.eventType !== 'INSERT' || !n || n.room_code !== code || !str(n.id) || !str(n.name) || n.id === snap.room.host_id) return null;
+    const row = markAway([{ id: n.id, name: n.name, last_seen: str(n.last_seen) ? n.last_seen : null }], now)[0];
+    const i = snap.players.findIndex((p) => p.id === row.id);
+    const players = i >= 0 ? snap.players.map((p, k) => (k === i ? row : p)) : [...snap.players, row];
+    return { ...snap, players };
+  }
+  if (ch.table === 'votes') {
+    if (!upsert || !n || n.room_code !== code || !str(n.voter_id) || !str(n.target_id) || !num(n.round)) return null;
+    const row: VoteRow = { voter_id: n.voter_id, target_id: n.target_id, round: n.round };
+    return { ...snap, votes: [...snap.votes.filter((v) => !(v.voter_id === row.voter_id && v.round === row.round)), row] };
+  }
+  if (ch.table === 'answers') {
+    if (del) {
+      if (!o || !str(o.player_id) || !num(o.round)) return null;
+      if (str(o.room_code) && o.room_code !== code) return 'ignore';
+      return { ...snap, answers: snap.answers.filter((a) => !(a.player_id === o.player_id && a.round === o.round)) };
+    }
+    if (!upsert || !n || n.room_code !== code || !str(n.player_id) || !str(n.value) || !num(n.round)) return null;
+    const row: AnswerRow = { player_id: n.player_id, round: n.round, value: n.value };
+    return { ...snap, answers: [...snap.answers.filter((a) => !(a.player_id === row.player_id && a.round === row.round)), row] };
+  }
+  if (ch.table === 'ready') {
+    const ready = snap.ready ?? [];
+    if (del) {
+      if (!o || !str(o.player_id) || !num(o.round)) return null;
+      if (str(o.room_code) && o.room_code !== code) return 'ignore';
+      return { ...snap, ready: ready.filter((r) => !(r.player_id === o.player_id && r.round === o.round)) };
+    }
+    if (!upsert || !n || n.room_code !== code || !str(n.player_id) || !num(n.round)) return null;
+    const row: ReadyRow = { player_id: n.player_id, round: n.round };
+    return { ...snap, ready: [...ready.filter((r) => !(r.player_id === row.player_id && r.round === row.round)), row] };
+  }
+  return null;
+}
+
+/** Minimum time between two fetch starts; bursts of events within it end up as one trailing fetch. */
+export const FETCH_GAP_MS = 150;
+/** Confirming refetch after a change that was already applied from its payload. */
+export const CONFIRM_DELAY_MS = 250;
+
+/**
+ * Coalesces refetch requests: at most one fetch in flight, fetch starts at least `gap` ms apart, and requests
+ * that arrive meanwhile become a single trailing fetch. `ask(0)` on an idle scheduler fetches immediately.
+ */
+export function createFetchScheduler(run: () => Promise<void>, gap = FETCH_GAP_MS): { ask(delayMs?: number): void; stop(): void } {
+  let inflight = false;
+  let stopped = false;
+  let due = Infinity;
+  let lastStart = -Infinity;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const go = async (): Promise<void> => {
+    if (stopped || inflight) return;
+    due = Infinity;
+    inflight = true;
+    lastStart = Date.now();
+    try {
+      await run();
+    } catch {
+      /* run() handles its own errors */
+    } finally {
+      inflight = false;
+      if (!stopped && due < Infinity) arm();
+    }
+  };
+  const arm = (): void => {
+    clearTimeout(timer);
+    if (inflight) return; // go() re-arms when the fetch ends
+    const wait = Math.max(due, lastStart + gap) - Date.now();
+    if (wait <= 0) void go();
+    else timer = setTimeout(() => void go(), wait);
+  };
+  return {
+    ask(delayMs = 0) {
+      if (stopped) return;
+      const t = Date.now() + delayMs;
+      if (t < due) {
+        due = t;
+        arm();
+      }
+    },
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+    },
   };
 }
 
@@ -195,51 +323,71 @@ export function subscribe(code: string, onChange: (s: RoomSnapshot) => void, onG
   const c = normCode(code);
   const db = getClient();
   let active = true;
-  let seq = 0;
   let goneN = 0;
+  /** Last snapshot handed out (fetched, or fetched + applied changes). */
+  let cur: RoomSnapshot | null = null;
+  /** Bumped whenever a change was applied from a payload: a fetch that started earlier may be older than `cur`. */
+  let epoch = 0;
   const refetch = async () => {
-    const mine = ++seq;
+    const started = epoch;
     try {
       const snap = await fetchAll(c);
-      if (!active || mine !== seq) return;
+      if (!active) return;
       if (snap === GONE) {
         // Two reads in a row, so one odd read never ends somebody's game.
         if (++goneN >= 2) onGone?.();
-        else setTimeout(() => void refetch(), 1500);
+        else setTimeout(() => sched.ask(0), 1500);
         return;
       }
       goneN = 0;
-      if (snap) onChange(snap);
+      if (snap && started === epoch) {
+        cur = snap;
+        onChange(snap);
+      }
     } catch {
       goneN = 0;
       /* transient network error; next event retries */
     }
   };
-  const onEvent = () => void refetch();
+  const sched = createFetchScheduler(refetch);
+  const onEvent = (table: string) => (payload: unknown) => {
+    const p = (payload ?? {}) as { eventType?: string; new?: Rec; old?: Rec };
+    const res = cur && p.eventType ? applyChange(cur, c, { table, eventType: p.eventType, new: p.new, old: p.old }, serverNow()) : null;
+    if (res === 'ignore') return;
+    if (res === null) {
+      sched.ask(0);
+      return;
+    }
+    epoch++;
+    cur = res;
+    onChange(res);
+    sched.ask(CONFIRM_DELAY_MS);
+  };
   const channel = db
     .channel(`room-${c}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${c}` }, onEvent)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${c}` }, onEvent('rooms'))
     // Not '*': heartbeat UPDATEs (every 20 s per phone) must not trigger refetches; the 5 s poll picks up away/back.
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'players', filter: `room_code=eq.${c}` }, onEvent)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `room_code=eq.${c}` }, onEvent)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'players', filter: `room_code=eq.${c}` }, onEvent('players'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `room_code=eq.${c}` }, onEvent('votes'))
     // Realtime does not deliver filtered DELETE events, so listen unfiltered.
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, onEvent)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'answers', filter: `room_code=eq.${c}` }, onEvent)
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'answers' }, onEvent)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ready', filter: `room_code=eq.${c}` }, onEvent)
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'ready' }, onEvent)
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'rooms' }, onEvent)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'players' }, onEvent('players'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'answers', filter: `room_code=eq.${c}` }, onEvent('answers'))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'answers' }, onEvent('answers'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ready', filter: `room_code=eq.${c}` }, onEvent('ready'))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'ready' }, onEvent('ready'))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'rooms' }, onEvent('rooms'))
     .subscribe((status: string) => {
-      if (status === 'SUBSCRIBED') void refetch();
+      if (status === 'SUBSCRIBED') sched.ask(0);
     });
   const onVis = () => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') void refetch();
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') sched.ask(0);
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
-  const poll = setInterval(() => void refetch(), 5000);
-  void refetch();
+  const poll = setInterval(() => sched.ask(0), 5000);
+  sched.ask(0);
   return () => {
     active = false;
+    sched.stop();
     clearInterval(poll);
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
     void db.removeChannel(channel);
@@ -255,6 +403,32 @@ export async function readState(code: string): Promise<GameState | null> {
 export async function setState(code: string, state: GameState): Promise<void> {
   const { error } = await getClient().from('rooms').update({ state: { ...state, v: APP_VERSION } }).eq('code', normCode(code));
   fail(error);
+}
+
+/** What must still hold in the database for an auto-write to go through. */
+export interface WriteGuard {
+  round: number;
+  phase: string;
+  /** "Del ud": only while no split has been locked in yet. */
+  noGivSplit?: boolean;
+}
+
+/**
+ * Compare-and-set in ONE request: writes only if round/phase (and optionally "no giv split yet") still match in the
+ * database. Replaces readState + setState (two round trips) for the host's auto-advances. Returns false when the
+ * state had moved on and nothing was written.
+ */
+export async function setStateIf(code: string, state: GameState, guard: WriteGuard): Promise<boolean> {
+  let q = getClient()
+    .from('rooms')
+    .update({ state: { ...state, v: APP_VERSION } })
+    .eq('code', normCode(code))
+    .eq('state->>round', String(guard.round))
+    .eq('state->>phase', guard.phase);
+  if (guard.noGivSplit) q = q.is('state->current->giv->>split', null);
+  const { data, error } = await q.select('code');
+  fail(error);
+  return Array.isArray(data) && data.length > 0;
 }
 
 export async function vote(code: string, round: number, targetId: string): Promise<void> {

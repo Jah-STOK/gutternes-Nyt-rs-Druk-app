@@ -69,13 +69,15 @@ body {
 }
 /* Stage: slowly turning spotlight rays behind everything */
 body::before {
-  content: ''; position: fixed; z-index: -1; left: 50%; top: 38%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
-  pointer-events: none;
+  /* 140vmax is enough: the mask below fades the rays out at ~65vmax from the centre (same picture as the former 220vmax layer, ~2.5× fewer pixels to keep in GPU memory). */
+  content: ''; position: fixed; z-index: -1; left: 50%; top: 38%; width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax;
+  pointer-events: none; contain: strict; will-change: transform;
   background: repeating-conic-gradient(rgba(255, 255, 255, 0.055) 0deg 9deg, transparent 9deg 24deg);
-  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 42%); mask-image: radial-gradient(circle, #000 0, transparent 42%);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 0, transparent 93.3%); mask-image: radial-gradient(circle closest-side, #000 0, transparent 93.3%);
   animation: spot 60s linear infinite;
 }
 @keyframes spot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
 .screen {
