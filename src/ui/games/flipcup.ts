@@ -63,6 +63,8 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
   const shadow = h('div', { class: 'fc-shadow', 'aria-hidden': 'true' });
   const pop = h('div', { class: 'fc-pop', 'aria-hidden': 'true' });
   const stage = h('div', { class: 'fc-stage' }, pop, shadow, cup, h('div', { class: 'fc-table' }));
+  /** Gauge marker by transform (compositor only – no layout every frame while the power pendulum runs). Inner gauge height = 250 − 2×3 px border. */
+  const setMark = (p: number) => { mark.style.transform = `translateY(${-Math.max(0, Math.min(1, p)) * 244}px)`; };
   const setZone = () => {
     band.style.bottom = `${(zone.centre - zone.width / 2) * 100}%`;
     band.style.height = `${zone.width * 100}%`;
@@ -168,7 +170,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     if (busy) return;
     busy = true;
     const res = judge(power, zone);
-    mark.style.bottom = `${Math.max(0, Math.min(1, power)) * 100}%`;
+    setMark(power);
     mark.classList.add('on');
     await animate(res);
     if (res === 'land') {
@@ -233,7 +235,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
   let holdPower = 0;
   const tick = (now: number) => {
     holdPower = pendulum(now - t0);
-    mark.style.bottom = `${holdPower * 100}%`;
+    setMark(holdPower);
     raf = requestAnimationFrame(tick);
   };
   const hold = h('button', { class: 'big fc-hold', type: 'button' }, icon('bolt', 22), 'Hold for kraft');

@@ -32,8 +32,10 @@ export function drikhvisScreen(ctx: RoomCtx, g: DrikhvisRound, host: boolean): H
   const text = statementOf(g);
   const readerId = ctx.snap.room.host_id;
   const reader = host ? 'Du læser op' : `${namesOf(ctx.snap, [readerId])[0] ?? 'Værten'} læser op`;
-  const fresh = !g.paused && elapsedOf(g, Date.now()) < 500;
-  const card = h('div', { class: `card card--drikhvis dh-card${fresh ? ' flip' : ''}` },
+  // Re-renders inside the 460 ms flip-in continue it (negative delay) instead of restarting it.
+  const age = elapsedOf(g, Date.now());
+  const fresh = !g.paused && age < 460;
+  const card = h('div', { class: `card card--drikhvis dh-card${fresh ? ' flip' : ''}`, style: fresh ? `animation-delay:-${Math.max(0, Math.round(age))}ms` : null },
     head,
     h('div', { class: 'dh-count', 'aria-label': `Påstand ${g.idx + 1} af ${g.ids.length}` }, `${g.idx + 1}/${g.ids.length}`),
     h('p', { class: 'dh-reader' }, reader),
