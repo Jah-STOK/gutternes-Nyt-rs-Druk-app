@@ -1,5 +1,8 @@
-/** Very short "tick" on button taps where the browser supports it (Android); silently ignored elsewhere. */
+import { nativeTap } from '../native';
+
+/** Very short "tick" on button taps: real haptics in the phone app, vibrate() in browsers that support it (Android). */
 export function tick(ms = 12): void {
+  if (nativeTap(ms >= 30 ? 'medium' : 'light')) return;
   try { navigator.vibrate?.(ms); } catch { /* unsupported or blocked */ }
 }
 

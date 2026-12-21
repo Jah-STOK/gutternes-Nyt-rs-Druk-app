@@ -1,4 +1,5 @@
 import { appNow, countdownLabel, midnightPhase } from './countdown';
+import { nativeTap } from '../native';
 import { startFireworks } from './fireworks';
 import { h } from './render';
 import { countdownBeep, fireworkBurst } from './sfx';
@@ -66,7 +67,7 @@ export function initMidnight(): void {
     o.classList.add('fx');
     big!.className = 'ny-big ny-hny';
     big!.replaceChildren(h('div', null, 'GODT NYTÅR!'), h('div', { class: 'ny-skaal' }, 'Skål! 🥂'));
-    navigator.vibrate?.([200, 100, 200]);
+    if (!nativeTap('heavy')) navigator.vibrate?.([200, 100, 200]);
     fireworkBurst();
     if (!reduced) stopFx = startFireworks(o.querySelector('canvas')!);
   };

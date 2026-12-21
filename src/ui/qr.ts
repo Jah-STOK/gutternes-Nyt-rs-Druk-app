@@ -1,13 +1,17 @@
 import qrcode from 'qrcode-generator';
 import { h, flash } from './render';
 import { icon } from './icons';
+import { isNativeApp } from '../native';
+import { WEB_URL } from '../config';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const QUIET = 4;
 
 /** Where a room is joined: the app root with ?r=CODE (works on GitHub Pages and locally). */
 export function joinUrl(code: string): string {
-  return `${location.origin}${import.meta.env.BASE_URL}?r=${encodeURIComponent(code)}`;
+  // Inside the phone app location.origin is the app itself (localhost): point the QR code at the public website.
+  const root = isNativeApp() ? WEB_URL : `${location.origin}${import.meta.env.BASE_URL}`;
+  return `${root}?r=${encodeURIComponent(code)}`;
 }
 
 /** Pure part: path data + side length (modules incl. quiet zone). Error correction M. */

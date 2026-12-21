@@ -1,0 +1,90 @@
+name: Byg telefon-app
+
+# Builds the Android test app (downloadable from the "app-test" release) and checks that the iPhone app compiles.
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Installer afhængigheder
+        run: npm ci
+
+      - name: Kør tests
+        run: npm test
+
+      - name: Byg web-delen og kopier ind i appen
+        run: npm run build:app
+
+      - name: Byg Android-app
+        working-directory: android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Navngiv filen
+        run: cp android/app/build/outputs/apk/release/app-release.apk Gutternes-Nytaar.apk
+
+      - name: Gem som build-artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gutternes-Nytaar-android
+          path: Gutternes-Nytaar.apk
+
+      - name: Læg på download-siden (kun fra main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Testversion af appen til Android (build ${{ github.run_number }}). Hent Gutternes-Nytaar.apk på telefonen og åbn den. Første gang skal du tillade installation fra browseren."
+          if ! gh release view app-test >/dev/null 2>&1; then
+            gh release create app-test --prerelease --title "Gutternes Nytår – testapp" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release edit app-test --notes "$NOTES"
+          fi
+          gh release upload app-test Gutternes-Nytaar.apk --clobber
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer afhængigheder
+        run: npm ci
+
+      - name: Byg web-delen og kopier ind i appen
+        run: npm run build:app
+
+      # No Apple developer account yet: build for the simulator without signing, just to prove the app compiles.
+      - name: Byg iPhone-app (simulator, uden signering)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -20
+          test "${PIPESTATUS[0]}" -eq 0

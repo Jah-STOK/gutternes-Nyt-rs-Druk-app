@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gutternes Nytår</string>
+    <string name="title_activity_main">Gutternes Nytår</string>
+    <string name="package_name">dk.gutternes.nytaar</string>
+    <string name="custom_url_scheme">dk.gutternes.nytaar</string>
+</resources>

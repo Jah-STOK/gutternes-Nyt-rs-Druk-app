@@ -1,4 +1,5 @@
 import './flipcup.css';
+import { nativeTap } from '../../native';
 import { h } from '../render';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
@@ -174,7 +175,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
     mark.classList.add('on');
     await animate(res);
     if (res === 'land') {
-      try { navigator.vibrate?.(30); } catch { /* unsupported */ }
+      if (!nativeTap('medium')) try { navigator.vibrate?.(30); } catch { /* unsupported */ }
       pop.textContent = 'KLONK!';
       pop.classList.add('show');
       status.textContent = 'Landede! Sender videre…';
@@ -198,7 +199,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
       reset();
       return;
     }
-    try { navigator.vibrate?.([40, 50, 30, 50, 20]); } catch { /* unsupported */ }
+    if (!nativeTap('heavy')) try { navigator.vibrate?.([40, 50, 30, 50, 20]); } catch { /* unsupported */ }
     pop.textContent = res === 'hard' ? 'For hårdt!' : 'For blødt!';
     pop.classList.add('show', 'bad');
     status.textContent = 'Prøv igen';

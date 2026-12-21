@@ -1,6 +1,7 @@
 import { resetAnimationSync, syncAnimations } from './ui/animSync';
 import './styles.css';
-import { APP_VERSION } from './config';
+import { APP_VERSION, APP_DOWNLOAD_URL } from './config';
+import { initNative, isNativeApp, nativePlatform } from './native';
 import { clearLastRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
 import { getLastRoom, joinRoom, markClosing, prunePlayers, setStateIf, subscribe, touchPlayer } from './net/room';
 import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, settlePresence, type SettleState } from './game/presence';
@@ -104,6 +105,12 @@ function showEnded(): void {
 }
 
 function updateBanner(): HTMLElement {
+  // The phone app carries its own copy of the game, so a reload doesn't help: point Android testers to the new build.
+  if (isNativeApp()) {
+    return nativePlatform() === 'android'
+      ? h('button', { class: 'update-banner', onclick: () => { location.href = APP_DOWNLOAD_URL; } }, 'Ny version – hent den nye app')
+      : h('div', { class: 'update-banner' }, 'Ny version – opdater appen i TestFlight');
+  }
   return h('button', { class: 'update-banner', onclick: () => location.reload() }, 'Ny version – genindlæs');
 }
 
@@ -387,6 +394,7 @@ window.addEventListener('pageshow', () => { if (unsub && code) { setLastRoom(cod
 
 initMidnight();
 initHaptics();
+void initNative();
 initSound();
 void boot();
 
