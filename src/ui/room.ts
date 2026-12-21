@@ -10,6 +10,7 @@ import { syncMenu } from './games/menu';
 import { isHost } from './viewModel';
 import { drinkLevel } from '../game/sips';
 import { openQrOverlay } from './qr';
+import { soundToggles } from './soundMenu';
 
 let menuOpen = false;
 
@@ -20,6 +21,7 @@ export function roomHeader(ctx: RoomCtx): HTMLElement {
     { class: 'menu-panel', hidden: !menuOpen },
     h('div', { class: 'menu-logo' }, logo({ size: 'sm' })),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; panel.hidden = true; openQrOverlay(ctx.code); } }, icon('users', 22), 'Vis QR-kode'),
+    soundToggles(isHost(ctx.snap, ctx.me)),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.ourCards(); } }, icon('cards', 22), 'Vores kort'),
     h('button', { class: 'ghost', onclick: () => { menuOpen = false; ctx.actions.leave(); } }, icon('logout', 22), 'Forlad spil'),
     isHost(ctx.snap, ctx.me)

@@ -10,6 +10,7 @@ import { dueIn } from './game/games/drikhvis';
 import { autoReveal, givResolveState, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { initHaptics } from './ui/haptics';
+import { initSound, observeSnapshot, resetSound, soundEnded } from './ui/soundCues';
 import { h } from './ui/render';
 import { roomScreen } from './ui/room';
 import { ourCardsScreen } from './ui/ourCards';
@@ -42,6 +43,7 @@ function stop(): void {
   seenMe = false;
   lastJson = '';
   lastRaw = null;
+  resetSound();
   clearTimeout(dhTimer);
   dhKey = '';
 }
@@ -94,6 +96,7 @@ function showEnded(): void {
   cardsOpen = false;
   clearLastRoom();
   takeClosedRoom();
+  soundEnded();
   app.replaceChildren(endedScreen(() => showStart()));
 }
 
@@ -103,6 +106,7 @@ function updateBanner(): HTMLElement {
 
 function render(): void {
   if (!snap || cardsOpen) return;
+  observeSnapshot(snap, getPlayerId());
   const y = window.scrollY;
   try {
     const screen = roomScreen({ code, me: getPlayerId(), snap, actions, busy });
@@ -379,6 +383,7 @@ window.addEventListener('pageshow', () => { if (unsub && code) { setLastRoom(cod
 
 initMidnight();
 initHaptics();
+initSound();
 void boot();
 
 /** Keep the screen on while playing; silently ignored where unsupported. */
