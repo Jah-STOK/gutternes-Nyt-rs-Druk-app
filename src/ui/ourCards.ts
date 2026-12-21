@@ -67,19 +67,23 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     }, label));
   const lock = h('button', { class: 'ghost' }, icon('logout'), 'Slå interne kort fra');
   const status = h('p', { class: 'hint center', role: 'status' });
-  const editor = h(
-    'section',
-    { class: 'actions', hidden: true },
+  // Shown only while a deck is open on this phone.
+  const onBox = h('section', { class: 'actions', hidden: true },
     h('p', { class: 'hint center' }, 'Interne kort er slået til på denne telefon og kommer med i spil, du er vært for.'),
-    lock,
+    lock);
+  const listBox = h('section', { class: 'actions', hidden: true }, h('h2', null, 'Jeres kort'), list);
+  // Always visible: writing a card opens the deck with the typed password first.
+  const writer = h(
+    'section',
+    { class: 'actions' },
+    h('h2', null, 'Skriv et kort'),
     h('div', { class: 'pick-grid' }, pickers),
     text,
     answersBox,
     h('p', { class: 'hint' }, 'Brug {spiller} for en tilfældig person'),
     add,
-    h('h2', null, 'Jeres kort'),
-    list,
   );
+  const setOpen = (on: boolean) => { onBox.hidden = listBox.hidden = !on; };
 
   const busy = (b: boolean) => { open.disabled = add.disabled = b; };
   const run = async (fn: () => Promise<void>) => {
@@ -114,17 +118,18 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
         : [h('li', { class: 'hint' }, 'Ingen kort endnu – skriv jeres første interne joke ovenfor')]),
     );
   };
-  const load = () =>
-    run(async () => {
-      const d = pass.value.trim();
-      const rows = await api.list(d);
-      deck = d;
-      localStorage.setItem(DECK_KEY, d);
-      editor.hidden = false;
-      status.textContent = '';
-      paint(rows);
-      void loadCustomCards();
-    });
+  const openDeck = async () => {
+    const d = pass.value.trim();
+    if (d.length < MIN_DECK) throw new Error('Skriv kortstokkens kodeord (mindst 10 tegn) først');
+    const rows = await api.list(d);
+    deck = d;
+    localStorage.setItem(DECK_KEY, d);
+    setOpen(true);
+    status.textContent = '';
+    paint(rows);
+    void loadCustomCards();
+  };
+  const load = () => run(openDeck);
 
   open.addEventListener('click', () => void load());
   lock.addEventListener('click', () => {
@@ -132,7 +137,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     localStorage.removeItem(DECK_KEY);
     deck = '';
     pass.value = '';
-    editor.hidden = true;
+    setOpen(false);
     paint([]);
     error.textContent = '';
     status.textContent = 'Interne kort er slået fra ✓';
@@ -140,6 +145,8 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
   });
   add.addEventListener('click', () =>
     void run(async () => {
+      if (!text.value.trim()) throw new Error('Skriv kortets tekst først');
+      if (!deck || pass.value.trim() !== deck) await openDeck();
       const row = await api.add(deck, type, type === 'hvemvar' ? composeHvemvar(text.value, answers.value) : text.value);
       text.value = '';
       answers.value = '';
@@ -158,7 +165,9 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     open,
     error,
     status,
-    editor,
+    onBox,
+    writer,
+    listBox,
     h('button', { class: 'ghost', onclick: opts.onBack }, icon('back'), 'Tilbage'),
   );
 }
