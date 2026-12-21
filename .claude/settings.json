@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-hud": { "source": { "source": "github", "repo": "jarrodwatts/claude-hud" } },
+    "impeccable": { "source": { "source": "github", "repo": "pbakaus/impeccable" } },
+    "ruflo": { "source": { "source": "github", "repo": "ruvnet/ruflo" } },
+    "smartworldarafath": { "source": { "source": "github", "repo": "smartworldarafath/REA_Skill" } }
+  },
+  "enabledPlugins": {
+    "claude-hud@claude-hud": true,
+    "impeccable@impeccable": true,
+    "ruflo-core@ruflo": true,
+    "rea-skills@smartworldarafath": true
+  }
+}
