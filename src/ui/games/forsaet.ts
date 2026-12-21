@@ -10,7 +10,8 @@ import type { RoomCtx } from '../types';
 import type { ForsaetRound } from '../../game/games/types';
 import { sp } from '../level';
 
-let draft = '';
+/** undefined = nothing typed yet (show what was sent); '' is a real draft (the field was cleared). */
+let draft: string | undefined;
 let draftRound = '';
 let lastRevealKey = '';
 
@@ -18,21 +19,19 @@ const head = (extra = '') => h('div', { class: 'card-type' }, icon('sparkles', 2
 
 function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
   const st = ctx.snap.room.state;
-  if (draftRound !== `${ctx.code}:${st.round}`) { draft = ''; draftRound = `${ctx.code}:${st.round}`; }
+  if (draftRound !== `${ctx.code}:${st.round}`) { draft = undefined; draftRound = `${ctx.code}:${st.round}`; }
   const mine = answersFor(ctx.snap, st.round).find((a) => a.player_id === ctx.me);
   const writers = forsaetWriters(ctx.snap.answers, st.round, eligible(ctx.snap.players));
-  const hadFocus = typeof document !== 'undefined' && document.activeElement?.classList.contains('forsaet-input');
   const input = h('textarea', {
-    class: 'forsaet-input', maxlength: String(MAX_LEN), rows: '3', placeholder: 'Fx: Jeg vil holde op med at sige ja til én øl mere',
+    class: 'forsaet-input', 'data-keep': `forsaet:${draftRound}`, maxlength: String(MAX_LEN), rows: '3', placeholder: 'Fx: Jeg vil holde op med at sige ja til én øl mere',
     'aria-label': 'Dit nytårsforsæt',
     oninput: (e: Event) => { draft = (e.target as HTMLTextAreaElement).value; },
   }) as HTMLTextAreaElement;
-  input.value = draft || mine?.value || '';
-  if (!draft && mine) draft = mine.value;
-  if (hadFocus) setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 0);
+  input.value = draft ?? mine?.value ?? '';
   const send = h('button', {
     class: 'big',
-    onclick: () => { const t = cleanForsaet(input.value); if (t) ctx.actions.answer(t); },
+    // Not `input`: while typing, the focused textarea from an earlier render stays on screen.
+    onclick: () => { const t = cleanForsaet(draft ?? mine?.value ?? ''); if (t) ctx.actions.answer(t); },
   }, icon('vote', 22), mine ? 'Opdater mit forsæt' : 'Send mit forsæt');
   const out: HTMLElement[] = [
     h('div', { class: 'card card--forsaet' },

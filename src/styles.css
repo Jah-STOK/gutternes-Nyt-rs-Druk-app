@@ -133,6 +133,10 @@ textarea { padding: 12px 16px; resize: vertical; min-height: var(--tap); }
 button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink); }
 .card :focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 6px #fff; }
 
+/* Shown under the header to the player whose turn it is. */
+.turn-mark { align-self: center; padding: 6px 28px; border-radius: 999px; background: var(--gold); color: var(--ink); border: var(--outline);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 0 28px -4px var(--gold); font-family: var(--font-head); font-size: 26px; font-weight: 700; letter-spacing: 0.06em; }
+
 /* ---- Room header + menu ---- */
 .room-head { position: relative; display: flex; align-items: center; justify-content: space-between; }
 .room-tag { color: var(--ink); font-family: var(--font-head); font-weight: 700; letter-spacing: 0.14em; padding: 8px 16px;
@@ -149,9 +153,13 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
 .snd-toggles { display: flex; flex-direction: column; gap: 10px; }
 .snd-toggle { min-height: 48px; width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
 .snd-toggle .snd-label { flex: 1; }
-.snd-toggle .snd-state { font-size: 14px; opacity: 0.85; white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.snd-toggle .snd-state { font-size: 15px; opacity: 0.85; white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
 .snd-toggle[aria-pressed='true'] .snd-state { background: var(--teal); color: var(--ink); opacity: 1; }
 .menu-panel[hidden] { display: none; }
+@media (max-width: 360px) {
+  .menu-panel .snd-toggle { gap: 8px; padding: 0 8px; }
+  .snd-toggle .snd-state { padding: 2px 6px; }
+}
 .menu-logo { display: flex; justify-content: center; padding: 2px 0 0; }
 .menu-logo .logo { width: 130px; }
 .lobby-logo { display: flex; justify-content: center; margin-bottom: -6px; }
@@ -170,9 +178,16 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
 }
 .chip-name { flex: 1; min-width: 0; overflow: hidden; line-height: 1.05; overflow-wrap: break-word; hyphens: manual; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .chip-name.long { font-size: 16px; }
-.chip-name.xlong { font-size: 14px; }
-.chip-name.xxlong { font-size: 12.5px; }
+.chip-name.xlong, .chip-name.xxlong { font-size: 15px; }
 .rules .avatar, .losers .avatar { width: 36px; height: 36px; font-size: 14px; }
+/* Narrow phones: tighten the chip so 15px+ names don't break mid-word. */
+@media (max-width: 360px) {
+  .chip, button.chip { gap: 6px; padding-left: 4px; padding-right: 4px; }
+  .chip .avatar { width: 34px; height: 34px; font-size: 14px; }
+  .rules { padding-left: 8px; padding-right: 8px; }
+  .rules .losers { gap: 6px; }
+  .chip-name.xlong, .chip-name.xxlong { letter-spacing: -0.02em; }
+}
 .chip-crown { flex: none; display: inline-flex; color: var(--gold); }
 .avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 700; color: #fff; border: 2px solid var(--ink); }
@@ -183,7 +198,7 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
   background: var(--ink); color: var(--gold); border: 2px solid var(--gold); }
 /* Away (not seen for 60 s): dimmed chip with a small "væk" label; back at full strength when they return. */
 .chip.away > :not(.chip-away) { opacity: .45; }
-.chip-away { position: absolute; top: -9px; right: -5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px;
+.chip-away { position: absolute; top: -9px; right: -5px; padding: 1px 8px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 18px;
   background: var(--ink); color: #fff; border: 2px solid rgba(255,255,255,.45); }
 button.chip { padding-left: 6px; padding-right: 12px; justify-content: flex-start; }
 button.chip:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: translateY(3px); }
@@ -338,8 +353,13 @@ button.game-row:disabled { opacity: 0.5; }
 .host-bar { margin: auto -20px 0; position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px;
   padding: 28px 20px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #1c0c42 32%); }
 .host-bar .actions { gap: 10px; }
-.host-bar-row { display: flex; gap: 10px; }
-.host-bar-row button { flex: 1; min-height: var(--tap); padding: 0 12px; white-space: nowrap; }
+.host-bar-row { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Equal widths while the labels fit; otherwise the row wraps instead of pushing off screen. */
+.host-bar-row button { flex: 1 1 0; min-width: fit-content; max-width: 100%; min-height: var(--tap); padding: 0 12px; white-space: nowrap; }
+@media (max-width: 360px) {
+  .host-bar-row { gap: 8px; }
+  .host-bar-row button { padding: 0 8px; gap: 6px; font-size: 18px; }
+}
 .host-bar button { min-height: var(--tap); }
 
 /* ---- Playing cards ---- */
@@ -459,7 +479,7 @@ button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 
 .ready-missing { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .ready-who { display: inline-flex; align-items: center; gap: 6px; max-width: 150px; padding: 3px 12px 3px 4px; border-radius: 999px;
   background: var(--glass-solid); border: 2px solid var(--glass-border); font-size: 16px; }
-.ready-who .avatar { width: 30px; height: 30px; font-size: 12px; }
+.ready-who .avatar { width: 30px; height: 30px; font-size: 14px; }
 .ready-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.ready-btn { width: 100%; }
 button.ready-btn.on { flex-direction: column; gap: 0; background: var(--c-right); color: var(--ink); line-height: 1.15; }

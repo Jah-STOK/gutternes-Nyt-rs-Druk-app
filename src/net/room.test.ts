@@ -15,7 +15,7 @@ const sstore = new Map<string, string>();
 
 import { setClientForTests } from './supabase';
 import {
-  makeRoomCode, createRoom, setReady, applyChange, createFetchScheduler, setStateIf, FETCH_GAP_MS, CONFIRM_DELAY_MS, endRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
+  makeRoomCode, createRoom, setReady, applyChange, createFetchScheduler, setStateIf, FETCH_GAP_MS, CONFIRM_DELAY_MS, CONFIRM_JITTER_MS, endRoom, joinRoom, claimHost, markClosing, setState, vote, leaveRoom, getLastRoom, subscribe,
 } from './room';
 import { APP_VERSION } from '../config';
 import { getPlayerId, takeClosedRoom } from './identity';
@@ -375,7 +375,7 @@ describe('room service', () => {
     expect(calls).toHaveLength(2); // synchronous: no round trip
     expect(calls[1].ready).toEqual([{ player_id: getPlayerId(), round: 0 }]);
     expect(readySpy).not.toHaveBeenCalled();
-    await new Promise((r) => setTimeout(r, CONFIRM_DELAY_MS + FETCH_GAP_MS + 50));
+    await new Promise((r) => setTimeout(r, CONFIRM_DELAY_MS + CONFIRM_JITTER_MS + FETCH_GAP_MS + 50));
     expect(readySpy).toHaveBeenCalled(); // the confirming refetch (DB has no such ready row → snapshot corrected)
     expect(calls[calls.length - 1].ready).toEqual([]);
     un();
@@ -404,7 +404,7 @@ describe('room service', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(calls.map((c) => c.room.state.round)).toEqual([9]); // the older DB read (round 0) did not overwrite it
     f.client.from = orig;
-    await new Promise((r) => setTimeout(r, CONFIRM_DELAY_MS + FETCH_GAP_MS + 50));
+    await new Promise((r) => setTimeout(r, CONFIRM_DELAY_MS + CONFIRM_JITTER_MS + FETCH_GAP_MS + 50));
     expect(calls[calls.length - 1].room.state.round).toBe(f.db.rooms[0].state.round); // confirming fetch brings the DB truth
     un();
   });

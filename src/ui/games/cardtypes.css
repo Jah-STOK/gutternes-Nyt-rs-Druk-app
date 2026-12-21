@@ -39,3 +39,5 @@ button.giv-step { flex: none; width: 52px; min-width: 52px; min-height: 52px; he
 .giv-n { flex: none; min-width: 28px; text-align: center; font-family: var(--font-head); font-weight: 700; font-size: 26px; color: #fff; }
 button.giv-send { width: 100%; }
 button.giv-step:disabled { opacity: 0.35; }
+/* Narrow phones: the name matters more than the avatar in the steppers. */
+@media (max-width: 360px) { .giv-row .avatar { display: none; } .giv-row { padding-left: 12px; gap: 8px; } }

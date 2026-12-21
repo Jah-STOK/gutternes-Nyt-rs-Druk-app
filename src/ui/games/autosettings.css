@@ -16,4 +16,5 @@
 .auto-row[aria-checked='true'] .auto-knob { background: var(--ink); }
 .auto-row[aria-checked='true'] .auto-knob { transform: translateX(22px); }
 .auto-sum { margin: 8px 0; }
+@media (max-width: 360px) { .auto-seg-btn { font-size: 16px; padding: 0 2px; } }
 @media (prefers-reduced-motion: reduce) { .auto-switch, .auto-knob { transition: none; } }

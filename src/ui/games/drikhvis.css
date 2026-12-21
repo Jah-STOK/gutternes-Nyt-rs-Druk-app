@@ -9,9 +9,13 @@
 .dh-bar { height: 100%; width: 100%; background: var(--ink); transform-origin: left center;
   animation-name: dh-shrink; animation-timing-function: linear; animation-fill-mode: forwards; }
 .dh-bar.paused { animation-play-state: paused; }
+/* Paused: the statement fades back and the line under it turns into a dark "pause" badge. */
+.dh-card:has(.dh-bar.paused) .dh-text { opacity: 0.55; }
+.dh-card:has(.dh-bar.paused) .dh-sip { padding: 10px 14px; border-radius: 16px; background: var(--ink); color: var(--gold); font-family: var(--font-head); font-size: 20px; }
+.dh-card:has(.dh-bar.paused) .dh-sip::before { content: '❚❚  ' / ''; }
 @keyframes dh-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .dh-actions { display: flex; flex-direction: row; gap: 10px; }
-.dh-actions button { flex: 1; min-height: var(--tap); }
+.dh-actions button { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 10px; }
 @media (prefers-reduced-motion: reduce) {
   .dh-timer { display: none; }
 }

@@ -72,6 +72,7 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
     return h('button', { class: cls, disabled: g.reveal, 'aria-pressed': String(picked), onclick: () => ctx.actions.answer(String(i)) },
       h('span', { class: 'quiz-letter' }, LETTERS[i]),
       h('span', { class: 'quiz-text' }, text),
+      g.reveal && (i === q.correct || counts[i] > 0) ? h('span', { class: 'sr-only' }, i === q.correct ? 'rigtigt' : 'forkert') : null,
       g.reveal && counts[i] > 0 ? h('span', { class: 'quiz-count' }, String(counts[i])) : null);
   });
 

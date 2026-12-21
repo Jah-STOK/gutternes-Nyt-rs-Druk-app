@@ -306,7 +306,8 @@ function board(ctx: RoomCtx, g: FlipcupRound, answers: { player_id: string; roun
       const p = byId.get(id) ?? { id, name: 'Væk' };
       const twice = o.filter((x) => x === id).length > 1;
       return h('div', { class: 'fc-slot' + (i < prog ? ' done' : '') + (i === act ? ' active' : '') },
-        h('span', { class: 'fc-tick' }, i < prog ? '✓' : String(i + 1)),
+        h('span', { class: 'fc-tick', 'aria-hidden': i < prog ? 'true' : null }, i < prog ? '✓' : String(i + 1)),
+        i < prog ? h('span', { class: 'sr-only' }, 'færdig: ') : null,
         h('span', { class: 'fc-who' },
           h('span', { class: 'fc-name' + (id === ctx.me ? ' me' : ''), title: p.name }, p.name),
           twice ? h('span', { class: 'fc-x2' }, `${n}/2 flip`) : null));

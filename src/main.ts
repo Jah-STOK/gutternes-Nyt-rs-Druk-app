@@ -1,4 +1,5 @@
 import { resetAnimationSync, syncAnimations } from './ui/animSync';
+import { replaceKeepingFocus } from './ui/keepFocus';
 import './styles.css';
 import { APP_VERSION, APP_DOWNLOAD_URL } from './config';
 import { initNative, isNativeApp, nativePlatform } from './native';
@@ -128,7 +129,8 @@ function render(): void {
   try {
     const screen = roomScreen({ code, me: getPlayerId(), snap: withOptimisticSettings(snap), actions, busy });
     const newer = (snap.room.state.v ?? 0) > APP_VERSION;
-    app.replaceChildren(...(newer ? [updateBanner(), screen] : [screen]));
+    const nodes = newer ? [updateBanner(), screen] : [screen];
+    if (!replaceKeepingFocus(app, nodes)) app.replaceChildren(...nodes);
     syncAnimations(app);
   } catch (e) {
     console.error('render failed', e);

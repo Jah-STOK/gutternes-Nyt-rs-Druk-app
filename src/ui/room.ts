@@ -11,6 +11,7 @@ import { isHost } from './viewModel';
 import { drinkLevel } from '../game/sips';
 import { openQrOverlay } from './qr';
 import { soundToggles } from './soundMenu';
+import { turnMarker } from './turn';
 
 let menuOpen = false;
 
@@ -53,5 +54,5 @@ export function roomScreen(ctx: RoomCtx): HTMLElement {
   syncMenu(isHost(ctx.snap, ctx.me), phase);
   if (phase === 'ended') return endedScreen(() => location.reload());
   const body = phase === 'lobby' ? lobbyScreen(ctx) : gameScreen(ctx);
-  return h('main', { class: 'screen' }, roomHeader(ctx), hostGoneBanner(ctx), body);
+  return h('main', { class: 'screen' }, roomHeader(ctx), hostGoneBanner(ctx), turnMarker(ctx), body);
 }

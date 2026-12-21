@@ -46,8 +46,8 @@ export function drikhvisScreen(ctx: RoomCtx, g: DrikhvisRound, host: boolean): H
   const out: HTMLElement[] = [card];
   if (host) {
     out.push(h('div', { class: 'actions dh-actions' },
-      hostBtn(ctx, 'Næste', () => ctx.actions.drikhvisNext(), 'big', false, 'next'),
-      hostBtn(ctx, g.paused ? 'Fortsæt' : 'Pause', () => ctx.actions.drikhvisPause(), 'ghost', false, g.paused ? 'play' : undefined)));
+      hostBtn(ctx, 'Næste', () => ctx.actions.drikhvisNext(), g.paused ? 'ghost' : 'big', false, 'next'),
+      hostBtn(ctx, g.paused ? 'Fortsæt' : 'Pause', () => ctx.actions.drikhvisPause(), g.paused ? 'big' : 'ghost', false, g.paused ? 'play' : undefined)));
   }
   return out;
 }

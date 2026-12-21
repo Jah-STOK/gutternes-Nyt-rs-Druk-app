@@ -10,7 +10,8 @@ import { sp } from '../level';
 import type { RoomCtx } from '../types';
 
 export const MAX_GUESS = 40;
-let draft = '';
+/** undefined = nothing typed yet (show what was sent); '' is a real draft (the field was cleared). */
+let draft: string | undefined;
 let draftRound = '';
 let lastReveal = '';
 
@@ -21,13 +22,12 @@ export function hvemvarAnswering(ctx: RoomCtx): HTMLElement[] {
   const st = ctx.snap.room.state;
   const cur = st.current!;
   const { question } = parseHvemvar(cur.text);
-  if (draftRound !== `${ctx.code}:${st.round}`) { draft = ''; draftRound = `${ctx.code}:${st.round}`; }
+  if (draftRound !== `${ctx.code}:${st.round}`) { draft = undefined; draftRound = `${ctx.code}:${st.round}`; }
   const answers = answersFor(ctx.snap, st.round);
   const here = eligible(ctx.snap.players);
   const mine = answers.find((a) => a.player_id === ctx.me)?.value;
-  const hadFocus = typeof document !== 'undefined' && document.activeElement?.classList.contains('hv-input');
   const input = h('input', {
-    class: 'hv-input', type: 'text', maxlength: String(MAX_GUESS), autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'send',
+    class: 'hv-input', 'data-keep': `hv:${draftRound}`, type: 'text', maxlength: String(MAX_GUESS), autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'send',
     placeholder: 'Skriv et navn…', 'aria-label': 'Dit svar',
     oninput: (e: Event) => { draft = (e.target as HTMLInputElement).value; },
     onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); send(); } },
@@ -36,9 +36,7 @@ export function hvemvarAnswering(ctx: RoomCtx): HTMLElement[] {
     const t = input.value.trim().slice(0, MAX_GUESS);
     if (t) void ctx.actions.answer(t);
   };
-  input.value = draft || mine || '';
-  if (!draft && mine) draft = mine;
-  if (hadFocus) setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 0);
+  input.value = draft ?? mine ?? '';
   return [
     h('div', { class: 'card card--hvemvar' }, head(), h('div', { class: 'card-text hv-q' }, question)),
     h('form', { class: 'hv-form', onsubmit: (e: Event) => { e.preventDefault(); send(); } },
@@ -67,7 +65,8 @@ export function hvemvarReveal(ctx: RoomCtx): HTMLElement[] {
     const g = locked[p.id];
     const ok = matchesAnswer(g ?? '', answers);
     return h('li', { class: 'hv-row ' + (ok ? 'ok' : 'no') },
-      h('span', { class: 'hv-mark', 'aria-label': ok ? 'Rigtigt' : 'Forkert' }, ok ? '✓' : '✗'),
+      h('span', { class: 'hv-mark', 'aria-hidden': 'true' }, ok ? '✓' : '✗'),
+      h('span', { class: 'sr-only' }, ok ? 'rigtigt: ' : 'forkert: '),
       h('span', { class: 'hv-who' }, h('strong', null, p.name), h('span', { class: 'hv-guess' }, g ? ` “${g}”` : ' – intet svar')));
   });
   const drinkIds = st.result?.loserIds ?? o.drinkers;
