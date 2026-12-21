@@ -10,6 +10,19 @@ import { DRINK_LEVELS, DRINK_LEVEL_LABEL, drinkLevel } from '../../game/sips';
 import { isHost } from '../viewModel';
 import type { RoomCtx } from '../types';
 
+/** Flip a switch row in place so its CSS transition plays now; the re-render that follows shows the same state. */
+function flipSwitch(el: HTMLElement): void {
+  const on = el.getAttribute('aria-checked') !== 'true';
+  el.setAttribute('aria-checked', String(on));
+  el.classList.toggle('on', on);
+}
+/** Move the highlight in a segmented control at once. */
+function pickSeg(el: HTMLElement): void {
+  el.parentElement?.querySelectorAll('.auto-seg-btn').forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-checked', 'false'); });
+  el.classList.add('on');
+  el.setAttribute('aria-checked', 'true');
+}
+
 function segmented(ctx: RoomCtx, label: string, current: Level, table: Record<Level, number>, key: 'autoChance' | 'imposterChance'): HTMLElement {
   return h('div', { class: 'auto-seg', role: 'radiogroup', 'aria-label': label },
     LEVELS.map((l) =>
@@ -18,7 +31,7 @@ function segmented(ctx: RoomCtx, label: string, current: Level, table: Record<Le
         role: 'radio',
         'aria-checked': String(l === current),
         disabled: !!ctx.busy,
-        onclick: () => { if (l !== current) ctx.actions.setAutoSettings({ [key]: table[l] }); },
+        onclick: (e: Event) => { if (l !== current) { pickSeg(e.currentTarget as HTMLElement); ctx.actions.setAutoSettings({ [key]: table[l] }); } },
       }, LEVEL_LABEL[l])));
 }
 
@@ -30,7 +43,7 @@ function levelSeg(ctx: RoomCtx, current: ReturnType<typeof drinkLevel>): HTMLEle
         role: 'radio',
         'aria-checked': String(l === current),
         disabled: !!ctx.busy,
-        onclick: () => { if (l !== current) ctx.actions.setAutoSettings({ level: l }); },
+        onclick: (e: Event) => { if (l !== current) { pickSeg(e.currentTarget as HTMLElement); ctx.actions.setAutoSettings({ level: l }); } },
       }, DRINK_LEVEL_LABEL[l])));
 }
 
@@ -50,7 +63,7 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
       role: 'switch',
       'aria-checked': String(on),
       disabled: !!ctx.busy,
-      onclick: () => ctx.actions.setAutoSettings((cur) => ({ [key]: !cur?.[key] })),
+      onclick: (e: Event) => { flipSwitch(e.currentTarget as HTMLElement); ctx.actions.setAutoSettings((cur) => ({ [key]: !cur?.[key] })); },
     },
     h('span', { class: 'auto-label' }, h('strong', null, title), h('small', null, sub)),
     h('span', { class: 'auto-switch', 'aria-hidden': 'true' }, h('span', { class: 'auto-knob' })));
@@ -68,7 +81,8 @@ export function autoSettingsPanel(ctx: RoomCtx): HTMLElement {
       role: 'switch',
       'aria-checked': String(checked),
       disabled: short || !!ctx.busy,
-      onclick: () => {
+      onclick: (e: Event) => {
+        flipSwitch(e.currentTarget as HTMLElement);
         // Computed from the latest settings at write time, so two quick toggles can't overwrite each other.
         ctx.actions.setAutoSettings((cur) => {
           const now = new Set(enabledGames(cur));

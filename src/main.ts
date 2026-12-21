@@ -1,3 +1,4 @@
+import { resetAnimationSync, syncAnimations } from './ui/animSync';
 import './styles.css';
 import { APP_VERSION } from './config';
 import { clearLastRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
@@ -7,7 +8,7 @@ import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
 import { loadCustomCards } from './net/cards';
 import { dueIn } from './game/games/drikhvis';
-import { autoReveal, givResolveState, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
+import { clearOptimisticSettings, withOptimisticSettings, autoReveal, givResolveState, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
 import { initHaptics } from './ui/haptics';
 import { initSound, observeSnapshot, resetSound, soundEnded } from './ui/soundCues';
@@ -34,6 +35,8 @@ let wakeLock: { release?: () => Promise<void> } | null = null;
 let cardsOpen = false;
 
 function stop(): void {
+  resetAnimationSync();
+  clearOptimisticSettings();
   clearTimeout(connectTimer);
   void wakeLock?.release?.().catch(() => undefined);
   wakeLock = null;
@@ -109,9 +112,10 @@ function render(): void {
   observeSnapshot(snap, getPlayerId());
   const y = window.scrollY;
   try {
-    const screen = roomScreen({ code, me: getPlayerId(), snap, actions, busy });
+    const screen = roomScreen({ code, me: getPlayerId(), snap: withOptimisticSettings(snap), actions, busy });
     const newer = (snap.room.state.v ?? 0) > APP_VERSION;
     app.replaceChildren(...(newer ? [updateBanner(), screen] : [screen]));
+    syncAnimations(app);
   } catch (e) {
     console.error('render failed', e);
     app.replaceChildren(

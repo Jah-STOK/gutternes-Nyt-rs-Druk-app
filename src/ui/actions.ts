@@ -251,6 +251,23 @@ export function backToCardsState(snap: RoomSnapshot, cards: Card[] = getRoomCard
   return { ...next, lastAutoCard: cardCount(next) };
 }
 
+/**
+ * Settings the host just tapped, shown at once while the write travels to the database. A key is dropped as soon as
+ * the room state carries the same value (or the write failed), so the switch never waits for the round trip.
+ */
+let optimistic: AutoSettings = {};
+export function withOptimisticSettings(snap: RoomSnapshot): RoomSnapshot {
+  const cur = snap.room.state.settings ?? {};
+  const keys = Object.keys(optimistic) as (keyof AutoSettings)[];
+  if (!keys.length) return snap;
+  for (const k of keys) if (JSON.stringify(cur[k]) === JSON.stringify(optimistic[k])) delete optimistic[k];
+  if (!Object.keys(optimistic).length) return snap;
+  return { ...snap, room: { ...snap.room, state: { ...snap.room.state, settings: { ...cur, ...optimistic } } } };
+}
+export function clearOptimisticSettings(): void {
+  optimistic = {};
+}
+
 export function autoSettingsState(snap: RoomSnapshot, patch: AutoSettings | ((cur: AutoSettings | undefined) => AutoSettings)): GameState {
   const st = snap.room.state;
   const p = typeof patch === 'function' ? patch(st.settings) : patch;
@@ -372,6 +389,7 @@ export function makeActions(
           for (const p of batch) base = { ...base, room: { ...base.room, state: autoSettingsState(base, p) } };
           await setState(c, base.room.state);
         } catch (e) {
+          optimistic = {};
           flash(errorMessage(e));
         }
       }
@@ -425,7 +443,12 @@ export function makeActions(
     drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),
     drikhvisAgain: () => void run((s, c) => setState(c, drikhvisAgainState(s))),
     setAutoSettings: (patch) => {
-      // Queued (not dropped by the busy guard): quick taps on several settings all land, in order.
+      // Shown at once (see withOptimisticSettings); queued, not dropped by the busy guard, so quick taps all land in order.
+      const s = getSnap();
+      if (s) {
+        const merged = withOptimisticSettings(s).room.state.settings;
+        optimistic = { ...optimistic, ...(typeof patch === 'function' ? patch(merged) : patch) };
+      }
       settingsQueue.push(patch);
       void flushSettings();
     },
