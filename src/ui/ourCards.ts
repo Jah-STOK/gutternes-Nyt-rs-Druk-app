@@ -65,9 +65,13 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
         pickers.forEach((b, i) => b.setAttribute('aria-pressed', String(PICKER[i][0] === t)));
       },
     }, label));
+  const lock = h('button', { class: 'ghost' }, icon('logout'), 'Slå interne kort fra');
+  const status = h('p', { class: 'hint center', role: 'status' });
   const editor = h(
     'section',
     { class: 'actions', hidden: true },
+    h('p', { class: 'hint center' }, 'Interne kort er slået til på denne telefon og kommer med i spil, du er vært for.'),
+    lock,
     h('div', { class: 'pick-grid' }, pickers),
     text,
     answersBox,
@@ -117,11 +121,23 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
       deck = d;
       localStorage.setItem(DECK_KEY, d);
       editor.hidden = false;
+      status.textContent = '';
       paint(rows);
       void loadCustomCards();
     });
 
   open.addEventListener('click', () => void load());
+  lock.addEventListener('click', () => {
+    if (!confirm('Slå interne kort fra på denne telefon? Kortene bliver ikke slettet – skriv kodeordet igen for at slå dem til.')) return;
+    localStorage.removeItem(DECK_KEY);
+    deck = '';
+    pass.value = '';
+    editor.hidden = true;
+    paint([]);
+    error.textContent = '';
+    status.textContent = 'Interne kort er slået fra ✓';
+    void loadCustomCards();
+  });
   add.addEventListener('click', () =>
     void run(async () => {
       const row = await api.add(deck, type, type === 'hvemvar' ? composeHvemvar(text.value, answers.value) : text.value);
@@ -141,6 +157,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     h('p', { class: 'hint' }, 'Mindst 10 tegn – brug gerne tre ord, fx "kransekage-raket-gutter". Del det kun med vennerne.'),
     open,
     error,
+    status,
     editor,
     h('button', { class: 'ghost', onclick: opts.onBack }, icon('back'), 'Tilbage'),
   );
