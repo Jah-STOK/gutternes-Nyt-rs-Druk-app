@@ -13,7 +13,7 @@ import type { RoomCtx } from '../types';
 import type { FlipcupRound } from '../../game/games/types';
 import type { Player } from '../../game/types';
 import { tx } from '../level';
-import { clatter, clonk, setSfxOn, sfxOn, unlockSfx, whoosh } from '../sfx';
+import { clatter, clonk, onSfxChange, setSfxOn, sfxOn, unlockSfx, whoosh } from '../sfx';
 
 const NS = 'http://www.w3.org/2000/svg';
 let lastDone = '';
@@ -272,6 +272,7 @@ function cupWidget(round: number, myId: string, base: number): HTMLElement {
   };
   sfxBtn.addEventListener('click', () => { unlockSfx(); setSfxOn(!sfxOn()); paintSfx(); });
   paintSfx();
+  const offSfx = onSfxChange(() => { if (sfxBtn.isConnected) paintSfx(); else offSfx(); });
   const show = () => {
     root.replaceChildren(
       sfxBtn,

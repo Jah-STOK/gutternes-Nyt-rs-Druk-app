@@ -1,6 +1,7 @@
 import { appNow, countdownLabel, midnightPhase } from './countdown';
 import { startFireworks } from './fireworks';
 import { h } from './render';
+import { countdownBeep, fireworkBurst } from './sfx';
 
 /**
  * Client-side only: a global header strip with the New Year countdown and a full-screen
@@ -56,6 +57,7 @@ export function initMidnight(): void {
       stage = 'seconds';
       o.classList.remove('fx');
       big!.className = 'ny-big ny-seconds';
+      if (big!.textContent !== String(ph.left)) countdownBeep(ph.left);
       big!.textContent = String(ph.left);
       return;
     }
@@ -65,6 +67,7 @@ export function initMidnight(): void {
     big!.className = 'ny-big ny-hny';
     big!.replaceChildren(h('div', null, 'GODT NYTÅR!'), h('div', { class: 'ny-skaal' }, 'Skål! 🥂'));
     navigator.vibrate?.([200, 100, 200]);
+    fireworkBurst();
     if (!reduced) stopFx = startFireworks(o.querySelector('canvas')!);
   };
 
