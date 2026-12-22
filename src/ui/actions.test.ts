@@ -234,18 +234,18 @@ describe('drikhvis state', () => {
 });
 
 describe('hvemvarRevealState', () => {
-  const card: Card = { id: 'c-1-a', type: 'hvemvar', text: 'Hvem bollede på toilettet? || Jeppe | JD | Jungle Dil' };
+  const card: Card = { id: 'c-1-a', type: 'hvemvar', text: 'Hvem tabte sin telefon i toilettet? || Kasper | KP | Kaptajn Kaos' };
   const st = (phase: GameState['phase'] = 'card'): GameState => ({ ...base(), phase, current: { card, text: card.text, targets: [] } });
   it('locks answers from present players of this round only and lists drinkers', async () => {
     const { hvemvarRevealState } = await import('./actions');
     const s = snap(st());
     s.answers = [
-      { player_id: 'a', round: 3, value: 'jeppe' }, { player_id: 'b', round: 3, value: 'Mikkel' },
-      { player_id: 'c', round: 2, value: 'jd' }, { player_id: 'zz', round: 3, value: 'jd' },
+      { player_id: 'a', round: 3, value: 'kasper' }, { player_id: 'b', round: 3, value: 'Mikkel' },
+      { player_id: 'c', round: 2, value: 'kp' }, { player_id: 'zz', round: 3, value: 'kp' },
     ];
     const r = hvemvarRevealState(s);
     expect(r.phase).toBe('result');
-    expect(r.current!.answers).toEqual({ a: 'jeppe', b: 'Mikkel' });
+    expect(r.current!.answers).toEqual({ a: 'kasper', b: 'Mikkel' });
     expect(r.result!.loserIds.sort()).toEqual(['b', 'c', 'd']);
   });
   it('throws unless a hvemvar card is open for answers', async () => {
@@ -281,9 +281,9 @@ describe('Klar ✓ auto-advance', () => {
 
   it('autoReveal waits for all answers and locks them like the host button', async () => {
     const { autoReveal } = await import('./actions');
-    const hv = { card: { id: 'h', type: 'hvemvar' as const, text: 'Q? || Jeppe' }, text: 'Q? || Jeppe', targets: [] };
+    const hv = { card: { id: 'h', type: 'hvemvar' as const, text: 'Q? || Kasper' }, text: 'Q? || Kasper', targets: [] };
     const state = { ...base(), current: hv };
-    const mk = (ids: string[]): RoomSnapshot => ({ ...snap(state), answers: ids.map((player_id) => ({ player_id, round: 3, value: 'Jeppe' })) });
+    const mk = (ids: string[]): RoomSnapshot => ({ ...snap(state), answers: ids.map((player_id) => ({ player_id, round: 3, value: 'Kasper' })) });
     expect(autoReveal(mk(['a', 'b', 'c']))).toBeNull();
     const step = autoReveal(mk(['a', 'b', 'c', 'd']))!;
     expect(step.next().phase).toBe('result');

@@ -57,7 +57,7 @@ function dhDemo(s: string | null): DrikhvisRound {
   return g;
 }
 
-const HV_TEXT = 'Hvem bollede på Molly Malones toilet i byen? || Jeppe | JD | Jungle Dil';
+const HV_TEXT = 'Hvem tabte sin telefon i toilettet i byen? || Kasper | KP | Kaptajn Kaos';
 const hvCard = { id: 'c-demo-a', type: 'hvemvar' as const, text: HV_TEXT };
 
 function spillerDemo(s: string | null): GameState {
@@ -75,10 +75,10 @@ function hvemvarDemo(s: string | null): GameState {
     current: { card: hvCard, text: HV_TEXT, targets: [] } };
   if (s === 'reveal' || s === 'reveal-all') {
     const locked: Record<string, string> = s === 'reveal-all'
-      ? { p0: 'jeppe', p1: 'JD', p2: 'j.d.', p3: 'Jepe' }
-      : { p0: 'Jeppe', p1: 'Jonas', p2: 'jungle dil', p3: 'Maximilian Sebastian Kristoffer Wilhelm', p4: 'jd', p11: 'ingen idé' };
+      ? { p0: 'kasper', p1: 'KP', p2: 'k.p.', p3: 'Kaser' }
+      : { p0: 'Kasper', p1: 'Simon', p2: 'kaptajn kaos', p3: 'Maximilian Sebastian Kristoffer Wilhelm', p4: 'kp', p11: 'ingen idé' };
     const present = players.slice(0, s === 'reveal-all' ? 4 : 12).map((p) => p.id);
-    const drinkers = present.filter((id) => !['Jeppe', 'jd', 'jungle dil', 'jeppe', 'JD', 'j.d.', 'Jepe'].includes(locked[id] ?? ''));
+    const drinkers = present.filter((id) => !['Kasper', 'kp', 'kaptajn kaos', 'kasper', 'KP', 'k.p.', 'Kaser'].includes(locked[id] ?? ''));
     return { ...answering, phase: 'result', current: { ...answering.current!, answers: locked }, result: { loserIds: drinkers } };
   }
   return answering;
@@ -86,8 +86,8 @@ function hvemvarDemo(s: string | null): GameState {
 
 function demoAnswers(name: string, s: string | null): RoomSnapshot['answers'] {
   if (name === 'hvemvar') {
-    if (s === 'sent') return [{ player_id: 'p3', round: 11, value: 'Jepe' }, { player_id: 'p0', round: 11, value: 'JD' }, { player_id: 'p5', round: 11, value: 'Mikkel' }];
-    return [{ player_id: 'p5', round: 11, value: 'Mikkel' }, { player_id: 'p6', round: 11, value: 'jeppe' }];
+    if (s === 'sent') return [{ player_id: 'p3', round: 11, value: 'Kaser' }, { player_id: 'p0', round: 11, value: 'KP' }, { player_id: 'p5', round: 11, value: 'Mikkel' }];
+    return [{ player_id: 'p5', round: 11, value: 'Mikkel' }, { player_id: 'p6', round: 11, value: 'kasper' }];
   }
   if (name === 'flipcup') {
     if (s === 'done') return [1, 2, 3, 4].map((i) => ({ player_id: `p${i}`, round: 50, value: '1' }));
@@ -141,8 +141,8 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
         text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 tår.', targets: ['p0'] } }, []],
     aldrig: [{ ...base, phase: 'card', round: 5,
       current: { card: { id: 'a1', type: 'aldrig', text: 'x' }, text: 'Jeg har aldrig sendt en sms til min eks nytårsaften', targets: [] } }, []],
-    regel: [{ ...base, phase: 'card', round: 6, rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 11 }],
-      current: { card: { id: 'r1', type: 'regel', text: 'x' }, text: 'Alle skal tale i tredjeperson', targets: [] } }, []],
+    regel: [{ ...base, phase: 'card', round: 6, rules: [{ text: 'Alle skal tale i tredkaserrson', untilRound: 11 }],
+      current: { card: { id: 'r1', type: 'regel', text: 'x' }, text: 'Alle skal tale i tredkaserrson', targets: [] } }, []],
     imposter: [{ ...base, phase: 'imposter', round: 10, imposter }, []],
     'imposter-vote': [{ ...base, phase: 'imposter', round: 10, imposter: { ...imposter, voting: true } },
       votes(6, 10, (i) => `p${[2, 5, 9, 2, 1, 5][i]}`)],
@@ -167,7 +167,7 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
     drikhvis_kort: [{ ...base, phase: 'card', round: 9, cards: 9, current: { card: { id: 'drikhvis-0', type: 'drikhvis', text: 'x' },
       text: 'Drik hvis du har ghostet nogen', targets: [] }, rules: [] }, []],
     regler: [{ ...base, phase: 'card', round: 12, cards: 12, lastRuleCard: 12,
-      rules: [{ text: 'Alle skal tale i tredjeperson', untilRound: 99, untilCard: 14 }, { text: 'Drik med venstre hånd', untilRound: 99, untilCard: 12 }],
+      rules: [{ text: 'Alle skal tale i tredkaserrson', untilRound: 99, untilCard: 14 }, { text: 'Drik med venstre hånd', untilRound: 99, untilCard: 12 }],
       expiredRules: ['Man må ikke sige "nej"'],
       current: { card: { id: 'u1', type: 'udfordring', text: 'x' }, text: 'Mikkel laver sit bedste hanegal. Nægter han, drikker han 3 tår.', targets: ['p0'] } }, []],
     tosandheder: [{ ...base, phase: 'game', round: 41, game: tosDemo(q.get('s')) }, []],

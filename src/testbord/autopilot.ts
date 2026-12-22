@@ -17,7 +17,7 @@ const NEVER = /Forlad|Afslut|Bliv vært|Vores kort|interne|kodeord|QR|Menu|Luk|S
 /** Text fields a bot leaves alone. */
 const SKIP_FIELD = /Dit navn|Rumkode|kodeord|Skriv kortet/i;
 
-const NAMES = ['Jeppe', 'JD', 'Jonas', 'David', 'Gustav', 'Mikkel'];
+const NAMES = ['Kasper', 'KP', 'Simon', 'Oliver', 'Gustav', 'Mikkel'];
 const PROMISES = ['Jeg vil drikke mere vand', 'Jeg vil løbe en halvmaraton', 'Jeg vil lære at lave lasagne', 'Jeg vil ringe til mormor hver søndag'];
 const pick = <T>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
@@ -29,7 +29,7 @@ const cooled = (ctx: Ctx, key: string, ms: number): boolean => Date.now() - (ctx
 function sampleFor(field: HTMLInputElement | HTMLTextAreaElement): string {
   const p = field.placeholder;
   if (/forsæt|holde op/i.test(p)) return pick(PROMISES);
-  if (/navn|Jeppe/i.test(p)) return pick(NAMES);
+  if (/navn|Kasper/i.test(p)) return pick(NAMES);
   return 'Ved ikke';
 }
 

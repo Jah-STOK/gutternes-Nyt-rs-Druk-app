@@ -1,0 +1,20 @@
+require('fs').mkdirSync(__dirname + '/out', { recursive: true });
+const { chromium } = require('playwright'); const BASE = process.argv[2] || 'http://localhost:5183/gutternes-Nyt-rs-Druk-app/';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => { const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1 })).newPage(); const errs = [];
+  page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => d.accept());
+  await page.addInitScript(() => { localStorage.setItem('gn_test_speed', 'Hurtig'); localStorage.setItem('gn_test_count', '4'); localStorage.setItem('gn_test_size', '0.9'); });
+  await page.goto(BASE + 'test.html'); await sleep(2500);
+  const f = n => page.frames().find(x => new RegExp('seat=' + n + '$').test(x.url()));
+  const click = (re) => f(1).evaluate(s => { const x = [...document.querySelectorAll('button')].find(b => new RegExp(s).test(b.textContent) && !b.disabled); x?.click(); return !!x; }, re.source);
+  await f(1).fill('input[placeholder="Dit navn"]', 'Test'); await click(/Opret spil/); await sleep(6000);
+  const txt = n => f(n).evaluate(() => document.querySelector('main').innerText.replace(/\s+/g, ' '));
+  await click(/^Start$/); await sleep(2500);
+  const play = async () => { for (let i = 0; i < 15; i++) { if (await click(/^VandfaldFra/)) break; await sleep(500); } await sleep(1500); };
+  await page.click('text=Stop alle bots'); await play(); await page.screenshot({ path: __dirname + '/out/vf.png' });
+  await f(2).evaluate(() => 0); for (const [w,h] of [[390,660],[320,568]]) { await page.evaluate(([w,h]) => document.querySelectorAll('iframe').forEach(i => { i.style.width = w+'px'; i.style.height = h+'px'; }), [w,h]); await sleep(500); console.log(w+'x'+h, 'knap synlig uden scroll:', await Promise.all([1,2,3,4].map(n => f(n).evaluate(() => { const r = document.querySelector('.ready-btn').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; })))); if (w === 390) await page.screenshot({ path: __dirname + '/out/vf.png' }); }
+  await page.click('text=Autopilot på alle bots'); await sleep(4000);
+  console.log('bots færdige, venter på vært:', /VANDFALD.*Klar: 3\/4/i.test(await txt(1)));
+  await click(/Færdig med at drikke/); await sleep(2500); console.log('alle færdige -> næste kort:', !/Færdig med at drikke/.test(await txt(1)), !/Færdig med at drikke/.test(await txt(3)), (await txt(1)).slice(20, 80));
+  await page.click('text=Stop alle bots'); await play(); await click(/Gå videre nu/); await sleep(2000); console.log('Gå videre nu virker:', !/Færdig med at drikke/.test(await txt(1)));
+  await click(/Afslut spillet/); await sleep(5000); console.log('errors', errs); await b.close(); })().catch(e => { console.log('FATAL', e.message); process.exit(1); });

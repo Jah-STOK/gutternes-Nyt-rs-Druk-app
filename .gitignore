@@ -9,3 +9,4 @@ dist
 .claude/proven-config.json
 .claude/.proven-config-version
 .swarm/
+overdragelse/test/out/

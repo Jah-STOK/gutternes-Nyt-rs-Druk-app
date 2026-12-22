@@ -22,7 +22,7 @@ export function composeHvemvar(question: string, answersCsv: string): string {
   return `${question.trim()} ${HVEMVAR_SEP} ${answers.join(' | ')}`;
 }
 
-/** "Jeppe (JD / Jungle Dil)". */
+/** "Kasper (KP / Kaptajn Kaos)". */
 export function displayAnswer(answers: string[]): string {
   if (!answers.length) return '';
   const [first, ...rest] = answers;

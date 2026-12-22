@@ -48,7 +48,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
     rows: 3, maxlength: MAX_TEXT, placeholder: 'Skriv kortet…', 'aria-label': 'Kortets tekst',
   });
   const answers = h('input', {
-    type: 'text', maxlength: '90', autocomplete: 'off', placeholder: 'Fx: Jeppe, JD, Jungle Dil', 'aria-label': 'Rigtige svar (adskil med komma)',
+    type: 'text', maxlength: '90', autocomplete: 'off', placeholder: 'Fx: Kasper, KP, Kaptajn Kaos', 'aria-label': 'Rigtige svar (adskil med komma)',
   }) as HTMLInputElement;
   const answersBox = h('div', { hidden: true },
     h('label', { class: 'field-label' }, 'Rigtige svar (adskil med komma)'),
@@ -61,7 +61,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
       onclick: () => {
         type = t;
         answersBox.hidden = t !== 'hvemvar';
-        text.placeholder = t === 'hvemvar' ? 'Spørgsmålet, fx: Hvem bollede på Molly Malones toilet?' : 'Skriv kortet…';
+        text.placeholder = t === 'hvemvar' ? 'Spørgsmålet, fx: Hvem tabte sin telefon i toilettet?' : 'Skriv kortet…';
         pickers.forEach((b, i) => b.setAttribute('aria-pressed', String(PICKER[i][0] === t)));
       },
     }, label));
