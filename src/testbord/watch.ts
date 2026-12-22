@@ -31,7 +31,8 @@ export function screenText(raw: string): string {
 /** `shown` is the screen's data-round; the card number in the text is lower than the round after a mini-game. */
 export function roundOf(text: string, shown?: string | null): number | null {
   const m = text.match(/\b(?:Kort|Runde) (\d+)/i);
-  return m ? Number(shown ?? m[1]) : null;
+  if (m) return Number(shown ?? m[1]);
+  return Number(shown) || null; // mini-games show no number
 }
 
 /** Remembers since when each condition has held; a condition that stops holding is forgotten. */

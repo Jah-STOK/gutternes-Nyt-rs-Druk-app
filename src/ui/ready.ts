@@ -58,7 +58,9 @@ export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn
     ? [h('span', null, 'Venter på de andre…'), h('small', null, 'tryk for at fortryde')]
     : label);
   const isHost = ctx.snap.room.host_id === ctx.me;
-  return isHost ? [btn, forceBtn(ctx, forceLabel, forceFn)] : [btn];
+  // The dock floats at the bottom of the screen until its place in the page is reached (styles.css).
+  const dock = h('div', { class: 'ready-dock' }, btn);
+  return isHost ? [dock, forceBtn(ctx, forceLabel, forceFn)] : [dock];
 }
 
 /** Info + action row for mini-game screens (the host's row moves into the sticky bar). */

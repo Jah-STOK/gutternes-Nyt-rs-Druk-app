@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import {
-  answersFor, canImposter, canStart, currentVotes, hostGone, imposterView, isHost, joinNames, myVote, resultText, voteProgress,
+  answersFor, canImposter, canStart, currentVotes, hostGone, hostWaitText, imposterView, isHost, joinNames, myVote, resultText, voteProgress,
 } from './viewModel';
 
 const players = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase() }));
@@ -91,5 +91,20 @@ describe('answersFor', () => {
     expect(hostGone(s)).toBe(false);
     expect(hostGone({ ...s, hostAway: true })).toBe(true);
     expect(hostGone({ ...s, players: players.slice(1) })).toBe(true);
+  });
+});
+
+describe('hostWaitText', () => {
+  const g = { kind: 'sandhed', playerId: 'a' } as const;
+  it('does not tell the player on turn to wait for the host', () => {
+    expect(hostWaitText(g, 'a', false)).toBe('De andre venter på dig');
+    expect(hostWaitText({ kind: 'rodsort', playerId: 'a', deck: [], stage: 'farve' }, 'a', false)).toBe('De andre venter på dig');
+  });
+  it('says nothing extra once the choice is sent', () => {
+    expect(hostWaitText(g, 'a', true)).toBeNull();
+  });
+  it('keeps the host line for everybody else, and after the guess', () => {
+    expect(hostWaitText(g, 'b', false)).toBe('Venter på værten…');
+    expect(hostWaitText({ kind: 'rodsort', playerId: 'a', deck: [], stage: 'farve', guess: 'rod', current: 'H2' }, 'a', false)).toBe('Venter på værten…');
   });
 });

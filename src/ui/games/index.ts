@@ -1,6 +1,6 @@
 import { h } from '../render';
 import { hostBtn, waitingFor } from '../game';
-import { hostGone, isHost } from '../viewModel';
+import { answersFor, hostGone, hostWaitText, isHost } from '../viewModel';
 import type { RoomCtx } from '../types';
 import { drikhvisScreen } from './drikhvis';
 import { flipcupScreen } from './flipcup';
@@ -46,6 +46,7 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
   if (bar) body = body.filter((el) => !isAct(el));
   if (last) body.push(body.shift()!); // "Klar: 2/4" goes below the result
   const barClass = 'host-bar' + (last ? ' next-bar' : '');
+  const wait = hostWaitText(g, ctx.me, answersFor(ctx.snap, st.round).some((a) => a.player_id === ctx.me));
   const controls = host
     ? h('div', { class: barClass },
         acts,
@@ -55,6 +56,6 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
           ...gameMenu(ctx)))
     : last ? h('div', { class: barClass }, acts)
     : (g.kind === 'flipcup' || g.kind === 'drikhvis') && g.stage === 'play' && !hostGone(ctx.snap) ? null
-    : readyStep(st, ctx.snap.players) || revealTarget(st) ? null : waitingFor(ctx, 'Venter på værten…');
-  return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
+    : readyStep(st, ctx.snap.players) || revealTarget(st) || !wait ? null : waitingFor(ctx, wait);
+  return h('section', { class: 'game has-bar' }, body, controls);
 }

@@ -211,16 +211,17 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
         cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
       );
   if (flipping && !fresh) cardEl.style.animationDelay = `-${Math.round(flipAge)}ms`;
+  const voting = isMest && !result; // the names to vote on come before the rules
   const parts: (HTMLElement | HTMLElement[] | null)[] = [
     h('p', { class: 'hint center' }, cardLabel(st)),
     cardEl,
-    rulesStrip(ctx),
+    voting ? null : rulesStrip(ctx),
   ];
   if (result) {
     parts.push(resultBlock(ctx, result.loserIds, `${key}:${result.loserIds.join(',')}`));
     parts.push(readyInfo(ctx), readyBar(ctx));
   } else if (isMest) {
-    parts.push(voteBlock(ctx));
+    parts.push(voteBlock(ctx), rulesStrip(ctx));
     parts.push(
       host
         ? hostButtons(ctx, forceBtn(ctx, 'Vis nu', () => ctx.actions.showResult()))

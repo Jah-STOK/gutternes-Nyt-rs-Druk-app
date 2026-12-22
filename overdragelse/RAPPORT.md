@@ -29,6 +29,20 @@ Designet er ikke ændret. Ingen kort, regler eller spørgsmål er ændret.
 
 Første udgave af rettelse 5 gemte kun værtens indstillinger den første gang. `app-4-telefoner.cjs` fangede det, før det kom live. Nu dækker `actions.write.test.ts` det også, og løbenummeret er påkrævet i koden.
 
+## Lettere at bruge på telefonen (22. december)
+
+Valgt af brugeren efter en gennemgang af alle skærme. Farver, skrifttyper og kort er ikke ændret.
+
+1. "Klar ✓" er altid synlig, også for gæsterne på store telefoner.
+2. "Start" i lobbyen er altid synlig.
+3. Ved afstemning kommer navnene før de aktive regler.
+4. "Deltag" kommer før "Opret spil" på forsiden, og logoet er mindre på små skærme.
+5. Navne op til 9 tegn har samme størrelse.
+6. "Venter på værten…" vises ikke længere, når det er ens egen tur.
+7. Rundenummeret i legene er fjernet.
+
+`knapper-synlige.cjs` fandt 176 fejl før og 0 efter.
+
 ## Ikke testet
 
 Rigtige telefoner. Brug [TJEKLISTE.md](TJEKLISTE.md).

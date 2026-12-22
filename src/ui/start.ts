@@ -25,8 +25,8 @@ export function startScreen(opts: StartOpts): HTMLElement {
     autocomplete: 'off', class: 'code-input', value: opts.code ?? '',
   });
   const error = h('p', { class: 'error', role: 'alert' }, opts.message ?? '');
-  const create = h('button', { class: 'big' }, icon('sparkles'), 'Opret spil');
-  const join = h('button', { class: 'big ghost' }, icon('users'), 'Deltag');
+  const create = h('button', { class: 'big ghost' }, icon('sparkles'), 'Opret spil');
+  const join = h('button', { class: 'big' }, icon('users'), 'Deltag');
 
   const run = async (fn: () => Promise<string>) => {
     error.textContent = '';
@@ -57,11 +57,11 @@ export function startScreen(opts: StartOpts): HTMLElement {
     h('p', { class: 'hint center' }, 'Drukspil til nytår – alle på hver sin telefon'),
     updateSlot(),
     name,
-    create,
-    h('p', { class: 'hint center' }, 'eller deltag i et spil'),
     code,
     join,
     error,
+    h('p', { class: 'hint center' }, 'eller start et nyt spil'),
+    create,
     h('button', { class: 'ghost', onclick: opts.onOurCards }, icon('cards'), 'Vores kort'),
     versionText(),
   );

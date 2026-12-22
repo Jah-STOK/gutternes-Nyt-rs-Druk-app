@@ -177,8 +177,8 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
   font: inherit; font-family: var(--font-head); font-weight: 700; color: var(--fg); text-align: left; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 .chip-name { flex: 1; min-width: 0; overflow: hidden; line-height: 1.05; overflow-wrap: break-word; hyphens: manual; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.chip-name.long { font-size: 16px; }
-.chip-name.xlong, .chip-name.xxlong { font-size: 15px; }
+.chip-name { font-size: 17px; }
+.chip-name.xxlong { font-size: 15px; }
 .rules .avatar, .losers .avatar { width: 36px; height: 36px; font-size: 14px; }
 /* Narrow phones: tighten the chip so 15px+ names don't break mid-word. */
 @media (max-width: 360px) {
@@ -459,9 +459,11 @@ button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 
 /* Short phones: the host bar sits after the content instead of floating over it, so nothing is ever hidden. */
 @media (max-height: 700px) {
   .host-bar { position: static; background: none; padding-top: 16px; }
-  /* Last screen of a game: "Videre" must always be in sight, so the bar stays put (and Vandfald's card shrinks). */
   .card--vandfald .hero-ico, .card--vandfald .dir { display: none; }
-  .host-bar.next-bar { position: sticky; background: linear-gradient(transparent, #1c0c42 32%); }
+  .lobby .host-bar { position: sticky; background: linear-gradient(transparent, #1c0c42 32%); padding-top: 28px; }
+  .start { gap: 12px; }
+  .start .logo--lg { width: 170px; }
+  .start .error:empty { display: none; }
 }
 
 /* Vote cards: compact so the first row of vote chips is visible without scrolling */
@@ -489,6 +491,19 @@ button.ready-btn.on { flex-direction: column; gap: 0; background: var(--c-right)
 button.ready-btn.on small { font-size: 15px; font-weight: 600; opacity: 0.85; }
 button.force-btn { min-height: var(--tap); font-size: 18px; }
 .host-bar button.ready-btn { min-height: 64px; }
+/* "Klar ✓" is always in sight: it floats at the bottom of the screen until its own place in the page is reached.
+   On tall phones the host's whole bar floats already. */
+.actions:has(> .ready-dock) { display: contents; }
+.ready-dock { position: sticky; bottom: 0; z-index: 5; margin: auto -20px 0; padding: 28px 20px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #1c0c42 32%); pointer-events: none; }
+.ready-dock > button { pointer-events: auto; }
+.screen:has(.ready-dock) { padding-bottom: 0; }
+.host-bar .ready-dock { position: static; margin: 0; padding: 0; background: none; }
+@media (max-height: 780px) {
+  .host-bar:has(.ready-dock) { display: contents; }
+  .host-bar .ready-dock { position: sticky; margin: auto -20px 0; padding: 28px 20px 6px; background: linear-gradient(transparent, #1c0c42 32%); }
+  .screen:has(.host-bar .ready-dock) { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}
 
 /* ---- Slut ---- */
 .screen.ended { justify-content: center; gap: 20px; }

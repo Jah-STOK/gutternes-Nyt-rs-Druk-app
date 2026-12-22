@@ -1,6 +1,7 @@
 import type { AnswerRow, RoomSnapshot, VoteRow } from '../net/room';
 import type { CardType } from '../game/types';
 import { eligible } from '../game/presence';
+import type { GameRound } from '../game/games/types';
 import { imposterOutcome, topVoted } from '../game/imposter';
 
 export function isHost(snap: RoomSnapshot, playerId: string): boolean {
@@ -10,6 +11,12 @@ export function isHost(snap: RoomSnapshot, playerId: string): boolean {
 /** Host's row is gone (left / pruned) or they haven't been seen for 30 s: somebody must take over. */
 export function hostGone(snap: RoomSnapshot): boolean {
   return !snap.players.some((p) => p.id === snap.room.host_id) || !!snap.hostAway;
+}
+
+/** Line under a mini-game for guests with nothing to tap. Null: the screen already says what happens (choice sent). */
+export function hostWaitText(g: GameRound, me: string, sent: boolean): string | null {
+  const myTurn = (g.kind === 'sandhed' && !g.text || g.kind === 'rodsort' && g.guess === undefined) && g.playerId === me;
+  return !myTurn ? 'Venter på værten…' : sent ? null : 'De andre venter på dig';
 }
 
 export function canStart(playerCount: number): boolean {

@@ -11,6 +11,7 @@ describe('watcher', () => {
     expect(roundOf('RUNDE 4 QUIZ')).toBe(4);
     expect(roundOf('Lobby')).toBeNull();
     expect(roundOf('KORT 7', '16')).toBe(16); // the card number and the round differ after a mini-game
+    expect(roundOf('VANDFALD Anders starter', '16')).toBe(16); // mini-games show no number
     expect(roundOf('Lobby', '0')).toBeNull();
   });
   it('is silent in a healthy game, also while a person is thinking', () => {
