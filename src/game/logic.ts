@@ -43,6 +43,11 @@ export function cardCount(state: GameState): number {
   return state.cards ?? state.round;
 }
 
+/** Heading on card screens. Counts cards, not rounds: a mini-game uses many rounds. */
+export function cardLabel(state: GameState): string {
+  return `Kort ${cardCount(state)}`;
+}
+
 export function newGame(cards: Card[], rng: Rng = Math.random): GameState {
   return {
     phase: 'lobby',

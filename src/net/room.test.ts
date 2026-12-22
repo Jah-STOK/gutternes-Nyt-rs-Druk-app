@@ -345,20 +345,31 @@ describe('room service', () => {
     expect(onGone).toHaveBeenCalledTimes(1);
   });
 
+  it('setStateIf refuses a write built on an older version of the same round, and counts every write', async () => {
+    const { code } = await createRoom('Anna');
+    const st = { ...f.db.rooms[0].state, phase: 'game', round: 4 };
+    f.db.rooms[0].state = st;
+    expect(await setStateIf(code, st, { round: 4, phase: 'game', seq: undefined })).toBe(true);
+    expect(f.db.rooms[0].state.seq).toBe(1);
+    expect(await setStateIf(code, st, { round: 4, phase: 'game', seq: undefined })).toBe(false);
+    expect(await setStateIf(code, st, { round: 4, phase: 'game', seq: 1 })).toBe(true);
+    expect(f.db.rooms[0].state.seq).toBe(2);
+  });
+
   it('setStateIf is a one-request compare-and-set on round + phase (and an optional "no giv split yet")', async () => {
     const { code } = await createRoom('Anna');
     const st = f.db.rooms[0].state;
     f.db.rooms[0].state = { ...st, phase: 'card', round: 4, current: { giv: { playerId: 'p1', sips: 5 } } };
     const reads = vi.spyOn(f.client, 'from');
-    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 3, phase: 'card' })).toBe(false);
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 3, phase: 'card', seq: undefined })).toBe(false);
     expect(f.db.rooms[0].state.round).toBe(4);
-    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 4, phase: 'result' })).toBe(false);
-    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 4, phase: 'card', noGivSplit: true })).toBe(true);
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 4, phase: 'result', seq: undefined })).toBe(false);
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 5 }, { round: 4, phase: 'card', seq: undefined, noGivSplit: true })).toBe(true);
     expect(f.db.rooms[0].state.round).toBe(5);
     expect(f.db.rooms[0].state.v).toBe(APP_VERSION);
     expect(reads).toHaveBeenCalledTimes(3); // exactly one request each, never a separate read
     f.db.rooms[0].state = { ...f.db.rooms[0].state, round: 6, current: { giv: { playerId: 'p1', sips: 5, split: { p2: 5 } } } };
-    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 7 }, { round: 6, phase: 'card', noGivSplit: true })).toBe(false);
+    expect(await setStateIf(code, { ...f.db.rooms[0].state, round: 7 }, { round: 6, phase: 'card', seq: 1, noGivSplit: true })).toBe(false);
     expect(f.db.rooms[0].state.round).toBe(6);
   });
 

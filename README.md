@@ -8,7 +8,7 @@ Spillet ligger her: https://jah-stok.github.io/gutternes-Nyt-rs-Druk-app/
 
 1. Den ene trykker **Opret spil** og får en kode på 4 bogstaver.
 2. De andre åbner siden og trykker **Deltag** og skriver koden.
-3. Værten styrer runden. Der kan være op til 20 spillere.
+3. Alle trykker **Klar ✓**, og så går spillet videre. Der kan være op til 20 spillere.
 4. Imposterrunde: alle får samme ord, undtagen imposteren, der kun får kategorien. Find ud af hvem.
 
 Hvis en anden overtager som vært, skal vedkommende have åbnet Vores kort med kodeordet, ellers kommer jeres egne kort ikke med.
@@ -18,10 +18,7 @@ Mistede du forbindelsen, eller låste telefonen? Åbn siden igen, så kommer du 
 
 ## Før nytårsaften
 
-Spillet bruger en gratis Supabase-database, som bliver sat på pause efter 1 uges inaktivitet.
-
-- Et par dage før nytårsaften: åbn [supabase.com/dashboard](https://supabase.com/dashboard) og tryk **Restore** på projektet.
-- Test det med 2 telefoner, så I ved, at det virker.
+Databasen holdes vågen automatisk. Test spillet med et par rigtige telefoner; brug [tjeklisten](overdragelse/TJEKLISTE.md).
 
 ## Udvikling
 

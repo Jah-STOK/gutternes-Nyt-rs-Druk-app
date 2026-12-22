@@ -54,5 +54,5 @@ export function roomScreen(ctx: RoomCtx): HTMLElement {
   syncMenu(isHost(ctx.snap, ctx.me), phase);
   if (phase === 'ended') return endedScreen(() => location.reload());
   const body = phase === 'lobby' ? lobbyScreen(ctx) : gameScreen(ctx);
-  return h('main', { class: 'screen' }, roomHeader(ctx), hostGoneBanner(ctx), turnMarker(ctx), body);
+  return h('main', { class: 'screen', 'data-round': ctx.snap.room.state.round }, roomHeader(ctx), hostGoneBanner(ctx), turnMarker(ctx), body);
 }

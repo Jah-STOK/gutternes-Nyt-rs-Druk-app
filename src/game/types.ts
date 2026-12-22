@@ -61,6 +61,8 @@ export interface AutoSettings {
 export interface GameState {
   /** Version of the host app that last wrote the state (absent in v1). */
   v?: number;
+  /** Counts every write, so a write built on an older picture of the room is refused (absent before the first one). */
+  seq?: number;
   /** Normal cards drawn so far (cadence for auto imposter/game); missing in v1 = round. */
   cards?: number;
   phase: 'lobby' | 'card' | 'result' | 'midnight' | 'imposter' | 'game' | 'ended';

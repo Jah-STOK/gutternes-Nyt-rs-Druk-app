@@ -1,7 +1,7 @@
 import { cardCount, drawNext, removeRule, tally } from '../game/logic';
 import { startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
-import { answer, claimHost, endRoom, leaveRoom, readState, serverNow, setReady, setState, setStateIf, vote } from '../net/room';
+import { answer, claimHost, endRoom, leaveRoom, readState, refreshRoom, serverNow, setReady, setState, setStateIf, vote } from '../net/room';
 import { readyStep, revealStep, revealTarget, type RevealKind, type StepKind } from '../game/advance';
 import type { RoomSnapshot } from '../net/room';
 import type { AutoSettings, Card, GameState } from '../game/types';
@@ -323,6 +323,12 @@ export function autoReveal(snap: RoomSnapshot): { key: string; next: () => GameS
   return { key: `${st.round}:${st.phase}:${kind}`, next: () => revealState(snap, kind) };
 }
 
+/** Same screen, nothing drawn, answered or revealed in between (both states come from the database, so key order is equal). */
+function sameScreen(a: GameState, b: GameState): boolean {
+  const pick = (s: GameState) => JSON.stringify([s.round, s.phase, s.current, s.game, s.imposter]);
+  return pick(a) === pick(b);
+}
+
 /** Time between the 'ended' state and the room delete, so every phone sees the end screen first. */
 export const END_DELAY_MS = 3000;
 
@@ -384,14 +390,14 @@ export function makeActions(
         const c = getCode();
         try {
           // Re-read so this builds on earlier writes even before their realtime echo. If the game moved on between
-          // the read and the write, apply the patch on top of the new state and try once more.
-          for (let attempt = 0; attempt < 2; attempt++) {
+          // the read and the write, apply the patch on top of the new state and try again.
+          for (let attempt = 0; attempt < 4; attempt++) {
             const fresh = await readState(c);
             let base: RoomSnapshot = fresh ? { ...s, room: { ...s.room, state: fresh } } : s;
             const was = base.room.state;
             for (const p of batch) base = { ...base, room: { ...base.room, state: autoSettingsState(base, p) } };
-            if (await setStateIf(c, base.room.state, { round: was.round, phase: was.phase })) break;
-            if (attempt === 1) optimistic = {};
+            if (await setStateIf(c, base.room.state, { round: was.round, phase: was.phase, seq: was.seq })) break;
+            if (attempt === 3) optimistic = {};
           }
         } catch (e) {
           optimistic = {};
@@ -402,51 +408,55 @@ export function makeActions(
       settingsRunning = false;
     }
   };
-  /** Writes only if round/phase are still the ones `next` was built on; a lost race is left to the next snapshot. */
-  const casWrite = (c: string, s: RoomSnapshot, next: GameState) =>
-    setStateIf(c, next, { round: s.room.state.round, phase: s.room.state.phase });
-  /** Host fallback buttons: a late press never repeats an auto-advance. */
-  const forceWrite = (compute: (s: RoomSnapshot) => GameState | null) =>
-    void run(async (s, c) => {
-      const next = compute(s);
-      if (next) await casWrite(c, s, next);
-    });
+  /**
+   * Every host button. The write only lands if the room is still as this phone saw it, so a double tap or a late
+   * press never undoes what came first. If only something else changed (a setting, a removed rule), the same screen is
+   * still up: work it out again on the newest state, so the tap is not lost.
+   */
+  const casWrite = async (c: string, s: RoomSnapshot, compute: (s: RoomSnapshot) => GameState | null) => {
+    let cur = s;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const st = cur.room.state;
+      const next = compute(cur);
+      if (!next || (await setStateIf(c, next, { round: st.round, phase: st.phase, seq: st.seq }))) return;
+      const fresh = await readState(c);
+      if (!fresh || !sameScreen(s.room.state, fresh)) break;
+      cur = { ...s, room: { ...s.room, state: fresh } };
+    }
+    refreshRoom();
+  };
+  const hostWrite = (compute: (s: RoomSnapshot) => GameState | null) => void run((s, c) => casWrite(c, s, compute));
   return {
     start: () =>
       void run(async (s, c) => {
         await loadCustomCards();
-        await setState(c, drawNext(s.room.state, getRoomCards(), eligible(s.players)));
+        await casWrite(c, s, (x) => drawNext(x.room.state, getRoomCards(), eligible(x.players)));
       }),
-    next: () => void run(async (s, c) => { await casWrite(c, s, nextState(s)); }),
-    imposterRound: () => void run((s, c) => setState(c, { ...startImposter(s.room.state, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
-    showResult: () => void run((s, c) => setState(c, resultState(s))),
-    startVoting: () => void run((s, c) => setState(c, imposterVoteState(s))),
-    playGame: (kind: GameKind) => void run((s, c) => setState(c, { ...startGame(s.room.state, kind, eligible(s.players), Math.random, serverNow()), lastAutoCard: cardCount(s.room.state) + 1 })),
-    backToCards: () => void run((s, c) => setState(c, backToCardsState(s))),
-    sandhedSkip: () => void run((s, c) => setState(c, sandhedSkipState(s))),
-    kongenDraw: () => void run((s, c) => setState(c, kongenDrawState(s))),
-    rodsortNext: () => void run((s, c) => setState(c, rodsortNextState(s))),
-    rodsortSkip: () => void run((s, c) => setState(c, rodsortNextState(s))),
-    rodsortContinue: () => void run((s, c) => setState(c, rodsortContinueState(s))),
-    forsaetGaet: () => void run((s, c) => setState(c, forsaetGaetState(s))),
-    forsaetReveal: () => void run((s, c) => setState(c, forsaetRevealState(s))),
-    forsaetNext: () => void run((s, c) => setState(c, forsaetNextState(s))),
-    quizReveal: () => void run((s, c) => setState(c, quizRevealState(s))),
-    quizNext: () => void run((s, c) => setState(c, quizNextState(s))),
-    tosandhederReveal: () => void run((s, c) => setState(c, tosandhederRevealState(s))),
-    tosandhederNext: () => void run((s, c) => setState(c, tosandhederNextState(s))),
-    flipcupSkip: (team) => void run((s, c) => setState(c, flipcupSkipState(s, team))),
-    flipcupRematch: () => void run((s, c) => setState(c, flipcupRematchState(s))),
-    givRandom: () =>
-      void run(async (s, c) => {
-        const cur = await readState(c);
-        if (!cur || cur.round !== s.room.state.round || cur.current?.giv?.split) return;
-        await setState(c, givRandomState({ ...s, room: { ...s.room, state: cur } }));
-      }),
-    hvemvarReveal: () => void run((s, c) => setState(c, hvemvarRevealState(s))),
-    drikhvisNext: () => void run(async (s, c) => { await casWrite(c, s, drikhvisNextState(s)); }),
-    drikhvisPause: () => void run((s, c) => setState(c, drikhvisPauseState(s))),
-    drikhvisAgain: () => void run((s, c) => setState(c, drikhvisAgainState(s))),
+    next: () => hostWrite((s) => nextState(s)),
+    imposterRound: () => hostWrite((s) => ({ ...startImposter(s.room.state, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
+    showResult: () => hostWrite((s) => resultState(s)),
+    startVoting: () => hostWrite((s) => imposterVoteState(s)),
+    playGame: (kind: GameKind) => hostWrite((s) => ({ ...startGame(s.room.state, kind, eligible(s.players), Math.random, serverNow()), lastAutoCard: cardCount(s.room.state) + 1 })),
+    backToCards: () => hostWrite((s) => backToCardsState(s)),
+    sandhedSkip: () => hostWrite((s) => sandhedSkipState(s)),
+    kongenDraw: () => hostWrite((s) => kongenDrawState(s)),
+    rodsortNext: () => hostWrite((s) => rodsortNextState(s)),
+    rodsortSkip: () => hostWrite((s) => rodsortNextState(s)),
+    rodsortContinue: () => hostWrite((s) => rodsortContinueState(s)),
+    forsaetGaet: () => hostWrite((s) => forsaetGaetState(s)),
+    forsaetReveal: () => hostWrite((s) => forsaetRevealState(s)),
+    forsaetNext: () => hostWrite((s) => forsaetNextState(s)),
+    quizReveal: () => hostWrite((s) => quizRevealState(s)),
+    quizNext: () => hostWrite((s) => quizNextState(s)),
+    tosandhederReveal: () => hostWrite((s) => tosandhederRevealState(s)),
+    tosandhederNext: () => hostWrite((s) => tosandhederNextState(s)),
+    flipcupSkip: (team) => hostWrite((s) => flipcupSkipState(s, team)),
+    flipcupRematch: () => hostWrite((s) => flipcupRematchState(s)),
+    givRandom: () => hostWrite((s) => (s.room.state.current?.giv?.split ? null : givRandomState(s))),
+    hvemvarReveal: () => hostWrite((s) => hvemvarRevealState(s)),
+    drikhvisNext: () => hostWrite((s) => drikhvisNextState(s)),
+    drikhvisPause: () => hostWrite((s) => drikhvisPauseState(s)),
+    drikhvisAgain: () => hostWrite((s) => drikhvisAgainState(s)),
     setAutoSettings: (patch) => {
       // Shown at once (see withOptimisticSettings); queued, not dropped by the busy guard, so quick taps all land in order.
       const s = getSnap();
@@ -457,7 +467,7 @@ export function makeActions(
       settingsQueue.push(patch);
       void flushSettings();
     },
-    removeRule: (text) => void run((s, c) => setState(c, removeRuleState(s, text))),
+    removeRule: (text) => hostWrite((s) => removeRuleState(s, text)),
     answer: async (value) => {
       const s = getSnap();
       if (!s) return false;
@@ -480,8 +490,8 @@ export function makeActions(
         await setReady(c, s.room.state.round, on);
         patchReady(on);
       }),
-    advanceNow: () => forceWrite((s) => { const k = readyStep(s.room.state, s.players); return k ? stepState(s, k) : null; }),
-    revealNow: () => forceWrite((s) => { const k = revealTarget(s.room.state); return k ? revealState(s, k) : null; }),
+    advanceNow: () => hostWrite((s) => { const k = readyStep(s.room.state, s.players); return k ? stepState(s, k) : null; }),
+    revealNow: () => hostWrite((s) => { const k = revealTarget(s.room.state); return k ? revealState(s, k) : null; }),
     endGame: () => {
       if (!confirm('Spillet slettes for alle – sikker?')) return;
       void run(async (s, c) => {

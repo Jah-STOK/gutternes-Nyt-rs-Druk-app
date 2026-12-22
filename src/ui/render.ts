@@ -35,6 +35,10 @@ export function flash(msg: string): void {
   setTimeout(() => t.remove(), 3500);
 }
 
+/** What browsers say when the network is gone (Chrome, Safari, Firefox) or our own timeout gave up. */
+const OFFLINE = /failed to fetch|load failed|networkerror|aborterror|aborted/i;
+
 export function errorMessage(e: unknown): string {
+  if (e instanceof Error && OFFLINE.test(`${e.name} ${e.message}`)) return 'Ingen forbindelse – prøv igen';
   return e instanceof Error && e.message ? e.message : 'Noget gik galt, prøv igen';
 }

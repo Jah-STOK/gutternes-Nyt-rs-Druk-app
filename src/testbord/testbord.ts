@@ -53,7 +53,7 @@ let found = 0;
 function view(s: Seat): PhoneView {
   const doc = s.frame.contentDocument;
   const text = screenText(doc?.body?.innerText ?? '');
-  return { seat: s.n, auto: s.auto, room: seatRoom(s.n), round: roundOf(text), text: text.slice(0, 500), toast: doc?.querySelector('.toast, .error:not(:empty)')?.textContent?.trim().slice(0, 200) ?? '' };
+  return { seat: s.n, auto: s.auto, room: seatRoom(s.n), round: roundOf(text, doc?.querySelector<HTMLElement>('[data-round]')?.dataset.round), text: text.slice(0, 500), toast: doc?.querySelector('.toast, .error:not(:empty)')?.textContent?.trim().slice(0, 200) ?? '' };
 }
 
 function report(p: Problem): void {

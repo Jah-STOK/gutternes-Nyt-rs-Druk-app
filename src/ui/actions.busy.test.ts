@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('../net/room', async (orig) => ({
   ...(await orig<typeof import('../net/room')>()),
-  setState: vi.fn(() => new Promise<void>((r) => { h.release = r; })),
+  setStateIf: vi.fn(() => new Promise<boolean>((r) => { h.release = () => r(true); })),
   vote: h.voteFn,
   claimHost: h.claimFn,
 }));

@@ -9,7 +9,7 @@ import { playerChip, popDelays } from './chips';
 import { confettiBurst } from './confetti';
 import { icon, type IconName } from './icons';
 import type { RoomCtx } from './types';
-import { ruleCardsLeft } from '../game/logic';
+import { cardLabel, ruleCardsLeft } from '../game/logic';
 import { miniGameScreen } from './games/index';
 import { spillerCard } from './games/spiller';
 import { hvemvarAnswering, hvemvarReveal } from './games/hvemvar';
@@ -188,7 +188,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   if (cur.card.type === 'hvemvar') {
     const body = result ? hvemvarReveal(ctx) : hvemvarAnswering(ctx);
     const bar = result ? readyBar(ctx) : host ? hostButtons(ctx, forceBtn(ctx, 'Vis nu', () => ctx.actions.revealNow())) : null;
-    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), body, rulesStrip(ctx), result ? readyInfo(ctx) : null, bar);
+    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, cardLabel(st)), body, rulesStrip(ctx), result ? readyInfo(ctx) : null, bar);
   }
   if (cur.card.type === 'giv') {
     const done = !!cur.giv?.split;
@@ -197,7 +197,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
       : host
         ? hostButtons(ctx, givRandomBtn(ctx))
         : null;
-    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Kort ${st.round}`), givScreen(ctx), rulesStrip(ctx), done ? readyInfo(ctx) : null, bar);
+    return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, cardLabel(st)), givScreen(ctx), rulesStrip(ctx), done ? readyInfo(ctx) : null, bar);
   }
   if (cur.card.type === 'spiller' && cur.spiller && cur.spiller.sips >= MAX_SIPS && key !== lastBunderKey) setTimeout(() => confettiBurst({ count: 160 }), 0);
   if (cur.card.type === 'spiller') lastBunderKey = key;
@@ -212,7 +212,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
       );
   if (flipping && !fresh) cardEl.style.animationDelay = `-${Math.round(flipAge)}ms`;
   const parts: (HTMLElement | HTMLElement[] | null)[] = [
-    h('p', { class: 'hint center' }, `Kort ${st.round}`),
+    h('p', { class: 'hint center' }, cardLabel(st)),
     cardEl,
     rulesStrip(ctx),
   ];

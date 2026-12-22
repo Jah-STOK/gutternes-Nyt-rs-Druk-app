@@ -415,7 +415,7 @@ export async function readState(code: string): Promise<GameState | null> {
 }
 
 export async function setState(code: string, state: GameState): Promise<void> {
-  const { error } = await getClient().from('rooms').update({ state: { ...state, v: APP_VERSION } }).eq('code', normCode(code));
+  const { error } = await getClient().from('rooms').update({ state: { ...state, v: APP_VERSION, seq: (state.seq ?? 0) + 1 } }).eq('code', normCode(code));
   fail(error);
 }
 
@@ -423,22 +423,25 @@ export async function setState(code: string, state: GameState): Promise<void> {
 export interface WriteGuard {
   round: number;
   phase: string;
+  /** state.seq the new state was built on. Required, so no caller can forget it (undefined = nothing written yet). */
+  seq: number | undefined;
   /** "Del ud": only while no split has been locked in yet. */
   noGivSplit?: boolean;
 }
 
 /**
- * Compare-and-set in ONE request: writes only if round/phase (and optionally "no giv split yet") still match in the
+ * Compare-and-set in ONE request: writes only if round/phase/seq (and optionally "no giv split yet") still match in the
  * database. Replaces readState + setState (two round trips) for the host's auto-advances. Returns false when the
  * state had moved on and nothing was written.
  */
 export async function setStateIf(code: string, state: GameState, guard: WriteGuard): Promise<boolean> {
   let q = getClient()
     .from('rooms')
-    .update({ state: { ...state, v: APP_VERSION } })
+    .update({ state: { ...state, v: APP_VERSION, seq: (guard.seq ?? 0) + 1 } })
     .eq('code', normCode(code))
     .eq('state->>round', String(guard.round))
     .eq('state->>phase', guard.phase);
+  q = guard.seq === undefined ? q.is('state->>seq', null) : q.eq('state->>seq', String(guard.seq));
   if (guard.noGivSplit) q = q.is('state->current->giv->>split', null);
   const { data, error } = await q.select('code');
   fail(error);

@@ -4,7 +4,7 @@ export interface PhoneView {
   auto: boolean;
   /** Room this phone is in ('' = start screen). */
   room: string;
-  /** "Kort 7" / "Runde 7" → 7. */
+  /** The room's round number. */
   round: number | null;
   /** Everything on screen, without the clock. */
   text: string;
@@ -28,9 +28,10 @@ export function screenText(raw: string): string {
   return raw.replace(/⏳[^\n]*/g, '').replace(/\s+/g, ' ').trim();
 }
 
-export function roundOf(text: string): number | null {
+/** `shown` is the screen's data-round; the card number in the text is lower than the round after a mini-game. */
+export function roundOf(text: string, shown?: string | null): number | null {
   const m = text.match(/\b(?:Kort|Runde) (\d+)/i);
-  return m ? Number(m[1]) : null;
+  return m ? Number(shown ?? m[1]) : null;
 }
 
 /** Remembers since when each condition has held; a condition that stops holding is forgotten. */

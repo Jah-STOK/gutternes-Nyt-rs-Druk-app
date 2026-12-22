@@ -1,5 +1,6 @@
 import { resetAnimationSync, syncAnimations } from './ui/animSync';
 import { replaceKeepingFocus } from './ui/keepFocus';
+import './fonts.css';
 import './styles.css';
 import { APP_VERSION, APP_DOWNLOAD_URL } from './config';
 import { initNative, isNativeApp, nativePlatform } from './native';
@@ -12,6 +13,7 @@ import { loadCustomCards } from './net/cards';
 import { dueIn } from './game/games/drikhvis';
 import { clearOptimisticSettings, withOptimisticSettings, autoReveal, givResolveState, autoStep, drikhvisNextState, flipcupResolveState, makeActions, resultState, rodsortResolveState, sandhedResolveState } from './ui/actions';
 import { initMidnight } from './ui/midnight';
+import { createWakeLock } from './ui/wakeLock';
 import { initHaptics } from './ui/haptics';
 import { initSound, observeSnapshot, resetSound, soundEnded } from './ui/soundCues';
 import { errorMessage, h } from './ui/render';
@@ -37,15 +39,14 @@ let autoAt = '';
 let hostLostSince: number | null = null;
 let busy = false;
 let connectTimer: ReturnType<typeof setTimeout> | undefined;
-let wakeLock: { release?: () => Promise<void> } | null = null;
+const wakeLock = createWakeLock(() => (navigator as { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock);
 let cardsOpen = false;
 
 function stop(): void {
   resetAnimationSync();
   clearOptimisticSettings();
   clearTimeout(connectTimer);
-  void wakeLock?.release?.().catch(() => undefined);
-  wakeLock = null;
+  wakeLock.off();
   unsub?.();
   unsub = null;
   snap = null;
@@ -154,7 +155,7 @@ function guardedWrite(s: RoomSnapshot, next: GameState, key: string, guard: { no
   void (async () => {
     try {
       // One request: the database itself compares round + phase (+ giv split) and only then writes.
-      const ok = await setStateIf(c, next, { round: was.round, phase: was.phase, ...guard });
+      const ok = await setStateIf(c, next, { round: was.round, phase: was.phase, seq: was.seq, ...guard });
       if (!ok) reset();
     } catch {
       reset();
@@ -334,7 +335,7 @@ function enter(c: string): void {
     ),
   );
   void loadCustomCards();
-  void requestWakeLock();
+  void wakeLock.on();
   void touchPlayer();
   unsub = subscribe(c, onSnap, () => { if (code === c && unsub) showEnded(); });
   connectTimer = setTimeout(() => {
@@ -431,18 +432,6 @@ void initNative();
 initSound();
 void boot();
 
-/** Keep the screen on while playing; silently ignored where unsupported. */
-type WakeLockNav = Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } };
-async function requestWakeLock(): Promise<void> {
-  try {
-    const lock = ((await (navigator as WakeLockNav).wakeLock?.request('screen')) as typeof wakeLock) ?? null;
-    // Left the room meanwhile, or a lock is already held: don't keep a stray one.
-    if (!unsub || wakeLock) { void lock?.release?.().catch(() => undefined); return; }
-    wakeLock = lock;
-  } catch {
-    /* not allowed / unsupported */
-  }
-}
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && unsub) void requestWakeLock();
+  if (visible() && unsub) void wakeLock.on();
 });

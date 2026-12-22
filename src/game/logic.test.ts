@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawNext, newGame, removeRule, ruleCardsLeft, tally } from './logic';
+import { cardLabel, drawNext, newGame, removeRule, ruleCardsLeft, tally } from './logic';
 import { DEFAULT_CARDS } from './cards';
 import type { Card, GameState, Player } from './types';
 
@@ -516,5 +516,12 @@ describe('offensive kort', () => {
       if (on.current!.card.id.startsWith('off-')) seen = true;
     }
     expect(seen).toBe(true);
+  });
+});
+
+describe('cardLabel', () => {
+  it('counts cards, so a long mini-game (many rounds) does not make the number jump', () => {
+    const s = { ...newGame([]), phase: 'card' as const, round: 16, cards: 7 };
+    expect(cardLabel(s)).toBe('Kort 7');
   });
 });

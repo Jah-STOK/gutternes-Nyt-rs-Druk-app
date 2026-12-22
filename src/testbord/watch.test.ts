@@ -10,6 +10,8 @@ describe('watcher', () => {
     expect(roundOf('Rum ABCD KORT 12')).toBe(12);
     expect(roundOf('RUNDE 4 QUIZ')).toBe(4);
     expect(roundOf('Lobby')).toBeNull();
+    expect(roundOf('KORT 7', '16')).toBe(16); // the card number and the round differ after a mini-game
+    expect(roundOf('Lobby', '0')).toBeNull();
   });
   it('is silent in a healthy game, also while a person is thinking', () => {
     const w = createWatcher();
