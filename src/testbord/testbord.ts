@@ -5,13 +5,15 @@
  */
 import './testbord.css';
 import { pickAction, type Act } from './autopilot';
+import { isNew, send, type Detail } from './report';
+import { createWatcher, roundOf, screenText, type PhoneView, type Problem } from './watch';
 
 const BASE = import.meta.env.BASE_URL;
 const MAX = 20;
 const CODE = /^[A-Z0-9]{4}$/;
 const SPEED: Record<string, [number, number]> = { Langsom: [2200, 4000], Normal: [900, 2200], Hurtig: [300, 900] };
 
-type Seat = { n: number; frame: HTMLIFrameElement; auto: boolean; leaving: boolean; btn: HTMLButtonElement; status: HTMLElement; timer: number; last: Map<string, number> };
+type Seat = { n: number; frame: HTMLIFrameElement; auto: boolean; leaving: boolean; btn: HTMLButtonElement; status: HTMLElement; timer: number; last: Map<string, number>; log: string[] };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = Object.assign(document.createElement(tag), props);
@@ -43,6 +45,52 @@ function roomCode(): string {
   return CODE.test(c) ? c : '';
 }
 
+const watcher = createWatcher();
+const list = el('ol', { className: 'reports' });
+const badge = el('span', { className: 'badge', textContent: 'Ingen problemer fundet' });
+let found = 0;
+
+function view(s: Seat): PhoneView {
+  const doc = s.frame.contentDocument;
+  const text = screenText(doc?.body?.innerText ?? '');
+  return { seat: s.n, auto: s.auto, room: seatRoom(s.n), round: roundOf(text), text: text.slice(0, 500), toast: doc?.querySelector('.toast, .error:not(:empty)')?.textContent?.trim().slice(0, 200) ?? '' };
+}
+
+function report(p: Problem): void {
+  if (!isNew(p)) return;
+  found++;
+  badge.textContent = found === 1 ? '1 problem meldt' : `${found} problemer meldt`;
+  badge.classList.add('on');
+  const state = el('span', { textContent: ' – sender…' });
+  list.prepend(el('li', {}, `${new Date().toLocaleTimeString('da-DK')} ${p.message}`, state));
+  const detail: Detail = {
+    // 20 phones must fit in one report.
+    phones: seats.map((s) => { const v = view(s); return { ...v, text: v.text.slice(0, s.n === p.seat || s.n === 1 ? 500 : 160), status: s.status.textContent ?? '', log: s.log.slice(s.n === p.seat ? -12 : -4) }; }),
+    speed, count,
+    build: seats[0]?.frame.contentDocument?.querySelector('script[type=module]')?.getAttribute('src')?.split('/').pop() ?? '',
+    browser: navigator.userAgent.slice(0, 200), size: `${innerWidth}x${innerHeight}`,
+  };
+  void send(p, detail).then((ok) => { state.textContent = ok ? ' – sendt ✓' : ' – kunne ikke sendes (tag et skærmbillede)'; });
+}
+
+/** Errors inside a phone: crashes, rejected promises and console errors. */
+function listen(s: Seat): void {
+  const win = s.frame.contentWindow as (Window & typeof globalThis) | null;
+  if (!win || !s.frame.src) return;
+  const crash = (what: string) => report({ kind: 'programfejl', seat: s.n, message: what.slice(0, 600) });
+  win.addEventListener('error', (e) => { if (e.message) crash(`${e.message} (${e.filename.split('/').pop()}:${e.lineno}:${e.colno})`); });
+  win.addEventListener('unhandledrejection', (e) => crash(`Afvist: ${String((e.reason as Error)?.stack ?? e.reason)}`));
+  const orig = win.console.error.bind(win.console);
+  win.console.error = (...a: unknown[]) => { orig(...a); crash(a.map((x) => String((x as Error)?.stack ?? x)).join(' ')); };
+}
+
+window.setInterval(() => {
+  // A hidden tab slows every phone down; that is the browser, not the game.
+  if (document.hidden) return;
+  const ready = seats.filter((s) => s.frame.contentDocument?.readyState === 'complete' && s.frame.src);
+  for (const p of watcher.check(ready.map(view), roomCode(), Date.now())) report(p);
+}, 1000);
+
 function setValue(win: Window & typeof globalThis, input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   const proto = input instanceof win.HTMLTextAreaElement ? win.HTMLTextAreaElement.prototype : win.HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(input, value);
@@ -60,6 +108,11 @@ function run(seat: Seat, act: Act): void {
   const win = seat.frame.contentWindow as (Window & typeof globalThis) | null;
   if (!win) return;
   seat.last.set(act.key, Date.now());
+  const v = view(seat);
+  seat.log.push(`${new Date().toISOString().slice(11, 19)} r${v.round ?? '-'} ${act.label}`);
+  if (seat.log.length > 30) seat.log.shift();
+  const dead = watcher.tap(seat.n, act.key, v.text, Date.now());
+  if (dead) report(dead);
   seat.status.textContent = act.label;
   if (act.fill) for (const [input, v] of act.fill) setValue(win, input, v);
   if (act.hold) { hold(win, act.hold.el, act.hold.ms); return; }
@@ -98,6 +151,7 @@ function tick(seat: Seat): void {
     }
   } catch (e) {
     seat.status.textContent = 'Fejl: ' + String(e).slice(0, 80);
+    report({ kind: 'bot-fejl', seat: seat.n, message: String((e as Error)?.stack ?? e).slice(0, 600) });
   }
   const [lo, hi] = SPEED[speed];
   seat.timer = window.setTimeout(() => tick(seat), lo + Math.random() * (hi - lo));
@@ -118,10 +172,11 @@ function makeSeat(n: number): Seat {
   frame.setAttribute('allow', 'autoplay');
   // The app asks "are you sure?" before leaving; bots always say yes.
   frame.addEventListener('load', () => { try { (frame.contentWindow as Window).confirm = () => true; } catch { /* ignore */ } });
+  frame.addEventListener('load', () => listen(seat));
   const btn = el('button', { type: 'button' });
   const status = el('div', { className: 'status' });
   const reload = el('button', { type: 'button', textContent: '↻', title: 'Genindlæs telefonen' });
-  const seat: Seat = { n, frame, auto: n !== 1, leaving: false, btn, status, timer: 0, last: new Map() };
+  const seat: Seat = { n, frame, auto: n !== 1, leaving: false, btn, status, timer: 0, last: new Map(), log: [] };
   btn.onclick = () => { seat.auto = !seat.auto; paintAuto(seat); tick(seat); };
   reload.onclick = () => frame.contentWindow?.location.reload();
   main.append(el('section', { className: 'phone' },
@@ -170,10 +225,16 @@ function header(): HTMLElement {
     }
   };
 
+  const note = el('input', { type: 'text', className: 'note', placeholder: 'Så du noget forkert? Skriv det her…', maxLength: 800 });
+  const sendNote = el('button', { type: 'button', textContent: 'Meld problem' });
+  sendNote.onclick = () => { const m = note.value.trim(); if (!m) { note.focus(); return; } report({ kind: 'fra-dig', message: m }); note.value = ''; };
+  note.onkeydown = (e) => { if (e.key === 'Enter') sendNote.click(); };
+
   return el('header', {},
     el('h1', { textContent: '🧪 Testbord' }),
     countSel, speedSel, el('label', {}, 'Størrelse', size),
     el('label', {}, 'Rum', codeInput), allOn, allOff, leave,
+    el('div', { className: 'report-row' }, note, sendNote, badge), list,
     el('p', { className: 'help', textContent:
       'Telefon 1 er dig: opret et spil der. Bots med autopilot deltager selv og trykker Klar, stemmer, svarer, giver tårer og flipper koppen. '
       + 'Vælg lege og kort i telefon 1. Vil du spille fra din egen telefon, så skriv rumkoden i feltet "Rum", så går bots ind i dit rum. '
