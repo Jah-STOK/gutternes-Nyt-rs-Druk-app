@@ -48,7 +48,7 @@ describe('quiz logic', () => {
     expect(round).toBe(12);
     const end = nextQuiz(g, round);
     expect(end.game.qIndex).toBe(8);
-    expect(end.round).toBe(12);
+    expect(end.round).toBe(13);
   });
 });
 

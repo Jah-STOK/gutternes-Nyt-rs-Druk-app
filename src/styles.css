@@ -459,9 +459,9 @@ button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 
 /* Short phones: the host bar sits after the content instead of floating over it, so nothing is ever hidden. */
 @media (max-height: 700px) {
   .host-bar { position: static; background: none; padding-top: 16px; }
-  /* Vandfald: the button must be in sight while drinking, so the card shrinks and the bar stays put. */
+  /* Last screen of a game: "Videre" must always be in sight, so the bar stays put (and Vandfald's card shrinks). */
   .card--vandfald .hero-ico, .card--vandfald .dir { display: none; }
-  .game:has(.card--vandfald) .host-bar { position: sticky; background: linear-gradient(transparent, #1c0c42 32%); }
+  .host-bar.next-bar { position: sticky; background: linear-gradient(transparent, #1c0c42 32%); }
 }
 
 /* Vote cards: compact so the first row of vote chips is visible without scrolling */

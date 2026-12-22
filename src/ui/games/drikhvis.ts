@@ -27,7 +27,7 @@ export function drikhvisScreen(ctx: RoomCtx, g: DrikhvisRound, host: boolean): H
         h('div', { class: 'card-text dh-end' }, 'Runden er slut – skål!'),
         h('p', { class: 'dh-sip' }, `${g.ids.length} påstande klaret`)),
     ];
-    if (host) out.push(hostBtn(ctx, 'Én runde til', () => ctx.actions.drikhvisAgain(), 'big', false, 'play'));
+    if (host) out.push(hostBtn(ctx, 'Én runde til', () => ctx.actions.drikhvisAgain(), 'ghost', false, 'play'));
     return out;
   }
   const text = statementOf(g);

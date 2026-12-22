@@ -55,6 +55,7 @@ export function quizDrinkers(correct: number, round: number, answers: Ans[], pre
 
 /** Host "Næste spørgsmål": new round for the next question, or summary (qIndex = length) after the last. */
 export function nextQuiz(g: QuizRound, stateRound: number): { game: QuizRound; round: number } {
-  if (g.qIndex + 1 >= g.questionIds.length) return { game: { ...g, qIndex: g.questionIds.length }, round: stateRound };
+  // The result screen gets its own round too: the "Klar ✓" taps from the last answer must not skip it.
+  if (g.qIndex + 1 >= g.questionIds.length) return { game: { ...g, qIndex: g.questionIds.length }, round: stateRound + 1 };
   return { game: { ...g, qIndex: g.qIndex + 1, reveal: false, rounds: [...g.rounds, stateRound + 1] }, round: stateRound + 1 };
 }

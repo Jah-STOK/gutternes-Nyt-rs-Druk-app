@@ -7,7 +7,8 @@ import { flipcupScreen } from './flipcup';
 import { forsaetScreen } from './forsaet';
 import { quizScreen } from './quiz';
 import { gameMenu } from './menu';
-import { readyStep, revealTarget } from '../../game/advance';
+import { readyParts } from '../ready';
+import { isLastScreen, readyStep, revealTarget } from '../../game/advance';
 import { kongenScreen } from './kongen';
 import { rodsortScreen } from './rodsort';
 import { sandhedScreen } from './sandhed';
@@ -33,21 +34,26 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
     case 'drikhvis': body = drikhvisScreen(ctx, g, host); break;
     default: body = [h('p', { class: 'hint center' }, 'Kommer snart')];
   }
+  // Last screen of a game: everybody can tap "Videre", and the round goes on when all have (or the host moves on).
+  const last = isLastScreen(st, ctx.snap.players);
+  if (last) body = [...readyParts(ctx, g.kind === 'vandfald' ? 'Færdig med at drikke ✓' : 'Videre ✓').reverse(), ...body];
   // Host: the screen's own action buttons (top-level buttons / .actions rows) move into a sticky bar
   // together with "Tilbage til kort" + "Lege", so the primary action never sits below the fold.
+  // On a last screen guests get their button in that bar too.
   const isAct = (el: HTMLElement) => el.tagName === 'BUTTON' || el.classList.contains('actions');
-  // Vandfald is tall, so guests get "Færdig med at drikke" in the sticky bar too.
-  const bar = host || g.kind === 'vandfald';
+  const bar = host || last;
   const acts = bar ? body.filter(isAct) : [];
   if (bar) body = body.filter((el) => !isAct(el));
+  if (last) body.push(body.shift()!); // "Klar: 2/4" goes below the result
+  const barClass = 'host-bar' + (last ? ' next-bar' : '');
   const controls = host
-    ? h('div', { class: 'host-bar' },
+    ? h('div', { class: barClass },
         acts,
         h('div', { class: 'host-bar-row' },
-          // Vandfald already has "Gå videre nu", which does the same.
-          g.kind === 'vandfald' ? null : hostBtn(ctx, g.kind === 'drikhvis' && g.stage === 'play' ? 'Stop leg' : 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
+          // On a last screen "Gå videre nu" already does this.
+          last ? null : hostBtn(ctx, g.kind === 'drikhvis' && g.stage === 'play' ? 'Stop leg' : 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
           ...gameMenu(ctx)))
-    : acts.length ? h('div', { class: 'host-bar' }, acts)
+    : last ? h('div', { class: barClass }, acts)
     : (g.kind === 'flipcup' || g.kind === 'drikhvis') && g.stage === 'play' && !hostGone(ctx.snap) ? null
     : readyStep(st, ctx.snap.players) || revealTarget(st) ? null : waitingFor(ctx, 'Venter på værten…');
   return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);

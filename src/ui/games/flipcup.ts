@@ -358,7 +358,7 @@ export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTM
         h('p', { class: 'quip' }, mine ? 'Jeres kop står stolt – skål!' : 'Flot kæmpet – næste gang!')),
       h('div', { class: 'verdict' }, tx(ctx, `${TEAM_NAME[l]} taber – drik 3 tår hver`)),
       h('div', { class: 'losers' }, losers.map((p) => playerChip(p, { me: p.id === ctx.me }))),
-      ...(host ? [hostBtn(ctx, 'Omkamp', () => ctx.actions.flipcupRematch(), 'big', false, 'rotate-cw')] : []),
+      ...(host ? [hostBtn(ctx, 'Omkamp', () => ctx.actions.flipcupRematch(), 'ghost', false, 'rotate-cw')] : []),
     ];
   }
 

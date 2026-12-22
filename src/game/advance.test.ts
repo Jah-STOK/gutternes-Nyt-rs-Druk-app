@@ -59,13 +59,13 @@ describe('readyStep', () => {
     const quiz = { kind: 'quiz' as const, qIndex: 0, questionIds: [1, 2], rounds: [5], reveal: true };
     expect(readyStep(g(quiz), players)).toBe('quizNext');
     expect(readyStep(g({ ...quiz, reveal: false }), players)).toBeNull();
-    expect(readyStep(g({ ...quiz, qIndex: 2 }), players)).toBeNull();
+    expect(readyStep(g({ ...quiz, qIndex: 2 }), players)).toBe('back');
     const fs = { kind: 'forsaet' as const, stage: 'svar' as const, order: ['a', 'b'], index: 0, writeRound: 4 };
     expect(readyStep(g(fs), players)).toBe('forsaetNext');
-    expect(readyStep(g({ ...fs, index: 1 }), players)).toBeNull();
+    expect(readyStep(g({ ...fs, index: 1 }), players)).toBe('back');
     const ts = { kind: 'tosandheder' as const, order: ['a', 'b'], idx: 0, stage: 'reveal' as const, rounds: [5], lie: 1, guesses: {} };
     expect(readyStep(g(ts), players)).toBe('tosNext');
-    expect(readyStep(g({ ...ts, idx: 1 }), players)).toBeNull();
+    expect(readyStep(g({ ...ts, idx: 1 }), players)).toBe('back');
     expect(readyStep(g({ kind: 'flipcup', stage: 'play', teamA: [], teamB: [], skipped: [], round: 5 }), players)).toBeNull();
     expect(readyStep(g({ kind: 'drikhvis', stage: 'play', ids: [1], idx: 0, startedAt: 0 }), players)).toBeNull();
   });
@@ -130,5 +130,22 @@ describe('giv card (Del ud)', () => {
   it('no Klar until the split is locked, then next', () => {
     expect(readyStep(st({ current: giv }), players)).toBeNull();
     expect(readyStep(st({ current: { ...giv, giv: { ...giv.giv, split: { b: 3 } } } }), players)).toBe('next');
+  });
+});
+
+describe('last screens of the mini-games', () => {
+  const at = (game: unknown) => readyStep(st({ phase: 'game', game } as never), players);
+  it('lead back to the cards when everybody tapped Videre', () => {
+    expect(at({ kind: 'kongen', deck: ['SA'], kings: 4 })).toBe('back');
+    expect(at({ kind: 'flipcup', stage: 'done' })).toBe('back');
+    expect(at({ kind: 'drikhvis', stage: 'done' })).toBe('back');
+    expect(at({ kind: 'forsaet', stage: 'svar', index: 1, order: ['a', 'b'] })).toBe('back');
+  });
+  it('never fire while the game is still running', () => {
+    expect(at({ kind: 'kongen', deck: ['SA'], kings: 3 })).toBeNull();
+    expect(at({ kind: 'flipcup', stage: 'play' })).toBeNull();
+    expect(at({ kind: 'drikhvis', stage: 'play' })).toBeNull();
+    expect(at({ kind: 'forsaet', stage: 'svar', index: 0, order: ['a', 'b'] })).toBe('forsaetNext');
+    expect(at({ kind: 'rodsort', stage: 'farve' })).toBeNull();
   });
 });

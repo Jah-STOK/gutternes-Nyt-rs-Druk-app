@@ -5,7 +5,6 @@ import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
 import { hostBtn } from '../game';
 import { forceBtn, readyParts } from '../ready';
-import { readyStep } from '../../game/advance';
 import { answersFor } from '../viewModel';
 import { hasNextTeller, isStatement, tosandhederOutcome } from '../../game/games/tosandheder';
 import type { RoomCtx } from '../types';
@@ -59,7 +58,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
       out.push(h('div', { class: 'rules' },
         h('strong', { class: 'rules-title' }, icon('glass', 20), tx(ctx, 'Drikker 1 tår hver:')), chips(ctx, o.wrong)));
     }
-    if (readyStep(ctx.snap.room.state, ctx.snap.players)) out.push(...readyParts(ctx));
+    if (more) out.push(...readyParts(ctx));
     return out;
   }
 

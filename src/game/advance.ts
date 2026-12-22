@@ -2,6 +2,7 @@ import type { GameState, Player } from './types';
 import { isVoteCard } from './types';
 import { eligible } from './presence';
 import { hasNextTeller, isStatement } from './games/tosandheder';
+import { kongenDone } from './games/kongen';
 import { cleanForsaet, MIN_WRITERS } from './games/forsaet';
 import { isOption } from './games/quiz';
 import { QUIZ } from './games/quizQuestions';
@@ -40,6 +41,23 @@ export function readyProgress(
   return { ready: n, total: here.length, all: here.length > 0 && missing.length === 0, text: `Klar: ${n}/${here.length}`, missing };
 }
 
+/** A mini-game's last screen: nothing left but going on, so everybody gets a "Videre ✓" button back to the cards. */
+export function isLastScreen(st: GameState, players: Player[]): boolean {
+  if (st.phase !== 'game') return false;
+  const g = st.game;
+  switch (g?.kind) {
+    case 'vandfald': return true;
+    case 'quiz': return g.qIndex >= g.questionIds.length;
+    case 'forsaet': return g.stage === 'svar' && g.index + 1 >= g.order.length;
+    case 'tosandheder':
+      return (g.stage === 'reveal' || !players.some((p) => p.id === g.order[g.idx])) && !hasNextTeller(g, eligible(players).map((p) => p.id));
+    case 'kongen': return kongenDone(g);
+    case 'flipcup':
+    case 'drikhvis': return g.stage === 'done';
+    default: return false;
+  }
+}
+
 /**
  * Which host action a "Klar ✓" screen leads to (what the old host-only button did), or null when this screen
  * advances some other way (votes, answers, mini-games with their own flow).
@@ -53,9 +71,9 @@ export function readyStep(st: GameState, players: Player[]): StepKind | null {
   if (st.phase === 'result') return st.imposter || st.current ? 'next' : null;
   if (st.phase === 'imposter') return st.imposter && !st.imposter.voting ? 'imposterVote' : null;
   if (st.phase !== 'game') return null;
+  if (isLastScreen(st, players)) return 'back';
   const g = st.game;
   switch (g?.kind) {
-    case 'vandfald': return 'back';
     case 'sandhed': return g.choice && g.text ? 'back' : null;
     case 'quiz': return g.reveal && g.qIndex < g.questionIds.length ? 'quizNext' : null;
     case 'forsaet': return g.stage === 'svar' && g.index + 1 < g.order.length ? 'forsaetNext' : null;
