@@ -517,3 +517,8 @@ button.force-btn { min-height: var(--tap); font-size: 18px; }
 @media (max-height: 700px) { .qr-card.qr-big { width: min(80vw, 260px); } .qr-sheet { gap: 10px; padding: 14px 16px; } .qr-sheet .qr-code { font-size: 40px; } }
 body.qr-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .qr-card { transform: none; } }
+
+/* Start screen: which build this is + update button */
+.hint.version { margin: 0; font-size: 14px; }
+.update-slot:empty { display: none; }
+.update-btn { width: 100%; background: var(--teal); color: var(--ink); }

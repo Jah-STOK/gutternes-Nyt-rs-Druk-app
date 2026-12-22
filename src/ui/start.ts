@@ -3,6 +3,7 @@ import { errorMessage, h } from './render';
 import { icon } from './icons';
 import { logo } from './logo';
 import { seatKey } from '../seat';
+import { updateSlot, versionText } from './version';
 
 export const NAME_KEY = seatKey('gn_name');
 
@@ -54,6 +55,7 @@ export function startScreen(opts: StartOpts): HTMLElement {
     { class: 'screen start' },
     h('div', { class: 'hero' }, logo({ size: 'lg' }), h('h1', { class: 'sr-only' }, 'Gutternes Nytår')),
     h('p', { class: 'hint center' }, 'Drukspil til nytår – alle på hver sin telefon'),
+    updateSlot(),
     name,
     create,
     h('p', { class: 'hint center' }, 'eller deltag i et spil'),
@@ -61,5 +63,6 @@ export function startScreen(opts: StartOpts): HTMLElement {
     join,
     error,
     h('button', { class: 'ghost', onclick: opts.onOurCards }, icon('cards'), 'Vores kort'),
+    versionText(),
   );
 }
