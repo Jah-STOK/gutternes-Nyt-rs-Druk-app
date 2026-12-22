@@ -36,8 +36,10 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
   // Host: the screen's own action buttons (top-level buttons / .actions rows) move into a sticky bar
   // together with "Tilbage til kort" + "Lege", so the primary action never sits below the fold.
   const isAct = (el: HTMLElement) => el.tagName === 'BUTTON' || el.classList.contains('actions');
-  const acts = host ? body.filter(isAct) : [];
-  if (host) body = body.filter((el) => !isAct(el));
+  // Vandfald is tall, so guests get "Færdig med at drikke" in the sticky bar too.
+  const bar = host || g.kind === 'vandfald';
+  const acts = bar ? body.filter(isAct) : [];
+  if (bar) body = body.filter((el) => !isAct(el));
   const controls = host
     ? h('div', { class: 'host-bar' },
         acts,
@@ -45,6 +47,7 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
           // Vandfald already has "Gå videre nu", which does the same.
           g.kind === 'vandfald' ? null : hostBtn(ctx, g.kind === 'drikhvis' && g.stage === 'play' ? 'Stop leg' : 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
           ...gameMenu(ctx)))
+    : acts.length ? h('div', { class: 'host-bar' }, acts)
     : (g.kind === 'flipcup' || g.kind === 'drikhvis') && g.stage === 'play' && !hostGone(ctx.snap) ? null
     : readyStep(st, ctx.snap.players) || revealTarget(st) ? null : waitingFor(ctx, 'Venter på værten…');
   return h('section', { class: 'game has-bar' }, h('p', { class: 'hint center' }, `Runde ${st.round}`), body, controls);
