@@ -1,7 +1,9 @@
+import { seatKey } from '../seat';
+
 /** Waiting-music preference: 'auto' = on for the host's phone only (so 20 phones don't all play), 'on' / 'off' = this phone's own choice. */
 export type MusicPref = 'auto' | 'on' | 'off';
 
-export const MUSIC_KEY = 'gn_music';
+export const MUSIC_KEY = seatKey('gn_music');
 
 export function getMusicPref(): MusicPref {
   try {

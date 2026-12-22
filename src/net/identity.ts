@@ -1,7 +1,8 @@
 import { isNativeApp } from '../native';
+import { seatKey } from '../seat';
 
-const ID_KEY = 'gn_player_id';
-const ROOM_KEY = 'gn_last_room';
+const ID_KEY = seatKey('gn_player_id');
+const ROOM_KEY = seatKey('gn_last_room');
 
 function uuid(): string {
   const c = globalThis.crypto;
@@ -34,7 +35,7 @@ const session = {
     try { sessionStorage.removeItem(k); } catch { mem.delete(k); }
   },
 };
-const CLOSED_KEY = 'gn_closed_room';
+const CLOSED_KEY = seatKey('gn_closed_room');
 
 /** Old versions kept the room in localStorage: forget it, never auto-rejoin from it. */
 function dropLegacyRoom(): void {

@@ -2,7 +2,9 @@
  * Tiny synthesized sound effects (Web Audio, no audio files). Everything is a silent no-op when the
  * browser has no AudioContext, when the player muted sound, or when audio is still locked.
  */
-const KEY = 'gn_sfx';
+import { seatKey } from '../seat';
+
+const KEY = seatKey('gn_sfx');
 const VOL = 0.5;
 
 let ctx: AudioContext | null = null;
