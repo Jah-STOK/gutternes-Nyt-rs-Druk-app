@@ -42,7 +42,8 @@ export function miniGameScreen(ctx: RoomCtx): HTMLElement {
     ? h('div', { class: 'host-bar' },
         acts,
         h('div', { class: 'host-bar-row' },
-          hostBtn(ctx, g.kind === 'drikhvis' && g.stage === 'play' ? 'Stop leg' : 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
+          // Vandfald already has "Gå videre nu", which does the same.
+          g.kind === 'vandfald' ? null : hostBtn(ctx, g.kind === 'drikhvis' && g.stage === 'play' ? 'Stop leg' : 'Tilbage til kort', () => ctx.actions.backToCards(), 'ghost', false, 'cards'),
           ...gameMenu(ctx)))
     : (g.kind === 'flipcup' || g.kind === 'drikhvis') && g.stage === 'play' && !hostGone(ctx.snap) ? null
     : readyStep(st, ctx.snap.players) || revealTarget(st) ? null : waitingFor(ctx, 'Venter på værten…');

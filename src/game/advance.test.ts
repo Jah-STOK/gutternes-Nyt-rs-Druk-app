@@ -55,6 +55,7 @@ describe('readyStep', () => {
     const g = (game: GameState['game']) => st({ phase: 'game', game });
     expect(readyStep(g({ kind: 'sandhed', playerId: 'a', choice: 'sandhed', text: 'x' }), players)).toBe('back');
     expect(readyStep(g({ kind: 'sandhed', playerId: 'a' }), players)).toBeNull();
+    expect(readyStep(g({ kind: 'vandfald', starterId: 'a', direction: 'med' }), players)).toBe('back');
     const quiz = { kind: 'quiz' as const, qIndex: 0, questionIds: [1, 2], rounds: [5], reveal: true };
     expect(readyStep(g(quiz), players)).toBe('quizNext');
     expect(readyStep(g({ ...quiz, reveal: false }), players)).toBeNull();

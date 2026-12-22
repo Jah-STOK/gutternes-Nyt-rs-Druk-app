@@ -48,7 +48,7 @@ export function readyInfo(ctx: RoomCtx): HTMLElement {
 }
 
 /** Big "Klar ✓" toggle for everybody; the host also gets the fallback button. */
-export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn: () => void = () => ctx.actions.advanceNow()): HTMLElement[] {
+export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn: () => void = () => ctx.actions.advanceNow(), label = 'Klar ✓'): HTMLElement[] {
   const round = ctx.snap.room.state.round;
   const mine = (ctx.snap.ready ?? []).some((r) => r.player_id === ctx.me && r.round === round);
   const btn = h('button', {
@@ -56,12 +56,12 @@ export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn
     onclick: () => ctx.actions.setReady(!mine),
   }, mine
     ? [h('span', null, 'Venter på de andre…'), h('small', null, 'tryk for at fortryde')]
-    : 'Klar ✓');
+    : label);
   const isHost = ctx.snap.room.host_id === ctx.me;
   return isHost ? [btn, forceBtn(ctx, forceLabel, forceFn)] : [btn];
 }
 
 /** Info + action row for mini-game screens (the host's row moves into the sticky bar). */
-export function readyParts(ctx: RoomCtx): HTMLElement[] {
-  return [readyInfo(ctx), h('div', { class: 'actions' }, readyButtons(ctx))];
+export function readyParts(ctx: RoomCtx, label?: string): HTMLElement[] {
+  return [readyInfo(ctx), h('div', { class: 'actions' }, readyButtons(ctx, undefined, undefined, label))];
 }

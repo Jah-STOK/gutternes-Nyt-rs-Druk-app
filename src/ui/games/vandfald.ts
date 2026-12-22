@@ -1,6 +1,7 @@
 import { h } from '../render';
 import { icon } from '../icons';
 import { playerChip } from '../chips';
+import { readyParts } from '../ready';
 import { namesOf } from '../viewModel';
 import type { RoomCtx } from '../types';
 import type { VandfaldRound } from '../../game/games/types';
@@ -21,5 +22,6 @@ export function vandfaldScreen(ctx: RoomCtx, g: VandfaldRound): HTMLElement[] {
       h('strong', { class: 'rules-title' }, icon('glass', 20), 'Reglen'),
       h('p', { style: 'margin:6px 0 0' },
         `Alle begynder at drikke, når ${name} gør. Du må først stoppe, når personen før dig har stoppet. ${name} stopper først, når de vil.`)),
+    ...readyParts(ctx, 'Færdig med at drikke ✓'),
   ];
 }

@@ -55,6 +55,7 @@ export function readyStep(st: GameState, players: Player[]): StepKind | null {
   if (st.phase !== 'game') return null;
   const g = st.game;
   switch (g?.kind) {
+    case 'vandfald': return 'back';
     case 'sandhed': return g.choice && g.text ? 'back' : null;
     case 'quiz': return g.reveal && g.qIndex < g.questionIds.length ? 'quizNext' : null;
     case 'forsaet': return g.stage === 'svar' && g.index + 1 < g.order.length ? 'forsaetNext' : null;
