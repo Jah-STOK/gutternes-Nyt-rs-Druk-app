@@ -84,7 +84,7 @@ export function tosandhederScreen(ctx: RoomCtx, g: TosandhederRound, host: boole
       h('p', { class: 'quip' }, isTeller
         ? 'Sig tre ting om dig selv højt. To er sande, én er løgn. Tryk herunder, hvilken der er løgnen – det er hemmeligt.'
         : 'Lyt godt efter. To ting er sande, én er løgn. Gæt, hvilken der er løgnen.')),
-    h('p', { class: 'hint center', style: 'margin:0' }, isTeller ? 'Hvilken er din løgn?' : 'Hvilken tror du er løgnen?'),
+    h('p', { class: 'hint center tos-ask' + (isTeller ? ' teller' : ''), style: 'margin:0' }, isTeller ? 'Hvilken er din løgn?' : 'Hvilken tror du er løgnen?'),
     h('div', { class: 'quiz-opts' }, opts),
     h('p', { class: 'hint center' }, `${guesses.length}/${others} har gættet · ${locked ? `${teller.name} har låst sit svar` : `venter på ${teller.name}`}`),
   ];

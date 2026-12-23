@@ -43,6 +43,16 @@ Valgt af brugeren efter en gennemgang af alle skærme. Farver, skrifttyper og ko
 
 `knapper-synlige.cjs` fandt 176 fejl før og 0 efter.
 
+Anden omgang (23. december), også valgt af brugeren:
+
+1. "Del ud" er altid synlig, også når værten selv deler ud.
+2. "Træk kort" i Kongens bæger er altid synlig.
+3. Quizzen viser det rigtige svar og "Drikker" først.
+4. Alle tre svar i To sandheder og en løgn kan ses på en iPhone i Safari.
+5. Nytårsforsæt viser kun ét sæt citationstegn.
+
+Testen fandt 22 nye fejl før og 0 efter.
+
 ## Ikke testet
 
 Rigtige telefoner. Brug [TJEKLISTE.md](TJEKLISTE.md).

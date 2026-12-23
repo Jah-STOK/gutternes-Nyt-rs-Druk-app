@@ -5,7 +5,7 @@ import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
 import { forceBtn, readyParts } from '../ready';
 import { answersFor, joinNames, myVote, namesOf, voteProgress, currentVotes } from '../viewModel';
-import { cleanForsaet, forsaetOutcome, forsaetWriters, MAX_FORSAET, MAX_LEN, MIN_WRITERS } from '../../game/games/forsaet';
+import { cleanForsaet, forsaetOutcome, forsaetWriters, MAX_FORSAET, MAX_LEN, MIN_WRITERS, quoteForsaet } from '../../game/games/forsaet';
 import type { RoomCtx } from '../types';
 import type { ForsaetRound } from '../../game/games/types';
 import { sp } from '../level';
@@ -63,7 +63,7 @@ function gaet(ctx: RoomCtx, g: ForsaetRound, host: boolean): HTMLElement[] {
   const out: HTMLElement[] = [
     h('div', { class: 'card card--forsaet' },
       head(` ${g.index + 1}/${g.order.length}`),
-      h('div', { class: 'card-text forsaet-text' }, `“${text}”`),
+      h('div', { class: 'card-text forsaet-text' }, quoteForsaet(text)),
       h('p', { class: 'hint', style: 'margin-top:10px' }, 'Hvem skrev det? Stem på en – også på dig selv, hvis det er dit.')),
     h('div', { class: 'grid' },
       ctx.snap.players.map((p) => playerChip(p, { me: p.id === ctx.me, selected: mine === p.id, onClick: () => ctx.actions.vote(p.id) }))),
@@ -91,7 +91,7 @@ function svar(ctx: RoomCtx, g: ForsaetRound): HTMLElement[] {
   const out: HTMLElement[] = [
     h('div', { class: 'card card--forsaet reveal' },
       head(` ${g.index + 1}/${g.order.length}`),
-      h('div', { class: 'card-text forsaet-text' }, `“${text}”`),
+      h('div', { class: 'card-text forsaet-text' }, quoteForsaet(text)),
       author ? h('div', { class: 'losers one' }, playerChip(author, { me: author.id === ctx.me })) : null,
       h('div', { class: 'verdict-tag ok', style: 'margin-top:14px' }, `Det var ${name}!`),
       h('div', { class: 'card-text' }, drinkText)),

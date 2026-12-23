@@ -59,7 +59,7 @@ Push til `main` starter "Deploy til GitHub Pages" (1–2 min.) og "Byg telefon-a
 
 ```bash
 npm ci
-npx tsc --noEmit && npm test                 # 439 tests
+npx tsc --noEmit && npm test                 # 446 tests
 npx vite --port 5183 --strictPort &          # skal køre til browsertestene
 node overdragelse/test/app-4-telefoner.cjs   # den vigtigste: rigtige spil med 4 telefoner
 ```
@@ -70,7 +70,7 @@ Alle scripts undtagen `database-spaerring.cjs` tager en adresse som første argu
 | --- | --- |
 | `app-4-telefoner.cjs` | indstillinger, kort, afstemning, Del ud, afslutning |
 | `lege-slutning.cjs` | "Videre ✓" til sidst i 6 lege |
-| `knapper-synlige.cjs` | at Klar, Start, Deltag og navnene kan ses uden at rulle, på 4 skærmstørrelser. Kun mod `npx vite`, ikke weblinket |
+| `knapper-synlige.cjs` | at Klar, Start, Deltag, Del ud, Træk kort, quizsvaret og navnene kan ses uden at rulle, på 4 skærmstørrelser. Kun mod `npx vite`, ikke weblinket |
 | `vandfald.cjs` | "Færdig med at drikke ✓", også på små skærme |
 | `vaert-overtagelse.cjs` | ny vært, når den gamle forsvinder. Én 400-fejl i konsollen er ventet |
 | `testbord-20-telefoner.cjs` | alle lege med 20 bots (adresse, antal, evt. legens navn) |

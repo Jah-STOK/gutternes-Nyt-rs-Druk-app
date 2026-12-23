@@ -456,6 +456,16 @@ button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 
 .hint.center, .verdict, .card-text { text-wrap: balance; }
 .host-bar .hint { margin: 0; }
 .card--tosandheder { padding-top: 52px; }
+/* To sandheder og en løgn: all three answers fit on a phone in the browser. The teller's card already asks the question. */
+@media (max-height: 780px) {
+  .game:has(.tos-opt) { gap: 10px; }
+  .game:has(.tos-opt) .card { padding: 46px 16px 12px; }
+  .game:has(.tos-opt) .card-text { font-size: 24px; }
+  .game:has(.tos-opt) .quip { margin-top: 8px; padding: 8px 10px; font-size: 17px; line-height: 1.25; }
+  .game:has(.tos-opt) .quiz-opts { gap: 8px; }
+  button.tos-opt { min-height: var(--tap); }
+  .tos-ask.teller { display: none; }
+}
 /* Short phones: the host bar sits after the content instead of floating over it, so nothing is ever hidden. */
 @media (max-height: 700px) {
   .host-bar { position: static; background: none; padding-top: 16px; }
@@ -496,7 +506,10 @@ button.force-btn { min-height: var(--tap); font-size: 18px; }
 .actions:has(> .ready-dock) { display: contents; }
 .ready-dock { position: sticky; bottom: 0; z-index: 5; margin: auto -20px 0; padding: 28px 20px max(14px, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, #1c0c42 32%); pointer-events: none; }
-.ready-dock > button { pointer-events: auto; }
+.ready-dock > button { pointer-events: auto; width: 100%; }
+/* "Del ud" when the host deals: only the floating button stays put, the host's own buttons follow in the page. */
+.ready-dock:has(~ .host-bar) { margin-top: 0; }
+.ready-dock ~ .host-bar { position: static; background: none; padding-top: 0; }
 .screen:has(.ready-dock) { padding-bottom: 0; }
 .host-bar .ready-dock { position: static; margin: 0; padding: 0; background: none; }
 @media (max-height: 780px) {

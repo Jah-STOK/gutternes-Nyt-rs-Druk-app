@@ -1,6 +1,7 @@
 import './cardtypes.css';
 import { h } from '../render';
 import { icon } from '../icons';
+import { floating } from '../ready';
 import { initials, playerColor } from '../chips';
 import { answersFor } from '../viewModel';
 import { encodeSplit, parseSplit, splitList } from '../../game/giv';
@@ -89,7 +90,7 @@ export function givScreen(ctx: RoomCtx): HTMLElement[] {
   refresh();
   parts.push(
     h('div', { class: 'card card--giv' }, head(), h('div', { class: 'card-text' }, `Du må dele ${tår(giv.sips)} ud!`)),
-    left, list, send,
+    left, list, floating(send),
     sent ? h('p', { class: 'hint center' }, 'Sendt ✓ – de drikker snart') : null as unknown as HTMLElement,
   );
   return parts.filter(Boolean);

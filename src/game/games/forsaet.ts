@@ -18,6 +18,12 @@ export function cleanForsaet(text: string): string {
   return text.trim().slice(0, MAX_LEN);
 }
 
+/** “text” with one pair of marks: marks the player typed around it all are dropped, pairs inside become ‘single’. */
+export function quoteForsaet(text: string): string {
+  const whole = text.match(/^["“”„»«]([^"“”„»«]*)["“”„»«]$/);
+  return `“${whole ? whole[1].trim() : text.replace(/["“”„»«]([^"“”„»«]*)["“”„»«]/g, '‘$1’')}”`;
+}
+
 /** Players still in the room with a non-empty answer for `round`. Late joiners count. */
 export function forsaetWriters(answers: Ans[], round: number, players: Player[]): string[] {
   const ids = new Set(players.map((p) => p.id));

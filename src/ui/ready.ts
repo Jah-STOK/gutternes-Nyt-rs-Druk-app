@@ -33,6 +33,9 @@ export function forceBtn(
   }, ctx.busy ? 'Vent…' : label);
 }
 
+/** Keeps a button in sight: it floats at the bottom of the screen until its place in the page is reached (.ready-dock in styles.css). */
+export const floating = (btn: HTMLElement): HTMLElement => h('div', { class: 'ready-dock' }, btn);
+
 /** "Klar: 4/7" plus who is still missing. */
 export function readyInfo(ctx: RoomCtx): HTMLElement {
   const p = readyProgress(ctx.snap.players, ctx.snap.ready ?? [], ctx.snap.room.state.round);
@@ -58,8 +61,7 @@ export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn
     ? [h('span', null, 'Venter på de andre…'), h('small', null, 'tryk for at fortryde')]
     : label);
   const isHost = ctx.snap.room.host_id === ctx.me;
-  // The dock floats at the bottom of the screen until its place in the page is reached (styles.css).
-  const dock = h('div', { class: 'ready-dock' }, btn);
+  const dock = floating(btn);
   return isHost ? [dock, forceBtn(ctx, forceLabel, forceFn)] : [dock];
 }
 

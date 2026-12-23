@@ -1,6 +1,7 @@
 import { h } from '../render';
 import { icon } from '../icons';
 import { hostBtn } from '../game';
+import { floating } from '../ready';
 import { kongenDone, ruleFor } from '../../game/games/kongen';
 import type { RoomCtx } from '../types';
 import type { KongenRound } from '../../game/games/types';
@@ -28,7 +29,7 @@ export function kongenScreen(ctx: RoomCtx, g: KongenRound, host: boolean): HTMLE
   if (done) {
     out.push(h('p', { class: 'hint center' }, g.kings >= 4 ? 'Spillet er slut – 4 konger!' : 'Bunken er tom.'));
   } else if (host) {
-    out.push(hostBtn(ctx, 'Træk kort', () => ctx.actions.kongenDraw(), 'big', false, 'cards'));
+    out.push(h('div', { class: 'actions' }, floating(hostBtn(ctx, 'Træk kort', () => ctx.actions.kongenDraw(), 'big', false, 'cards'))));
   }
   if (!done) out.push(h('p', { class: 'hint center' }, 'Den, der står for tur, trækker – værten trykker'));
   return out;

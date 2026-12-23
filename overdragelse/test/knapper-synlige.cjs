@@ -17,11 +17,22 @@ const bad = [];
       const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(t) ? '' : 'dækket';
     }, [sel, text]);
     const want = async (s, sel, text) => { const r = await seen(sel, text); if (r) fail(s, `${text || sel} ${r}`); };
+    // Scrolled to the end, every button must be reachable: none hidden behind the floating one.
+    const reach = async (s) => {
+      const hidden = await p.evaluate(() => { scrollTo(0, 1e6); return [...document.querySelectorAll('main button')].filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || r.top < 60 || e.closest('.sheet,[hidden]')) return false; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom > innerHeight + 1 || !(t && e.contains(t)); }).map((e) => e.textContent.trim().slice(0, 25)); });
+      if (hidden.length) fail(s, `kan ikke nås: ${hidden.join(', ')}`);
+    };
     for (const n of [8, 15]) for (const me of ['', '&me=p3']) for (const s of READY) {
       await open(`${s}&n=${n}${me}`); await want(`${s}&n=${n}${me}`, '.ready-btn');
-      // Scrolled to the end, every button must be reachable: none hidden behind the floating one.
-      const hidden = await p.evaluate(() => { scrollTo(0, 1e6); return [...document.querySelectorAll('main button')].filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || r.top < 60 || e.closest('.sheet,[hidden]')) return false; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom > innerHeight + 1 || !(t && e.contains(t)); }).map((e) => e.textContent.trim().slice(0, 25)); });
-      if (hidden.length) fail(`${s}&n=${n}${me}`, `kan ikke nås: ${hidden.join(', ')}`);
+      await reach(`${s}&n=${n}${me}`);
+    }
+    // Del ud, for a guest and for a host who deals; Træk kort for the host.
+    for (const g of ['giv&n=8', 'giv&n=15', 'giv&n=15&host=p1']) { await open(g); await want(g, '.giv-send'); await reach(g); }
+    await open('kongen&n=8'); await want('kongen', 'button', 'Træk kort'); await reach('kongen');
+    await open('kongen&n=8'); if (await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Træk kort')); return b.offsetWidth < innerWidth - 60; })) fail('kongen', 'Træk kort er smal');
+    for (const me of ['', '&me=p2', '&me=p3']) {
+      const z = `quiz&s=revealed&n=8${me}`; await open(z); if (h > 600) { await want(z, '.quiz-opt.right'); await want(z, '.rules-title', 'Drikker'); }
+      const t = `tosandheder&n=8${me}`; await open(t); if (h > 600) await want(t, '.tos-opt:nth-child(3)');
     }
     await open('lobby&n=15'); await want('lobby', '.host-bar button.big', 'Start');
     await open('mest&n=8'); await want('mest', '.grid .chip:nth-child(2)');

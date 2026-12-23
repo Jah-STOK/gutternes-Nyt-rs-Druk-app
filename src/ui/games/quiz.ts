@@ -87,14 +87,17 @@ export function quizScreen(ctx: RoomCtx, g: QuizRound, host: boolean): HTMLEleme
   } else {
     const ids = ctx.snap.players.filter((p) => !p.away || answers.some((a) => a.player_id === p.id)).map((p) => p.id);
     const drinkers = quizDrinkers(q.correct, st.round, answers, ids);
-    out.splice(1, 0, h('p', { class: 'quip' }, q.quip));
-    out.push(
+    // The right answer and who drinks come first, so nobody has to scroll for them.
+    out.splice(1, 1,
+      h('div', { class: 'quiz-opts' }, opts[q.correct]),
       drinkers.length
         ? h('div', { class: 'rules' },
             h('strong', { class: 'rules-title' }, icon('glass', 20), 'Drikker:'),
             h('div', { class: 'losers', style: 'margin-top:10px' },
               ctx.snap.players.filter((p) => drinkers.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))))
-        : h('div', { class: 'verdict' }, 'Alle havde ret! 🎉'));
+        : h('div', { class: 'verdict' }, 'Alle havde ret! 🎉'),
+      h('p', { class: 'quip' }, q.quip),
+      h('div', { class: 'quiz-opts' }, opts.filter((_, i) => i !== q.correct)));
     out.push(...readyParts(ctx));
   }
   return out;
