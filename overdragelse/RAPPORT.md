@@ -63,3 +63,18 @@ Rigtige telefoner. Brug [TJEKLISTE.md](TJEKLISTE.md).
 ## Efter gennemgangen
 
 - **Rød eller sort** slutter nu, når alle har haft én tur (brugerens valg 23. december). "Spring over" tæller som en tur.
+
+## Gennemgang 23. december 2026
+
+Ingen kort, regler eller spørgsmål er ændret.
+
+| # | Problem | Rettelse | Test, der fanger det |
+| --- | --- | --- | --- |
+| 9 | Med langsomt net kunne en telefon vise "Venter på de andre…" på et nyt kort, man ikke havde trykket Klar på | Tryk og stemmer hører til den runde, de blev trykket i | `leavers.test.ts` |
+| 10 | Værtens valg i Lege-menuen gik tabt, hvis kortet skiftede i samme øjeblik | Legen starter alligevel, medmindre en anden leg er begyndt | `actions.cas.test.ts`, `lege-slutning.cjs` |
+| 11 | Lege-menuen lukkede sig, når et kort blev til et resultat | Den bliver åben | `menu.test.ts` |
+| 12 | To sandheder og en løgn gik i stå, når fortælleren forsvandt | Svaret vises alligevel | `leavers.test.ts` |
+| 13 | I Flip the cup forsvandt en landing, når spilleren forlod spillet | Landingen tæller stadig | `leavers.test.ts` |
+| 14 | Forlod imposteren spillet, tabte de andre automatisk | Kun imposters, der stadig er med, tæller | `leavers.test.ts` |
+| 15 | En forsinket besked kunne kortvarigt sende spillet tilbage | Ældre beskeder ignoreres | `room.test.ts` |
+| 16 | "Luk" under nedtællingen skjulte også fyrværkeriet og "GODT NYTÅR" | De lukkes hver for sig | set i browser med `?now=` |

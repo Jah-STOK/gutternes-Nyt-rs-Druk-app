@@ -32,6 +32,8 @@ Dansk drukspil til nytår. Én opretter et rum, op til 20 deltager med hver dere
 
 ## 3. Opbygning
 
+`KODEKORT.md` viser, hvilken fil du skal åbne for at ændre hvad.
+
 Vite og TypeScript uden framework. Supabase (Postgres og Realtime). Capacitor til telefon-appen. GitHub Pages.
 
 - `src/main.ts`: starter appen, holder rum og visning sammen. Værtens telefon kører spillet videre.
@@ -59,7 +61,7 @@ Push til `main` starter "Deploy til GitHub Pages" (1–2 min.) og "Byg telefon-a
 
 ```bash
 npm ci
-npx tsc --noEmit && npm test                 # 449 tests
+npx tsc --noEmit && npm test                 # 457 tests
 npx vite --port 5183 --strictPort &          # skal køre til browsertestene
 node overdragelse/test/app-4-telefoner.cjs   # den vigtigste: rigtige spil med 4 telefoner
 ```
@@ -80,9 +82,9 @@ Alle scripts undtagen `database-spaerring.cjs` tager en adresse som første argu
 | `database-spaerring.cjs` | at man kun kan ændre og slette én række ad gangen |
 | `version-knap.cjs` | opdateringsknappen. Kræver byggede filer (`npm run build`, `npx vite preview --port 4173`) eller weblinket |
 
-Testene bruger den rigtige database og laver rigtige rum.
+Testene bruger den rigtige database og laver rigtige rum, medmindre du kører dem mod den lokale kopi. Brug helst kopien: se `test/lokal/README.md`. `test/lokal/kaos.cjs` prøver, at spillet kører videre, når telefoner ryger ud.
 Kør højst et par stykker samtidig: scriptene har faste ventetider, og `vandfald.cjs` fejlede 22. december, da fem kørte på én gang, men bestod to gange alene.
-Alle scripts er kørt og bestået 22. december.
+Alle scripts undtagen `database-spaerring.cjs` er kørt og bestået mod den lokale kopi 23. december.
 
 ## 6. Fejlrapporter
 
