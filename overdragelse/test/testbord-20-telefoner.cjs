@@ -26,7 +26,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const log = await page.evaluate(() => window.__log); delete log['Venter…'];
     console.log(`\n== ${label}: ${views.size} skærme\n  bots:`, JSON.stringify(log), '\n  ', [...views].slice(0, 4).join('\n   ')); };
   await seen('almindelige kort', 15);
-  const games = await f(1).evaluate(() => [...document.querySelectorAll('.game-row strong')].map(x => x.textContent));
+  // An Imposter round has no "Lege" menu: wait for a card, or no game would be tested at all.
+  let games = [];
+  for (let i = 0; i < 120 && !games.length; i++) { games = await f(1).evaluate(() => [...document.querySelectorAll('.game-row strong')].map(x => x.textContent)); if (!games.length) await sleep(500); }
+  let skipped = games.length ? 0 : 1;
   console.log('games:', games.join(', '));
   for (const g of games) {
     if (ONLY && !new RegExp(ONLY, 'i').test(g)) continue;
@@ -36,6 +39,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         const back = [...document.querySelectorAll('button')].find(x => /Tilbage til kort/.test(x.textContent) && !x.disabled); back?.click(); return false; }, g);
       if (!ok) await sleep(700);
     }
+    if (!ok) skipped++;
     await sleep(500); await seen(g + (ok ? '' : ' KUNNE IKKE STARTES'), /Flip/.test(g) ? 25 : 12);
     if (/Flip/.test(g)) await page.screenshot({ path: __dirname + '/out/tb-game.png' });
   }
@@ -46,4 +50,5 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(6000);
   console.log('after end, start screens:', (await Promise.all(page.frames().filter(x => /seat=/.test(x.url())).map(x => x.evaluate(() => !!document.querySelector('input[placeholder="Rumkode"]'))))).filter(Boolean).length, 'of', N);
   await b.close();
+  if (skipped) { console.log('FEJL: ikke alle lege blev prøvet'); process.exit(1); }
 })().catch(e => { console.log('FATAL', e.message); process.exit(1); });
