@@ -246,7 +246,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       'section',
       { class: 'game' },
       head,
-      h('p', { class: 'center' }, `Imposter${v.imposterNames.length > 1 ? 'e' : ''}: `, h('strong', null, joinNames(v.imposterNames))),
+      h('p', { class: 'center' }, `Imposter${v.imposterNames.length > 1 ? 'e' : ''}: `, h('strong', null, joinNames(v.imposterNames) || 'har forladt spillet')),
       h('p', { class: 'center' }, 'Ordet var: ', h('strong', null, v.word), ` (${v.category})`),
       v.votedOutNames.length ? h('p', { class: 'hint center' }, `Afstemning pegede på ${joinNames(v.votedOutNames)}`) : null,
       h('div', { class: 'losers' }, ctx.snap.players.filter((p) => round.imposterIds.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))),

@@ -23,18 +23,21 @@ import { getRoomCards } from './game';
 import { eligible } from '../game/presence';
 import { errorMessage, flash } from './render';
 import type { Actions } from './types';
-import { answersFor, currentVotes } from './viewModel';
+import { answersFor, currentVotes, landings } from './viewModel';
 
 /** Host-side state transition for "Vis resultat" (pure given a snapshot). */
 export function resultState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const votes = currentVotes(snap);
   if (st.imposter) {
+    // An imposter who left can't be voted out: the ones still here decide the round.
+    const here = st.imposter.imposterIds.filter((id) => snap.players.some((p) => p.id === id));
+    const imposterIds = here.length ? here : st.imposter.imposterIds;
     return {
       ...st,
       phase: 'result',
-      imposter: { ...st.imposter, revealed: true },
-      result: { loserIds: topVoted(votes, st.imposter.imposterIds.length) },
+      imposter: { ...st.imposter, imposterIds, revealed: true },
+      result: { loserIds: topVoted(votes, imposterIds.length) },
     };
   }
   return { ...st, phase: 'result', result: { loserIds: tally(votes) } };
@@ -152,7 +155,8 @@ export function tosandhederRevealState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
   if (g?.kind !== 'tosandheder') throw new Error('Ingen runde af To sandheder og en løgn');
-  const present = eligible(snap.players).map((p) => p.id);
+  // Away players count too: a teller who puts the phone down to talk has still locked the lie.
+  const present = snap.players.map((p) => p.id);
   return { ...st, game: revealTosandheder(g, answersFor(snap, g.rounds[g.idx]), present) };
 }
 
@@ -203,7 +207,7 @@ export function flipcupResolveState(snap: RoomSnapshot): GameState | null {
   const st = snap.room.state;
   const g = st.game;
   if (st.phase !== 'game' || g?.kind !== 'flipcup' || g.stage !== 'play') return null;
-  const w = winnerOf(g, answersFor(snap, g.round));
+  const w = winnerOf(g, landings(snap, g.round));
   return w ? { ...st, game: finishFlipcup(g, w) } : null;
 }
 
@@ -211,7 +215,7 @@ export function flipcupSkipState(snap: RoomSnapshot, team: Team): GameState {
   const st = snap.room.state;
   const g = st.game;
   if (g?.kind !== 'flipcup' || g.stage !== 'play') throw new Error('Ingen Flip the cup-runde');
-  return { ...st, game: skipActive(g, team, answersFor(snap, g.round)) };
+  return { ...st, game: skipActive(g, team, landings(snap, g.round)) };
 }
 
 export function flipcupRematchState(snap: RoomSnapshot): GameState {
@@ -336,11 +340,11 @@ export const END_DELAY_MS = 3000;
 export function makeActions(
   getCode: () => string,
   getSnap: () => RoomSnapshot | null,
-  patchVotes: (target: string) => void,
+  patchVotes: (target: string, round: number) => void,
   onLeave: () => void,
   setBusy: (b: boolean) => void = () => undefined,
   onOurCards: () => void = () => undefined,
-  patchReady: (on: boolean) => void = () => undefined,
+  patchReady: (on: boolean, round: number) => void = () => undefined,
   onEnded: (code: string) => void = () => undefined,
 ): Actions {
   let busy = false;
@@ -412,21 +416,24 @@ export function makeActions(
   /**
    * Every host button. The write only lands if the room is still as this phone saw it, so a double tap or a late
    * press never undoes what came first. If only something else changed (a setting, a removed rule), the same screen is
-   * still up: work it out again on the newest state, so the tap is not lost.
+   * still up: work it out again on the newest state, so the tap is not lost. `still` decides what counts as that.
    */
-  const casWrite = async (c: string, s: RoomSnapshot, compute: (s: RoomSnapshot) => GameState | null) => {
+  const casWrite = async (c: string, s: RoomSnapshot, compute: (s: RoomSnapshot) => GameState | null, still = (fresh: GameState) => sameScreen(s.room.state, fresh)) => {
     let cur = s;
     for (let attempt = 0; attempt < 3; attempt++) {
       const st = cur.room.state;
       const next = compute(cur);
       if (!next || (await setStateIf(c, next, { round: st.round, phase: st.phase, seq: st.seq }))) return;
       const fresh = await readState(c);
-      if (!fresh || !sameScreen(s.room.state, fresh)) break;
+      if (!fresh || !still(fresh)) break;
       cur = { ...s, room: { ...s.room, state: fresh } };
     }
     refreshRoom();
   };
   const hostWrite = (compute: (s: RoomSnapshot) => GameState | null) => void run((s, c) => casWrite(c, s, compute));
+  /** A game picked by hand means the same on any card, so it still starts if the card changed in the same moment. */
+  const pickWrite = (compute: (s: RoomSnapshot) => GameState | null) =>
+    void run((s, c) => casWrite(c, s, compute, (f) => f.phase === 'card' || f.phase === 'result' || sameScreen(s.room.state, f)));
   return {
     start: () =>
       void run(async (s, c) => {
@@ -434,10 +441,10 @@ export function makeActions(
         await casWrite(c, s, (x) => drawNext(x.room.state, getRoomCards(), eligible(x.players)));
       }),
     next: () => hostWrite((s) => nextState(s)),
-    imposterRound: () => hostWrite((s) => ({ ...startImposter(s.room.state, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
+    imposterRound: () => pickWrite((s) => ({ ...startImposter(s.room.state, eligible(s.players)), lastAutoCard: cardCount(s.room.state) + 1 })),
     showResult: () => hostWrite((s) => resultState(s)),
     startVoting: () => hostWrite((s) => imposterVoteState(s)),
-    playGame: (kind: GameKind) => hostWrite((s) => ({ ...startGame(s.room.state, kind, eligible(s.players), Math.random, serverNow()), lastAutoCard: cardCount(s.room.state) + 1 })),
+    playGame: (kind: GameKind) => pickWrite((s) => ({ ...startGame(s.room.state, kind, eligible(s.players), Math.random, serverNow()), lastAutoCard: cardCount(s.room.state) + 1 })),
     backToCards: () => hostWrite((s) => backToCardsState(s)),
     sandhedSkip: () => hostWrite((s) => sandhedSkipState(s)),
     kongenDraw: () => hostWrite((s) => kongenDrawState(s)),
@@ -482,14 +489,16 @@ export function makeActions(
     },
     vote: (target) =>
       void free(async (s, c) => {
-        await vote(c, s.room.state.round, target);
-        patchVotes(target);
+        const { round } = s.room.state;
+        await vote(c, round, target);
+        patchVotes(target, round);
       }),
     ourCards: onOurCards,
     setReady: (on) =>
       void free(async (s, c) => {
-        await setReady(c, s.room.state.round, on);
-        patchReady(on);
+        const { round } = s.room.state;
+        await setReady(c, round, on);
+        patchReady(on, round);
       }),
     advanceNow: () => hostWrite((s) => { const k = readyStep(s.room.state, s.players); return k ? stepState(s, k) : null; }),
     revealNow: () => hostWrite((s) => { const k = revealTarget(s.room.state); return k ? revealState(s, k) : null; }),

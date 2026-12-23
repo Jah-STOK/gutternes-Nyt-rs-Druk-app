@@ -226,7 +226,10 @@ export function applyChange(snap: RoomSnapshot, code: string, ch: Change, now: n
     if (del) return o && str(o.code) && o.code !== code ? 'ignore' : null;
     // A changed host needs the presence flags recomputed; a missing state means an unchanged TOASTed column.
     if (!upsert || !n || n.code !== code || n.host_id !== snap.room.host_id || !n.state || typeof n.state !== 'object') return null;
-    return { ...snap, room: { host_id: snap.room.host_id, state: n.state as GameState } };
+    const state = n.state as GameState;
+    // Older than what is on screen (a fetch overtook this message): never step back. 'ended' is written without the counter check.
+    if (state.phase !== 'ended' && (state.seq ?? 0) < (snap.room.state.seq ?? 0)) return 'ignore';
+    return { ...snap, room: { host_id: snap.room.host_id, state } };
   }
   if (ch.table === 'players') {
     if (del) {

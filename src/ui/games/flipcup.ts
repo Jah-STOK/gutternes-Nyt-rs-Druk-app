@@ -5,7 +5,7 @@ import { icon } from '../icons';
 import { playerChip } from '../chips';
 import { confettiBurst } from '../confetti';
 import { hostBtn } from '../game';
-import { answersFor } from '../viewModel';
+import { landings } from '../viewModel';
 import {
   TEAM_NAME, activeSlot, judge, landedCount, loserOf, pendulum, powerFromVelocity, randomZone, teamProgress,
   type Team, type Zone,
@@ -336,7 +336,7 @@ export function flipcupScreen(ctx: RoomCtx, g: FlipcupRound, host: boolean): HTM
   const byId = new Map(ctx.snap.players.map((p) => [p.id, p]));
   const name = (id: string) => byId.get(id)?.name ?? 'Væk';
   const head = h('div', { class: 'card-type' }, icon('cup', 22), 'Flip the cup');
-  const raw = answersFor(ctx.snap, g.round);
+  const raw = landings(ctx.snap, g.round);
   // Overlay my own just-written landings so the relay moves on immediately.
   const mineLocal = localLand.get(`${g.round}:${ctx.me}`) ?? 0;
   const answers = mineLocal > landedCount(raw, ctx.me, g.round)

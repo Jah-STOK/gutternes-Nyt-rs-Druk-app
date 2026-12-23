@@ -447,6 +447,14 @@ describe('applyChange', () => {
     ready: [{ player_id: 'a', round: 3 }],
   });
   const ap = (table: string, eventType: string, n?: any, o?: any) => applyChange(base(), 'ABCD', { table, eventType, new: n, old: o }, 1_000_000);
+  it('a late message with an older state never puts the game back, but the end always gets through', () => {
+    const now = { ...base(), room: { ...base().room, state: { ...base().room.state, seq: 9 } } };
+    const room = (seq: number, phase: string) => ({ code: 'ABCD', host_id: now.room.host_id, state: { ...now.room.state, seq, phase } });
+    const go = (seq: number, phase = 'card') => applyChange(now, 'ABCD', { table: 'rooms', eventType: 'UPDATE', new: room(seq, phase) }, 1_000_000);
+    expect(go(8)).toBe('ignore');
+    expect(go(10)).toMatchObject({ room: { state: { seq: 10 } } });
+    expect(go(8, 'ended')).toMatchObject({ room: { state: { phase: 'ended' } } });
+  });
 
   it('rooms: takes the new state, but refetches when the host changed or the state is missing', () => {
     const r: any = ap('rooms', 'UPDATE', { code: 'ABCD', host_id: 'h', state: { phase: 'result', round: 4 } });

@@ -1,7 +1,7 @@
 import { activeSlot } from '../game/games/flipcup';
 import { h } from './render';
 import { tick } from './haptics';
-import { answersFor, joinNames, namesOf } from './viewModel';
+import { landings, joinNames, namesOf } from './viewModel';
 import type { RoomCtx } from './types';
 
 /** Whose turn it is on turn-based screens. `key` changes only when a new turn starts. */
@@ -29,7 +29,7 @@ function currentTurn(ctx: RoomCtx): { key: string; ids: string[]; marker: boolea
     case 'tosandheder': return g.stage === 'tell' ? turn(`${g.kind}:${g.idx}`, [g.order[g.idx]]) : null;
     case 'flipcup': {
       if (g.stage !== 'play') return null;
-      const answers = answersFor(ctx.snap, g.round);
+      const answers = landings(ctx.snap, g.round);
       const ids = (['A', 'B'] as const).map((t) => (t === 'A' ? g.teamA : g.teamB)[activeSlot(g, t, answers)]);
       // The cup widget has its own "Din tur!".
       return turn(`${g.kind}:${g.round}`, ids, false);

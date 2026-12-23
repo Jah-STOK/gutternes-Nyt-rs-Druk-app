@@ -17,7 +17,8 @@ export function initMidnight(): void {
   let big: HTMLDivElement | null = null;
   let stage: 'seconds' | 'fireworks' | null = null;
   let stopFx: (() => void) | null = null;
-  let dismissed = false;
+  /** The stage "Luk" was tapped in: closing the countdown must not cost anyone the fireworks. */
+  let dismissed: 'seconds' | 'fireworks' | null = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const close = (): void => {
@@ -37,7 +38,7 @@ export function initMidnight(): void {
       { class: 'ny-overlay', role: 'dialog', 'aria-label': 'Nytår' },
       h('canvas', { class: 'ny-canvas' }),
       big,
-      h('button', { class: 'ny-close ghost', onclick: () => { dismissed = true; close(); } }, 'Luk'),
+      h('button', { class: 'ny-close ghost', onclick: () => { dismissed = stage; close(); } }, 'Luk'),
     );
     document.body.append(overlay);
     return overlay;
@@ -48,11 +49,11 @@ export function initMidnight(): void {
     strip.textContent = countdownLabel(now);
     const ph = midnightPhase(now);
     if (ph.kind === 'none') {
-      dismissed = false;
+      dismissed = null;
       if (overlay) close();
       return;
     }
-    if (dismissed) return;
+    if (dismissed === ph.kind) return;
     const o = ensureOverlay();
     if (ph.kind === 'seconds') {
       stage = 'seconds';

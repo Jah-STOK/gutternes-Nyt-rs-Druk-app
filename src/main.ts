@@ -76,10 +76,10 @@ function openCards(back: () => void): void {
 const actions = makeActions(
   () => code,
   () => snap,
-  (target) => {
+  // `round` is the one the tap was made in: the game may have moved on before the reply came back.
+  (target, round) => {
     if (!snap) return;
     const me = getPlayerId();
-    const round = snap.room.state.round;
     const votes = snap.votes.filter((v) => !(v.voter_id === me && v.round === round));
     votes.push({ voter_id: me, target_id: target, round });
     snap = { ...snap, votes };
@@ -91,10 +91,9 @@ const actions = makeActions(
     render();
   },
   () => openCards(render),
-  (on) => {
+  (on, round) => {
     if (!snap) return;
     const me = getPlayerId();
-    const round = snap.room.state.round;
     const ready = (snap.ready ?? []).filter((r) => !(r.player_id === me && r.round === round));
     if (on) ready.push({ player_id: me, round });
     snap = { ...snap, ready };

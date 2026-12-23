@@ -97,6 +97,11 @@ export function imposterView(snap: RoomSnapshot): ImposterView | null {
   };
 }
 
+/** Flip the cup landings of a round. Everybody's count, also from players who have left since: the cup did land. */
+export function landings(snap: RoomSnapshot, round: number): AnswerRow[] {
+  return snap.answers.filter((a) => a.round === round);
+}
+
 /** Answers for one round from players still in the room. */
 export function answersFor(snap: RoomSnapshot, round: number): AnswerRow[] {
   const ids = new Set(snap.players.map((p) => p.id));

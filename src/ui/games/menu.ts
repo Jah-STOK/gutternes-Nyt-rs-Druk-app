@@ -22,9 +22,12 @@ export const GAME_ICON: Record<GameKind, IconName> = {
 let open = false;
 let openPhase = '';
 
-/** Keeps the sheet's open flag honest: closed when the viewer is not host or the phase changed. */
+/** A card and its result have the same menu, so the host can keep choosing while the game moves on behind it. */
+export const menuStaysOpen = (was: string, now: string): boolean => was === now || [was, now].every((p) => p === 'card' || p === 'result');
+
+/** Keeps the sheet's open flag honest: closed when the viewer is not host or a game started or ended. */
 export function syncMenu(host: boolean, phase: string): void {
-  if (!host || phase !== openPhase) open = false;
+  if (!host || !menuStaysOpen(openPhase, phase)) open = false;
   openPhase = phase;
 }
 
