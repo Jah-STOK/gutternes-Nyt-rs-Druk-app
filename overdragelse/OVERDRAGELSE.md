@@ -59,7 +59,7 @@ Push til `main` starter "Deploy til GitHub Pages" (1–2 min.) og "Byg telefon-a
 
 ```bash
 npm ci
-npx tsc --noEmit && npm test                 # 446 tests
+npx tsc --noEmit && npm test                 # 449 tests
 npx vite --port 5183 --strictPort &          # skal køre til browsertestene
 node overdragelse/test/app-4-telefoner.cjs   # den vigtigste: rigtige spil med 4 telefoner
 ```
@@ -69,7 +69,7 @@ Alle scripts undtagen `database-spaerring.cjs` tager en adresse som første argu
 | Script | Tester |
 | --- | --- |
 | `app-4-telefoner.cjs` | indstillinger, kort, afstemning, Del ud, afslutning |
-| `lege-slutning.cjs` | "Videre ✓" til sidst i 6 lege |
+| `lege-slutning.cjs` | "Videre ✓" til sidst i 7 lege |
 | `knapper-synlige.cjs` | at Klar, Start, Deltag, Del ud, Træk kort, quizsvaret og navnene kan ses uden at rulle, på 4 skærmstørrelser. Kun mod `npx vite`, ikke weblinket |
 | `vandfald.cjs` | "Færdig med at drikke ✓", også på små skærme |
 | `vaert-overtagelse.cjs` | ny vært, når den gamle forsvinder. Én 400-fejl i konsollen er ventet |
@@ -101,8 +101,7 @@ Vigtigst først:
 1. **Databasen kan stadig læses med den offentlige nøgle**, og enkelte rækker kan ændres. Masse-sletning er spærret (migration 012). Fuld lukning tages efter nytår.
 2. **Et internt spørgsmål findes stadig i git-historikken** fra commit `84eaf70`. Brugeren skal beslutte, om historikken skal skrives om.
 3. **Ikke testet på rigtige telefoner:** se `TJEKLISTE.md`.
-4. **Rød eller sort** har ingen slutning; værten stopper med "Tilbage til kort".
-5. **Store filer:** `actions.ts`, `room.ts` og `main.ts` er på 440–520 linjer. Del dem kun op, hvis det løser et reelt problem.
+4. **Store filer:** `actions.ts`, `room.ts` og `main.ts` er på 440–520 linjer. Del dem kun op, hvis det løser et reelt problem.
 
 Resten af den oprindelige liste er rettet eller afklaret; se `RAPPORT.md`.
 

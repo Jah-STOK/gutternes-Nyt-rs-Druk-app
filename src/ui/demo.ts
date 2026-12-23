@@ -1,4 +1,4 @@
-// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|giv|giv-wait|giv-host|giv-done|klar [&s=on]|ended|rodsort|rodsort-ok|rodsort-wrong|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long]|away [&me=p3] [&host=pN]
+// Dev-only: ?demo=start|ourcards|lobby|mest|result|udfordring|imposter|imposter-vote|imposter-result|menu|vandfald|sandhed|sandhed-reveal|kongen [&k=4]|giv|giv-wait|giv-host|giv-done|klar [&s=on]|ended|rodsort|rodsort-ok [&s=last]|rodsort-wrong [&s=last]|rodsort-hl|spiller [&s=bunder|doed|hygge|long]|hvemvar [&s=sent|reveal|reveal-all]|flipcup [&s=wait|done]|drikhvis [&s=pause|done|long]|away [&me=p3] [&host=pN]
 import type { RoomSnapshot } from '../net/room';
 import type { GameState } from '../game/types';
 import type { CardType } from '../game/types';
@@ -153,9 +153,9 @@ function snapFor(name: string, q: URLSearchParams): RoomSnapshot {
     kongen: [{ ...base, phase: 'game', round: 21, game: kongenDemo(q.get('k')) }, []],
     rodsort: [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: q.get('s') === 'hl' ? 'hojlav' : 'farve', prev: 'D9' } }, []],
     'rodsort-ok': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
-      prev: 'H9', current: 'H9', guess: 'rod', correct: true } }, []],
+      prev: 'H9', current: 'H9', guess: 'rod', correct: true, ...(q.get('s') === 'last' ? { played: players.map((p) => p.id) } : {}) } }, []],
     'rodsort-wrong': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
-      prev: 'D9', current: 'SQ', guess: 'lav', correct: false } }, []],
+      prev: 'D9', current: 'SQ', guess: 'lav', correct: false, ...(q.get('s') === 'last' ? { played: players.map((p) => p.id) } : {}) } }, []],
     'rodsort-hl': [{ ...base, phase: 'game', round: 28, game: { kind: 'rodsort', playerId: 'p1', deck: [], stage: 'hojlav',
       prev: 'D9', current: 'SK', guess: 'hoj', correct: true } }, []],
     forsaet: [{ ...base, phase: 'game', round: q.get('s') === 'skriv' ? 30 : 31, game: forsaetDemo(q.get('s')) }, []],

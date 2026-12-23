@@ -89,12 +89,13 @@ export function rodsortResolveState(snap: RoomSnapshot): GameState | null {
   return { ...st, game: resolveRodSort(g, a.value) };
 }
 
-/** Host: next/skip → another chosen player, stage farve. New round number so old guesses don't count. */
+/** Host: next/skip → a player who hasn't had a turn, stage farve; nobody left → back to the cards. New round number so old guesses don't count. */
 export function rodsortNextState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
   if (g?.kind !== 'rodsort') throw new Error('Ingen rød/sort-runde');
-  return { ...st, round: st.round + 1, game: nextRodSort(g, eligible(snap.players)) };
+  const next = nextRodSort(g, eligible(snap.players));
+  return next ? { ...st, round: st.round + 1, game: next } : backToCardsState(snap);
 }
 
 /** Host: same player guesses again after a right guess (new round number). */

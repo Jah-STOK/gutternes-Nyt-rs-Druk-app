@@ -20,7 +20,6 @@ Designet er ikke ændret. Ingen kort, regler eller spørgsmål er ændret.
 - **Databasen kan stadig læses med den offentlige nøgle**, og enkelte rækker kan ændres. En fuld lukning kræver login for hver telefon og er for risikabel før nytår. Tag den bagefter.
 - **Det interne spørgsmål i git-historikken.** Brugeren skal selv bede om at få det fjernet.
 - **11 advarsler i udviklingsværktøjerne** (`npm audit`). Ingen af dem er med i selve spillet.
-- **Rød eller sort** har stadig ingen slutning. Det er en spilleregel.
 - **Gamle testrum** ryddes efter 12 timer, næste gang nogen opretter et rum.
 
 - **Databasen kan holde korte pauser.** 22. december kl. 16.53 var næsten alle kald langsomme (op til 9 sekunder) i ca. 15 sekunder. Spillet kom selv videre. Det skete på gratisplanen; årsagen kendes ikke.
@@ -60,3 +59,7 @@ Rigtige telefoner. Brug [TJEKLISTE.md](TJEKLISTE.md).
 ## Fjern databasespærringen (kun i nødstilfælde)
 
 `drop function public.one_row_guard() cascade;`
+
+## Efter gennemgangen
+
+- **Rød eller sort** slutter nu, når alle har haft én tur (brugerens valg 23. december). "Spring over" tæller som en tur.

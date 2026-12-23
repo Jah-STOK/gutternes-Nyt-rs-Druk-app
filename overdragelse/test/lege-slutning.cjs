@@ -2,8 +2,9 @@ require('fs').mkdirSync(__dirname + '/out', { recursive: true });
 const { chromium } = require('playwright'); const BASE = process.argv[2] || 'http://localhost:5183/gutternes-Nyt-rs-Druk-app/';
 const SB = 'https://mnjwiwrlihgxokxszfyz.supabase.co', KEY = 'sb_publishable_-iIU4ik6pcZduist3C6wsw_aHy2Fy0V';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const FIN = { quiz: g => ({ ...g, qIndex: g.questionIds.length - 1 }), kongen: g => ({ ...g, kings: 4 }), drikhvis: g => ({ ...g, idx: g.ids.length, stage: 'done' }), flipcup: g => ({ ...g, stage: 'done', winner: 'A' }), tosandheder: null, forsaet: null };
-const LABEL = { quiz: /^NytårsquizFra/, kongen: /^Kongens bægerFra/, drikhvis: /^Drik hvis…Fra/, flipcup: /^Flip the cupFra/, tosandheder: /^To sandheder og en løgnFra/, forsaet: /^NytårsforsætFra/ };
+const FIN = { quiz: g => ({ ...g, qIndex: g.questionIds.length - 1 }), kongen: g => ({ ...g, kings: 4 }), drikhvis: g => ({ ...g, idx: g.ids.length, stage: 'done' }), flipcup: g => ({ ...g, stage: 'done', winner: 'A' }), tosandheder: null, forsaet: null,
+  rodsort: null };
+const LABEL = { quiz: /^NytårsquizFra/, kongen: /^Kongens bægerFra/, drikhvis: /^Drik hvis…Fra/, flipcup: /^Flip the cupFra/, tosandheder: /^To sandheder og en løgnFra/, forsaet: /^NytårsforsætFra/, rodsort: /^Rød eller sortFra/ };
 (async () => { const b = await chromium.launch();
   const one = async (kinds) => { const page = await (await b.newContext({ viewport: { width: 1600, height: 1000 } })).newPage(); const errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 120))); page.on('dialog', d => d.accept());
@@ -31,4 +32,4 @@ const LABEL = { quiz: /^NytårsquizFra/, kongen: /^Kongens bægerFra/, drikhvis:
       console.log(k.padEnd(12), 'slutskærm:', got, '| knap synlig:', v.map(x => x ? x.seen : '-').join(','), '| venter på mig:', waits, '| går videre når alle har trykket:', on);
     }
     await click(/^Afslut spillet/); await sleep(4500); console.log('fejl:', JSON.stringify([...new Set(errs)].slice(0, 3))); };
-  await Promise.all([one(['quiz', 'kongen', 'drikhvis']), one(['flipcup', 'tosandheder']), one(['forsaet'])]); await b.close(); })().catch(e => { console.log('FATAL', e.message); process.exit(1); });
+  await Promise.all([one(['quiz', 'kongen', 'drikhvis']), one(['flipcup', 'tosandheder', 'rodsort']), one(['forsaet'])]); await b.close(); })().catch(e => { console.log('FATAL', e.message); process.exit(1); });

@@ -7,6 +7,7 @@ import type { RoomCtx } from '../types';
 import type { RodSortRound } from '../../game/games/types';
 import { playingCard } from './playingCard';
 import { tx } from '../level';
+import { isLastScreen } from '../../game/advance';
 
 const GUESS_LABEL: Record<string, string> = { rod: 'Rød', sort: 'Sort', hoj: 'Højere', lav: 'Lavere' };
 
@@ -35,9 +36,11 @@ export function rodsortScreen(ctx: RoomCtx, g: RodSortRound, host: boolean): HTM
     ];
     if (host) {
       const btns: HTMLElement[] = [];
-      if (ok) btns.push(hostBtn(ctx, 'Næste gæt', () => ctx.actions.rodsortContinue(), 'big', false, 'next'));
-      btns.push(hostBtn(ctx, 'Næste spiller', () => ctx.actions.rodsortNext(), ok ? 'ghost' : 'big', false, 'users'));
-      out.push(h('div', { class: 'actions' }, btns));
+      // Everybody has had a turn: "Videre ✓" is the main button, and there is no next player.
+      const last = isLastScreen(ctx.snap.room.state, ctx.snap.players);
+      if (ok) btns.push(hostBtn(ctx, 'Næste gæt', () => ctx.actions.rodsortContinue(), last ? 'ghost' : 'big', false, 'next'));
+      if (!last) btns.push(hostBtn(ctx, 'Næste spiller', () => ctx.actions.rodsortNext(), ok ? 'ghost' : 'big', false, 'users'));
+      if (btns.length) out.push(h('div', { class: 'actions' }, btns));
     }
     return out;
   }

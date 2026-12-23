@@ -148,4 +148,15 @@ describe('last screens of the mini-games', () => {
     expect(at({ kind: 'forsaet', stage: 'svar', index: 0, order: ['a', 'b'] })).toBe('forsaetNext');
     expect(at({ kind: 'rodsort', stage: 'farve' })).toBeNull();
   });
+  it('rodsort: "Videre" only when the last player has guessed', () => {
+    const ps = [{ id: 'a', name: 'a' }, { id: 'b', name: 'b' }];
+    const at = (game: object, players: object[] = ps) =>
+      readyStep({ phase: 'game', round: 3, game: { kind: 'rodsort', deck: [], stage: 'hojlav', ...game } } as never, players as never);
+    const guessed = { guess: 'rod', current: 'H2', correct: true };
+    expect(at({ playerId: 'a', ...guessed })).toBeNull();
+    expect(at({ playerId: 'b', played: ['a'] })).toBeNull();
+    expect(at({ playerId: 'b', played: ['a'], ...guessed })).toBe('back');
+    // somebody who is away is not waited for
+    expect(at({ playerId: 'a', ...guessed }, [ps[0], { ...ps[1], away: true }])).toBe('back');
+  });
 });

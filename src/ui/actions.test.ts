@@ -121,6 +121,12 @@ describe('rødsort/kongen host transitions', () => {
     expect(c.round).toBe(9);
     expect(c.game).toMatchObject({ playerId: 'b', stage: 'hojlav', prev: 'H5' });
   });
+  it('skipping the last player goes back to the cards', async () => {
+    const { rodsortNextState } = await import('./actions');
+    const n = rodsortNextState(snapWith({ ...rs, played: players.map((p) => p.id).filter((id) => id !== 'b') }));
+    expect(n.phase).not.toBe('game');
+    expect(n.round).toBe(9);
+  });
   it('forsaet: gæt needs 3 writers, uses new round and keeps writeRound', async () => {
     const { forsaetGaetState, forsaetRevealState, forsaetNextState } = await import('./actions');
     const f = { kind: 'forsaet' as const, stage: 'skriv' as const, order: [], index: 0 };

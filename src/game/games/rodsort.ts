@@ -4,10 +4,17 @@ import type { RodSortRound } from './types';
 
 type Rng = () => number;
 
-export function initRodSort(players: Player[], rng: Rng = Math.random, exclude?: string): RodSortRound {
-  const pool = players.filter((p) => p.id !== exclude);
-  const from = pool.length ? pool : players;
-  return { kind: 'rodsort', playerId: from[Math.floor(rng() * from.length)].id, deck: newDeck(rng), stage: 'farve' };
+export function initRodSort(players: Player[], rng: Rng = Math.random): RodSortRound {
+  return { kind: 'rodsort', playerId: players[Math.floor(rng() * players.length)].id, deck: newDeck(rng), stage: 'farve' };
+}
+
+/** Players who still haven't had their turn. */
+function waitingRodSort(r: RodSortRound, players: Player[]): Player[] {
+  return players.filter((p) => p.id !== r.playerId && !r.played?.includes(p.id));
+}
+
+export function hasNextRodSort(r: RodSortRound, players: Player[]): boolean {
+  return waitingRodSort(r, players).length > 0;
 }
 
 export function isGuess(v: string): v is 'rod' | 'sort' | 'hoj' | 'lav' {
@@ -49,8 +56,10 @@ export function continueRodSort(r: RodSortRound): RodSortRound {
   return { ...r, stage: 'hojlav', prev: r.current, current: undefined, guess: undefined, correct: undefined };
 }
 
-/** New chosen player (never the same one when others exist), stage farve, cards cleared. */
-export function nextRodSort(r: RodSortRound, players: Player[], rng: Rng = Math.random): RodSortRound {
-  const n = initRodSort(players, rng, r.playerId);
-  return { ...n, deck: r.deck.length >= 4 ? r.deck : n.deck };
+/** A random player who hasn't had a turn, stage farve, cards cleared. Null when everybody has had one. */
+export function nextRodSort(r: RodSortRound, players: Player[], rng: Rng = Math.random): RodSortRound | null {
+  const pool = waitingRodSort(r, players);
+  if (!pool.length) return null;
+  const n = initRodSort(pool, rng);
+  return { ...n, played: [...(r.played ?? []), r.playerId], deck: r.deck.length >= 4 ? r.deck : n.deck };
 }

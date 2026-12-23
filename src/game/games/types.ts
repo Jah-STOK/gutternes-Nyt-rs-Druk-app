@@ -26,6 +26,8 @@ export interface KongenRound {
 export interface RodSortRound {
   kind: 'rodsort';
   playerId: string;
+  /** Players who have had their turn (or were skipped) before `playerId`. Missing = nobody yet. */
+  played?: string[];
   deck: string[];
   stage: 'farve' | 'hojlav';
   prev?: string;

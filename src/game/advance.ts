@@ -3,6 +3,7 @@ import { isVoteCard } from './types';
 import { eligible } from './presence';
 import { hasNextTeller, isStatement } from './games/tosandheder';
 import { kongenDone } from './games/kongen';
+import { hasNextRodSort } from './games/rodsort';
 import { cleanForsaet, MIN_WRITERS } from './games/forsaet';
 import { isOption } from './games/quiz';
 import { QUIZ } from './games/quizQuestions';
@@ -52,6 +53,7 @@ export function isLastScreen(st: GameState, players: Player[]): boolean {
     case 'tosandheder':
       return (g.stage === 'reveal' || !players.some((p) => p.id === g.order[g.idx])) && !hasNextTeller(g, eligible(players).map((p) => p.id));
     case 'kongen': return kongenDone(g);
+    case 'rodsort': return g.guess !== undefined && g.current !== undefined && !hasNextRodSort(g, eligible(players));
     case 'flipcup':
     case 'drikhvis': return g.stage === 'done';
     default: return false;

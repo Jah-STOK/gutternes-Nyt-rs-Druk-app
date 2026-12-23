@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Player } from '../types';
-import { continueRodSort, guessCorrect, initRodSort, nextRodSort, resolveRodSort } from './rodsort';
+import { continueRodSort, guessCorrect, hasNextRodSort, initRodSort, nextRodSort, resolveRodSort } from './rodsort';
 import type { RodSortRound } from './types';
 
 const players: Player[] = ['a', 'b', 'c'].map((id) => ({ id, name: id }));
@@ -55,14 +55,30 @@ describe('rodsort', () => {
   });
   it('spring over picks different player', () => {
     for (let i = 0; i < 20; i++) {
-      const n = nextRodSort(round(['H2', 'H3', 'H4', 'H5'], { playerId: 'b' }), players, () => i / 20);
+      const n = nextRodSort(round(['H2', 'H3', 'H4', 'H5'], { playerId: 'b' }), players, () => i / 20)!;
       expect(n.playerId).not.toBe('b');
       expect(n.stage).toBe('farve');
       expect(n.current).toBeUndefined();
     }
   });
-  it('next with a single player keeps that player', () => {
-    expect(nextRodSort(round([]), [players[0]]).playerId).toBe('a');
+  it('everybody gets exactly one turn, then nobody is left', () => {
+    for (let i = 0; i < 20; i++) {
+      const rng = () => ((i * 7) % 20) / 20;
+      let r: RodSortRound | null = initRodSort(players, rng);
+      const seen: string[] = [];
+      while (r) {
+        seen.push(r.playerId);
+        expect(hasNextRodSort(r, players)).toBe(seen.length < players.length);
+        r = nextRodSort(continueRodSort(resolveRodSort(r, 'rod')), players, rng);
+      }
+      expect([...seen].sort()).toEqual(['a', 'b', 'c']);
+    }
+  });
+  it('a player who joins late still gets a turn, one who left is not waited for', () => {
+    const last = round([], { playerId: 'c', played: ['a', 'b'] });
+    expect(nextRodSort(last, players)).toBeNull();
+    expect(nextRodSort(last, [...players, { id: 'd', name: 'd' }])?.playerId).toBe('d');
+    expect(nextRodSort(round([], { playerId: 'a', played: ['b'] }), players.slice(0, 2))).toBeNull();
   });
   it('empty deck reshuffles', () => {
     expect(resolveRodSort(round([]), 'rod').current).toBeDefined();
