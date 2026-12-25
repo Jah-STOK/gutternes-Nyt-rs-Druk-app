@@ -78,3 +78,18 @@ Ingen kort, regler eller spørgsmål er ændret.
 | 14 | Forlod imposteren spillet, tabte de andre automatisk | Kun imposters, der stadig er med, tæller | `leavers.test.ts` |
 | 15 | En forsinket besked kunne kortvarigt sende spillet tilbage | Ældre beskeder ignoreres | `room.test.ts` |
 | 16 | "Luk" under nedtællingen skjulte også fyrværkeriet og "GODT NYTÅR" | De lukkes hver for sig | set i browser med `?now=` |
+
+## Sikkerhedstjek 25. december 2026
+
+Ingen kort, regler, spørgsmål eller design er ændret.
+
+| # | Problem | Rettelse | Test, der fanger det |
+| --- | --- | --- | --- |
+| 17 | Den offentlige nøgle havde flere rettigheder i databasen, end spillet bruger | Kun de nødvendige er tilbage (migration 013) | `lokal/graenser.sql` |
+| 18 | Man kunne gætte løs på kodeordet til "Vores kort" og oprette rum uden grænse | Grænser pr. internetforbindelse, sat så højt, at en fest på samme wifi ikke rammer dem (migration 013) | `lokal/graenser.sql` |
+| 19 | Tekniske databasefejl kunne vises på skærmen | Spillerne ser "Noget gik galt, prøv igen" | `dbError.test.ts` |
+| 20 | Siden måtte hente og sende data hvor som helst hen | Den må kun bruge egne filer og egen database (`vite.config.ts`, kun weblinket) | browsertestene mod den byggede side |
+| 21 | 6 advarsler i udviklingsværktøjerne | Opdateret, 0 tilbage. Deploy bruger nu Node 22 | `npm audit` |
+
+Migration 013 skal køres på databasen. Den gamle og den nye udgave af spillet virker begge med den.
+Fjern grænserne i en nødsituation: `drop trigger rooms_rate on public.rooms; drop trigger custom_cards_rate on public.custom_cards; truncate public.rate_limits;`

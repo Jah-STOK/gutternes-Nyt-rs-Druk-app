@@ -1,5 +1,6 @@
 import type { Card, CardType } from '../game/types';
 import { getClient } from './supabase';
+import { dbMessage } from './dbError';
 import { parseHvemvar } from '../game/hvemvar';
 
 export const DECK_KEY = 'gn_deck';
@@ -22,7 +23,7 @@ function checkDeck(deck: string): void {
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await getClient().rpc(fn, args);
-  if (error) throw new Error(error.message || 'Noget gik galt, prøv igen');
+  if (error) throw new Error(dbMessage(error));
   return data as T;
 }
 

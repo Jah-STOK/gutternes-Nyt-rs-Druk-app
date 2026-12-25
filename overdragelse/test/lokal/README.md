@@ -13,3 +13,4 @@ NODE_OPTIONS="--require $PWD/overdragelse/test/lokal/pre.cjs" node overdragelse/
 - `kaos.cjs [sekunder]` spiller med 6 telefoner, mens de genindlæses og ryger ud. Den melder, hvis en skærm står stille i 25 sekunder. "Du var væk for længe" er ventet her.
 - Langsomt net: `PORT=8444 LAT=200 RESPLAG=700` foran serveren og `RIG_PORT=8444` foran testen.
 - `database-spaerring.cjs` er ikke prøvet mod kopien.
+- `graenser.sql` prøver rettighederne og grænserne fra migration 013. Kommandoen står øverst i filen.

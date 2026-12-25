@@ -41,7 +41,7 @@ Vite og TypeScript uden framework. Supabase (Postgres og Realtime). Capacitor ti
 - `src/net/`: `room.ts` er al trafik med databasen, `identity.ts` er spillerens id på telefonen.
 - `src/ui/`: skærme. `games/index.ts` samler legenes skærme og knapper. `version.ts` er "Opdateret …" og opdateringsknappen. Byg altid med `h()` fra `render.ts`, aldrig `innerHTML` med brugertekst.
 - `src/testbord/`: testbordet. `autopilot.ts` trykker, `watch.ts` finder problemer, `report.ts` sender dem.
-- `supabase/migrations/`: 001–012, alle er kørt på databasen.
+- `supabase/migrations/`: 001–012 er kørt på databasen. 013 venter på brugerens ja (se `RAPPORT.md`).
 - `docs/design-system.md`: designregler. `docs/superpowers/`: de oprindelige planer.
 
 Vigtige mekanismer:
@@ -61,7 +61,7 @@ Push til `main` starter "Deploy til GitHub Pages" (1–2 min.) og "Byg telefon-a
 
 ```bash
 npm ci
-npx tsc --noEmit && npm test                 # 457 tests
+npx tsc --noEmit && npm test                 # 459 tests
 npx vite --port 5183 --strictPort &          # skal køre til browsertestene
 node overdragelse/test/app-4-telefoner.cjs   # den vigtigste: rigtige spil med 4 telefoner
 ```

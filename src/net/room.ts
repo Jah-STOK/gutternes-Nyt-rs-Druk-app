@@ -6,6 +6,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from '../config';
 import type { ReadyRow } from '../game/advance';
 import { computeOffset, hostIsAway, markAway, type PlayerRow } from '../game/presence';
 import { getClient } from './supabase';
+import { dbMessage } from './dbError';
 import { getPlayerId, getLastRoom, setLastRoom, clearLastRoom, markRoomClosed, touchNativeRoom } from './identity';
 
 export { getLastRoom };
@@ -48,7 +49,7 @@ function normCode(code: string): string {
 }
 
 function fail(error: { message?: string } | null): void {
-  if (error) throw new Error(error.message ?? 'Netværksfejl');
+  if (error) throw new Error(dbMessage(error));
 }
 
 export async function createRoom(
@@ -66,7 +67,7 @@ export async function createRoom(
       .insert({ code, host_id: hostId, state: { ...newGame(cards), v: APP_VERSION } });
     if (error) {
       if ((error as { code?: string }).code === '23505') continue;
-      throw new Error(error.message);
+      throw new Error(dbMessage(error));
     }
     await joinRoom(code, trimmed);
     return { code };
@@ -101,7 +102,7 @@ export async function joinRoom(code: string, name: string): Promise<void> {
   const { error } = await db.from('players').upsert({ id, room_code: c, name: n });
   if (error) {
     if ((error as { code?: string }).code === '23505') throw new Error('Navnet er taget');
-    throw new Error(error.message);
+    throw new Error(dbMessage(error));
   }
   setLastRoom(c);
   void touchPlayer();

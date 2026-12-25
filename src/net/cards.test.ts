@@ -65,7 +65,7 @@ describe('rpc wrappers', () => {
   });
   it('surfaces rpc errors', async () => {
     fake({ error: { message: 'boom' } });
-    await expect(listCards('hemmeligt-kodeord')).rejects.toThrow('boom');
+    await expect(listCards('hemmeligt-kodeord')).rejects.toThrow('Noget gik galt');
   });
 });
 
