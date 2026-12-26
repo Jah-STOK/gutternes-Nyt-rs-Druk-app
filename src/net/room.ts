@@ -97,7 +97,7 @@ export async function joinRoom(code: string, name: string): Promise<void> {
   fail(pe);
   const others = ((players ?? []) as Player[]).filter((p) => p.id !== id);
   if (others.some((p) => p.name === n)) throw new Error('Navnet er taget');
-  if (others.length >= MAX_PLAYERS) throw new Error(`Rummet er fuldt (max ${MAX_PLAYERS})`);
+  if (others.length >= MAX_PLAYERS) throw new Error(`Rummet er fuldt (højst ${MAX_PLAYERS})`);
 
   const { error } = await db.from('players').upsert({ id, room_code: c, name: n });
   if (error) {
@@ -111,6 +111,9 @@ export async function joinRoom(code: string, name: string): Promise<void> {
 /** Heartbeat (fire and forget; also works before migration 007 is applied – the error is ignored). */
 /** Server clock minus local clock in ms (0 until a heartbeat returned the server time; void RPC → stays 0). */
 let serverOffset = 0;
+/** Slower replies than this say too little about the server's clock: the error can be half the wait. */
+const CLOCK_MAX_WAIT_MS = 1500;
+let clockSet = false;
 export const serverNow = (): number => Date.now() + serverOffset;
 
 export async function touchPlayer(): Promise<void> {
@@ -118,8 +121,13 @@ export async function touchPlayer(): Promise<void> {
   try {
     const t0 = Date.now();
     const r = await getClient().rpc('touch_player', { p_id: getPlayerId() });
-    const off = computeOffset(t0, Date.now(), r?.data);
-    if (off !== undefined) serverOffset = off;
+    const t1 = Date.now();
+    const off = computeOffset(t0, t1, r?.data);
+    const good = t1 - t0 < CLOCK_MAX_WAIT_MS;
+    if (off !== undefined && (good || !clockSet)) {
+      serverOffset = off;
+      clockSet ||= good;
+    }
   } catch {
     /* offline: next beat retries */
   }

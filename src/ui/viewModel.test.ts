@@ -53,13 +53,13 @@ describe('viewModel', () => {
     expect(resultText([], 2)).toBe('Ingen drikker denne gang 🍻');
   });
 
-  it('imposterView: caught imposter -> imposterne drikker', () => {
+  it('imposterView: caught imposter -> imposteren drikker', () => {
     const imposter = { category: 'Dyr', word: 'Hund', imposterIds: ['b'], revealed: true, voting: true };
     const s = snap({ phase: 'result', imposter, result: { loserIds: ['b'] } });
     const v = imposterView(s)!;
     expect(v.imposterNames).toEqual(['B']);
     expect(v.word).toBe('Hund');
-    expect(v.headline).toBe('Imposterne drikker!');
+    expect(v.headline).toBe('Imposteren drikker!');
   });
 
   it('imposterView: missed imposter -> alle andre drikker, falls back to votes', () => {

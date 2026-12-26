@@ -109,12 +109,12 @@ export function rodsortContinueState(snap: RoomSnapshot): GameState {
   return { ...st, round: st.round + 1, game: continueRodSort(g) };
 }
 
-/** Host: "Gæt" – needs ≥3 writers. New round so the votes start clean; writeRound keeps the skriv answers. */
+/** Host: "Gæt" – needs ≥3 writers (also those whose phone is away: their text is written). New round so the votes start clean; writeRound keeps the skriv answers. */
 export function forsaetGaetState(snap: RoomSnapshot): GameState {
   const st = snap.room.state;
   const g = st.game;
   if (g?.kind !== 'forsaet' || g.stage !== 'skriv') throw new Error('Ingen forsæt-runde');
-  const writers = forsaetWriters(snap.answers, st.round, eligible(snap.players));
+  const writers = forsaetWriters(snap.answers, st.round, snap.players);
   return { ...st, round: st.round + 1, game: startGaet(g, st.round, writers) };
 }
 
@@ -381,6 +381,8 @@ export function makeActions(
       flash(errorMessage(e));
     }
   };
+  /** Numbers the taps on "Klar", so a slow reply never overrules a newer tap. */
+  let readyTap = 0;
   type SettingsPatch = Parameters<Actions['setAutoSettings']>[0];
   const settingsQueue: SettingsPatch[] = [];
   let settingsRunning = false;
@@ -497,8 +499,16 @@ export function makeActions(
     setReady: (on) =>
       void free(async (s, c) => {
         const { round } = s.room.state;
-        await setReady(c, round, on);
+        // Show it at once; on a slow connection people otherwise tap again and undo it.
+        const tap = ++readyTap;
         patchReady(on, round);
+        try {
+          await setReady(c, round, on);
+        } catch (e) {
+          if (tap === readyTap) patchReady(!on, round);
+          throw e;
+        }
+        if (tap === readyTap) patchReady(on, round); // a snapshot from before the write may have arrived meanwhile
       }),
     advanceNow: () => hostWrite((s) => { const k = readyStep(s.room.state, s.players); return k ? stepState(s, k) : null; }),
     revealNow: () => hostWrite((s) => { const k = revealTarget(s.room.state); return k ? revealState(s, k) : null; }),

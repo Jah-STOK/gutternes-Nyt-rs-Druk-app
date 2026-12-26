@@ -145,7 +145,7 @@ describe('room service', () => {
     }
     expect(f.db.players).toHaveLength(20);
     store.set('gn_player_id', 'id21');
-    await expect(joinRoom(code, 'P21')).rejects.toThrow('Rummet er fuldt (max 20)');
+    await expect(joinRoom(code, 'P21')).rejects.toThrow('Rummet er fuldt (højst 20)');
     store.set('gn_player_id', 'id3');
     await joinRoom(code, 'P3b'); // existing player may rename when full
     expect(f.db.players).toHaveLength(20);

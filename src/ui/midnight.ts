@@ -54,6 +54,8 @@ export function initMidnight(): void {
       return;
     }
     if (dismissed === ph.kind) return;
+    // A clock corrected backwards just after midnight must not start a second countdown.
+    if (ph.kind === 'seconds' && (stage === 'fireworks' || dismissed === 'fireworks')) return;
     const o = ensureOverlay();
     if (ph.kind === 'seconds') {
       stage = 'seconds';

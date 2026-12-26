@@ -17,11 +17,11 @@ export interface StartOpts {
 /** Built once; never re-rendered from snapshots so typed text/focus survive. */
 export function startScreen(opts: StartOpts): HTMLElement {
   const name = h('input', {
-    type: 'text', placeholder: 'Dit navn', maxlength: 14, autocomplete: 'nickname',
+    type: 'text', placeholder: 'Dit navn', 'aria-label': 'Dit navn', maxlength: 14, autocomplete: 'nickname',
     value: localStorage.getItem(NAME_KEY) ?? '',
   });
   const code = h('input', {
-    type: 'text', placeholder: 'Rumkode', maxlength: 4, autocapitalize: 'characters',
+    type: 'text', placeholder: 'Rumkode', 'aria-label': 'Rumkode', maxlength: 4, autocapitalize: 'characters',
     autocomplete: 'off', class: 'code-input', value: opts.code ?? '',
   });
   const error = h('p', { class: 'error', role: 'alert' }, opts.message ?? '');

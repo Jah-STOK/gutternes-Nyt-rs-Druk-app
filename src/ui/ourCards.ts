@@ -53,7 +53,7 @@ export function ourCardsScreen(opts: OurCardsOpts): HTMLElement {
   const answersBox = h('div', { hidden: true },
     h('label', { class: 'field-label' }, 'Rigtige svar (adskil med komma)'),
     answers,
-    h('p', { class: 'hint' }, 'Alle på telefonen skriver et navn. Stavefejl på ét bogstav godkendes. Første svar vises som det rigtige.'));
+    h('p', { class: 'hint' }, 'Alle skriver et navn på deres egen telefon. Stavefejl på ét bogstav godkendes. Første svar vises som det rigtige.'));
   const add = h('button', { class: 'big' }, icon('plus'), 'Tilføj kort');
   const pickers = PICKER.map(([t, label]) =>
     h('button', {

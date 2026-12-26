@@ -205,7 +205,7 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
     ? spillerCard(ctx, cur, tilt.trim())
     : h(
         'div',
-        { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + tilt },
+        { class: `card card--${cur.card.type}` + (isMest && !result ? ' compact' : '') + (cur.text.length > LONG_TEXT ? ' long' : '') + tilt },
         h('div', { class: 'card-type' }, icon(TYPE_ICON[cur.card.type] ?? 'cards', 22), TYPE_LABELS[cur.card.type], isSpicy(cur.card) ? ' 🌶️' : isOffensive(cur.card) ? ' 😈' : null),
         h('div', { class: 'card-text' }, isBuiltin(cur.card) ? tx(ctx, cur.text) : cur.text),
         cur.card.type === 'drikhvis' ? h('div', { class: 'card-sub' }, 'Passer det på dig? Tag 1 tår – med det samme.') : null,
@@ -233,6 +233,9 @@ function cardScreen(ctx: RoomCtx): HTMLElement {
   return h('section', { class: 'game has-bar' }, parts);
 }
 
+/** Longer card texts get the smaller size on short screens, so their end is not hidden behind "Klar ✓". */
+const LONG_TEXT = 90;
+
 function imposterScreen(ctx: RoomCtx): HTMLElement {
   const st = ctx.snap.room.state;
   const round = st.imposter;
@@ -248,7 +251,7 @@ function imposterScreen(ctx: RoomCtx): HTMLElement {
       head,
       h('p', { class: 'center' }, `Imposter${v.imposterNames.length > 1 ? 'e' : ''}: `, h('strong', null, joinNames(v.imposterNames) || 'har forladt spillet')),
       h('p', { class: 'center' }, 'Ordet var: ', h('strong', null, v.word), ` (${v.category})`),
-      v.votedOutNames.length ? h('p', { class: 'hint center' }, `Afstemning pegede på ${joinNames(v.votedOutNames)}`) : null,
+      v.votedOutNames.length ? h('p', { class: 'hint center' }, `Afstemningen pegede på ${joinNames(v.votedOutNames)}`) : null,
       h('div', { class: 'losers' }, ctx.snap.players.filter((p) => round.imposterIds.includes(p.id)).map((p) => playerChip(p, { me: p.id === ctx.me }))),
       h('div', { class: 'verdict' }, `${v.headline} 🍻`),
       readyInfo(ctx),

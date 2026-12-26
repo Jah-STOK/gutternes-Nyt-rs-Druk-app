@@ -23,6 +23,7 @@ import { NAME_KEY, startScreen } from './ui/start';
 import { currentVotes, hostGone, isHost, voteProgress } from './ui/viewModel';
 import { endedScreen } from './ui/ended';
 import { readyProgress } from './game/advance';
+import { createPressGate } from './ui/press';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -116,16 +117,31 @@ function updateBanner(): HTMLElement {
   // The phone app carries its own copy of the game, so a reload doesn't help: point Android testers to the new build.
   if (isNativeApp()) {
     return nativePlatform() === 'android'
-      ? h('button', { class: 'update-banner', onclick: () => { location.href = APP_DOWNLOAD_URL; } }, 'Ny version – hent den nye app')
-      : h('div', { class: 'update-banner' }, 'Ny version – opdater appen i TestFlight');
+      ? h('button', { class: 'update-banner', onclick: () => { location.href = APP_DOWNLOAD_URL; } }, 'Ny udgave – hent den nye app')
+      : h('div', { class: 'update-banner' }, 'Ny udgave – opdater appen i TestFlight');
   }
-  return h('button', { class: 'update-banner', onclick: () => location.reload() }, 'Ny version – genindlæs');
+  return h('button', { class: 'update-banner', onclick: () => location.reload() }, 'Ny udgave – genindlæs');
 }
 
+/** Game state and round on the screen right now, and whether a redraw is waiting for a finger to be lifted. */
+let shownState = '';
+let shownRound = '';
+let waiting = false;
+const press = createPressGate(window, () => { if (waiting) render(); });
+
 function render(): void {
+  waiting = false;
   if (!snap || cardsOpen) return;
+  const state = code + JSON.stringify(snap.room.state);
+  // Only other players' taps can wait. When the game itself moved on, a finger on the old button must not count in the new round.
+  if (press.held() && state === shownState) { waiting = true; return; }
+  shownState = state;
   observeSnapshot(snap, getPlayerId());
-  const y = window.scrollY;
+  const round = `${code}:${snap.room.state.round}:${snap.room.state.phase}`;
+  const typing = document.activeElement?.matches('input, textarea') ?? false;
+  const y = round === shownRound || typing ? window.scrollY : 0; // a new card starts at the top
+  shownRound = round;
+  const sheetY = app.querySelector('.sheet')?.scrollTop ?? 0;
   try {
     const screen = roomScreen({ code, me: getPlayerId(), snap: withOptimisticSettings(snap), actions, busy });
     const newer = (snap.room.state.v ?? 0) > APP_VERSION;
@@ -139,6 +155,7 @@ function render(): void {
     );
   }
   window.scrollTo(0, y);
+  if (sheetY) app.querySelector('.sheet')?.scrollTo(0, sheetY);
 }
 
 /**

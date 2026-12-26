@@ -39,8 +39,10 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS
   check('spillet henter videre efter et hængende kald', !!next, next ? `efter ${((next - first) / 1000).toFixed(1)} s` : '');
   await B.unroute(/rest\/v1\/rooms.*select=host_id/);
 
+  // Kortet er tilfældigt: ved "Del ud" har Bo ingen knap, før værten går videre.
+  for (let i = 0; i < 5 && !(await B.$('.ready-btn')); i++) { await A.click('.force-btn'); await sleep(1500); }
   await B.context().setOffline(true);
-  await B.evaluate(() => document.querySelector('.ready-btn, .grid button, .force-btn')?.click());
+  await B.evaluate(() => document.querySelector('.ready-btn')?.click());
   const toast = await B.waitForSelector('.toast', { timeout: 9000 }).then((t) => t.textContent(), () => 'ingen besked');
   check('dansk besked uden net', /Ingen forbindelse/.test(toast), toast);
   await B.context().setOffline(false);

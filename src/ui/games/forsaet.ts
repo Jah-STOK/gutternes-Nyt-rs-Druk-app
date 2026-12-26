@@ -21,7 +21,7 @@ function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
   const st = ctx.snap.room.state;
   if (draftRound !== `${ctx.code}:${st.round}`) { draft = undefined; draftRound = `${ctx.code}:${st.round}`; }
   const mine = answersFor(ctx.snap, st.round).find((a) => a.player_id === ctx.me);
-  const writers = forsaetWriters(ctx.snap.answers, st.round, eligible(ctx.snap.players));
+  const writers = forsaetWriters(ctx.snap.answers, st.round, ctx.snap.players);
   const input = h('textarea', {
     class: 'forsaet-input', 'data-keep': `forsaet:${draftRound}`, maxlength: String(MAX_LEN), rows: '3', placeholder: 'Fx: Jeg vil holde op med at sige ja til én øl mere',
     'aria-label': 'Dit nytårsforsæt',
@@ -43,7 +43,7 @@ function skriv(ctx: RoomCtx, host: boolean): HTMLElement[] {
     send,
   ];
   if (mine) out.push(h('p', { class: 'hint center' }, 'Sendt – du kan stadig rette det'));
-  if (writers.length > MAX_FORSAET) out.push(h('p', { class: 'hint center' }, `Maks ${MAX_FORSAET} forsæt bliver læst op`));
+  if (writers.length > MAX_FORSAET) out.push(h('p', { class: 'hint center' }, `Højst ${MAX_FORSAET} forsæt bliver læst op`));
   if (host) {
     out.push(forceBtn(ctx, 'Gæt nu', () => ctx.actions.revealNow(), writers.length < MIN_WRITERS));
     if (writers.length < MIN_WRITERS) out.push(h('p', { class: 'hint center' }, `Mindst ${MIN_WRITERS} skal have skrevet`));

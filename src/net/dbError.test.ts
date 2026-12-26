@@ -7,6 +7,6 @@ describe('dbMessage', () => {
     expect(dbMessage({})).toBe('Noget gik galt, prøv igen');
   });
   it('keeps our own Danish messages and network errors', () => {
-    for (const m of ['Rummet er fuldt (max 20)', 'For mange forsøg – vent 10 minutter', 'TypeError: Failed to fetch']) expect(dbMessage({ message: m })).toBe(m);
+    for (const m of ['Rummet er fuldt (højst 20)', 'For mange forsøg – vent 10 minutter', 'TypeError: Failed to fetch']) expect(dbMessage({ message: m })).toBe(m);
   });
 });

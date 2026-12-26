@@ -93,3 +93,21 @@ Ingen kort, regler, spørgsmål eller design er ændret.
 
 Migration 013 skal køres på databasen. Den gamle og den nye udgave af spillet virker begge med den.
 Fjern grænserne i en nødsituation: `drop trigger rooms_rate on public.rooms; drop trigger custom_cards_rate on public.custom_cards; truncate public.rate_limits;`
+
+## Gennemgang med fem agenter 26. december 2026
+
+Sikkerhed, fejl og net, mobil og design, læsbarhed og tekster samt skills. Ingen kort, regler eller spørgsmål er ændret.
+
+| # | Problem | Rettelse | Test, der fanger det |
+| --- | --- | --- | --- |
+| 22 | Et tryk kunne gå tabt, hvis en anden trykkede i samme øjeblik | Skærmen tegnes først om, når fingeren er løftet (højst 0,6 sekund) | `press.test.ts`, `tryk.cjs` |
+| 23 | Lege-menuen hoppede til toppen, hver gang nogen trykkede | Den bliver stående | `tryk.cjs` |
+| 24 | Med langsomt net ved midnat kunne nedtællingen køre to gange og uret gå op til 5 sekunder forkert | Langsomme svar må ikke stille uret, og nedtællingen starter ikke forfra | `clock.test.ts`, `tryk.cjs` |
+| 25 | "Klar" viste først noget, når databasen havde svaret, og et ekstra tryk fortrød det | Det vises med det samme og kan først fortrydes efter 1,5 sekund | `leavers.test.ts`, `tryk.cjs` |
+| 26 | Et nytårsforsæt blev smidt væk, hvis telefonen gik på pause bagefter | Det læses op alligevel | `leavers.test.ts` |
+| 27 | Slutningen på lange kort lå bag "Klar" på små skærme | Lange tekster bruger samme størrelse som afstemningskort. Skjult på en almindelig iPhone i Safari: 17 af 262 kort før, 0 nu. På de mindste telefoner: 116 før, 19 nu (rul for at læse resten) | `tryk.cjs` |
+| 28 | Et nyt kort kunne åbne halvt rullet ned | Det starter øverst | `tryk.cjs` |
+| 29 | Fejlbeskeden dækkede den knap, man skulle trykke på igen | Den ligger højere oppe og kan trykkes igennem | set i browser |
+
+Desuden: navne på spillere, der er væk, er lettere at læse, seks små tekster er rettet, felterne på forsiden har navne til skærmlæsere, og GitHubs byggejob gemmer ikke længere sin adgang, mens fremmede pakker kører.
+`daarligt-net.cjs` fejlede tilfældigt, når første kort var "Del ud". Det var testen, ikke spillet.

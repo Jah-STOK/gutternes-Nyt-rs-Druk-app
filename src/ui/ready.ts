@@ -50,13 +50,25 @@ export function readyInfo(ctx: RoomCtx): HTMLElement {
       : null);
 }
 
+/** A second, impatient tap right after "Klar" must not undo it. */
+const UNDO_AFTER_MS = 1500;
+let onKey = '';
+let onAt = 0;
+
 /** Big "Klar ✓" toggle for everybody; the host also gets the fallback button. */
 export function readyButtons(ctx: RoomCtx, forceLabel = 'Gå videre nu', forceFn: () => void = () => ctx.actions.advanceNow(), label = 'Klar ✓'): HTMLElement[] {
   const round = ctx.snap.room.state.round;
   const mine = (ctx.snap.ready ?? []).some((r) => r.player_id === ctx.me && r.round === round);
+  const key = `${ctx.code}:${round}`;
+  if (!mine) {
+    if (onKey === key) onKey = '';
+  } else if (onKey !== key) {
+    onKey = key;
+    onAt = Date.now();
+  }
   const btn = h('button', {
     class: 'big ready-btn' + (mine ? ' on' : ''), 'aria-pressed': String(mine),
-    onclick: () => ctx.actions.setReady(!mine),
+    onclick: () => { if (!mine || Date.now() - onAt >= UNDO_AFTER_MS) ctx.actions.setReady(!mine); },
   }, mine
     ? [h('span', null, 'Venter på de andre…'), h('small', null, 'tryk for at fortryde')]
     : label);

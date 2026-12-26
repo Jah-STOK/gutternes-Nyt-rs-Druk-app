@@ -46,7 +46,7 @@
   --hard: 6px 6px 0 var(--ink);
 }
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+html { background: var(--bg); overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; min-height: 100%; color: var(--fg); }
 body {
   font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -197,7 +197,7 @@ button:focus-visible { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
 .chip-check { position: absolute; top: -9px; right: -5px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
   background: var(--ink); color: var(--gold); border: 2px solid var(--gold); }
 /* Away (not seen for 60 s): dimmed chip with a small "væk" label; back at full strength when they return. */
-.chip.away > :not(.chip-away) { opacity: .45; }
+.chip.away > :not(.chip-away) { opacity: .65; }
 .chip-away { position: absolute; top: -9px; right: -5px; padding: 1px 8px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 18px;
   background: var(--ink); color: #fff; border: 2px solid rgba(255,255,255,.45); }
 button.chip { padding-left: 6px; padding-right: 12px; justify-content: flex-start; }
@@ -267,7 +267,7 @@ button.chip:active:not(:disabled) { box-shadow: 0 0 0 var(--ink); transform: tra
   background: var(--glass); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .hold.open { background: var(--gold); color: var(--ink); border: var(--outline); box-shadow: var(--hard); }
 
-.toast { position: fixed; left: 16px; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 1100; padding: 14px; text-align: center;
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 1100; pointer-events: none; padding: 14px; text-align: center;
   background: var(--danger); color: #fff; border: var(--outline); box-shadow: 0 5px 0 var(--ink); border-radius: var(--r-ctl); font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -479,6 +479,7 @@ button.rule-x { flex: none; min-height: var(--tap); min-width: 84px; padding: 0 
 /* Vote cards: compact so the first row of vote chips is visible without scrolling */
 .card.compact { padding: 38px 14px 14px; margin-top: 10px; }
 .card.compact .card-text { font-size: clamp(22px, 6.6vw, 27px); line-height: 1.2; }
+@media (max-height: 700px) { .card.long .card-text { font-size: clamp(22px, 6.6vw, 27px); line-height: 1.2; } }
 .voted-note { font-weight: 700; color: #fff; min-height: 1.4em; }
 /* Wider phones (≥ 420 px): use the space */
 @media (min-width: 420px) {

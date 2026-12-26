@@ -93,7 +93,7 @@ export function imposterView(snap: RoomSnapshot): ImposterView | null {
     category: round.category,
     votedOutNames: namesOf(snap, votedOut),
     outcome,
-    headline: outcome === 'impostere_drikker' ? 'Imposterne drikker!' : 'Alle andre drikker!',
+    headline: outcome === 'impostere_drikker' ? (round.imposterIds.length > 1 ? 'Imposterne drikker!' : 'Imposteren drikker!') : 'Alle andre drikker!',
   };
 }
 
