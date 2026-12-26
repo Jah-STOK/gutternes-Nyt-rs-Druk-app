@@ -41,7 +41,7 @@ Vite og TypeScript uden framework. Supabase (Postgres og Realtime). Capacitor ti
 - `src/net/`: `room.ts` er al trafik med databasen, `identity.ts` er spillerens id på telefonen.
 - `src/ui/`: skærme. `games/index.ts` samler legenes skærme og knapper. `version.ts` er "Opdateret …" og opdateringsknappen. Byg altid med `h()` fra `render.ts`, aldrig `innerHTML` med brugertekst.
 - `src/testbord/`: testbordet. `autopilot.ts` trykker, `watch.ts` finder problemer, `report.ts` sender dem.
-- `supabase/migrations/`: 001–012 er kørt på databasen. 013 venter på brugerens ja (se `RAPPORT.md`).
+- `supabase/migrations/`: 001–014, alle er kørt på databasen (013 og 014 den 26. december 2026).
 - `docs/design-system.md`: designregler. `docs/superpowers/`: de oprindelige planer.
 
 Vigtige mekanismer:

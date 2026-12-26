@@ -91,7 +91,7 @@ Ingen kort, regler, spørgsmål eller design er ændret.
 | 20 | Siden måtte hente og sende data hvor som helst hen | Den må kun bruge egne filer og egen database (`vite.config.ts`, kun weblinket) | browsertestene mod den byggede side |
 | 21 | 6 advarsler i udviklingsværktøjerne | Opdateret, 0 tilbage. Deploy bruger nu Node 22 | `npm audit` |
 
-Migration 013 skal køres på databasen. Den gamle og den nye udgave af spillet virker begge med den.
+Migration 013 og 014 er kørt på databasen den 26. december og testet på weblinket (`app-4-telefoner.cjs`, `daarligt-net.cjs`, `database-spaerring.cjs`). 014 tæller alle gæt og tillader kun én ny række ad gangen.
 Fjern grænserne i en nødsituation: `drop trigger rooms_rate on public.rooms; drop trigger custom_cards_rate on public.custom_cards; truncate public.rate_limits;`
 
 ## Gennemgang med fem agenter 26. december 2026
