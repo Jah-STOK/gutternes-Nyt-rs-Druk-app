@@ -61,7 +61,7 @@ Push til `main` starter "Deploy til GitHub Pages" (1–2 min.) og "Byg telefon-a
 
 ```bash
 npm ci
-npx tsc --noEmit && npm test                 # 467 tests
+npx tsc --noEmit && npm test                 # 470 tests
 npx vite --port 5183 --strictPort &          # skal køre til browsertestene
 node overdragelse/test/app-4-telefoner.cjs   # den vigtigste: rigtige spil med 4 telefoner
 ```
@@ -80,6 +80,7 @@ Alle scripts undtagen `database-spaerring.cjs` tager en adresse som første argu
 | `testbord-fejlmelding.cjs` | laver fejl med vilje og sender 4 rapporter. Slet dem bagefter |
 | `tryk.cjs` | tryk går ikke tabt, Lege-menuen bliver stående, Klar på langsomt net, lange kort og nedtællingen ved midnat. Kun mod den lokale kopi |
 | `imposter-hold.cjs` | det hemmelige ord skjules altid, når fingeren slippes. Kun mod den lokale kopi |
+| `hastighed.cjs` | måler ventetid og læsninger med 15 telefoner (adresse, antal, runder). Kun mod den lokale kopi |
 | `daarligt-net.cjs` | skærmen holdes tændt, hængende kald, dansk fejltekst, skrifttyper uden Google |
 | `database-spaerring.cjs` | at man kun kan ændre og slette én række ad gangen |
 | `version-knap.cjs` | opdateringsknappen. Kræver byggede filer (`npm run build`, `npx vite preview --port 4173`) eller weblinket |

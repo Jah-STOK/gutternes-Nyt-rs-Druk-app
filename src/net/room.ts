@@ -282,10 +282,10 @@ export function applyChange(snap: RoomSnapshot, code: string, ch: Change, now: n
 
 /** Minimum time between two fetch starts; bursts of events within it end up as one trailing fetch. */
 export const FETCH_GAP_MS = 150;
-/** Confirming refetch after a change that was already applied from its payload. */
-export const CONFIRM_DELAY_MS = 250;
+/** Confirming refetch after a change that was already applied from its payload. Only a safety net, so it may wait: 15 phones confirming every tap kept the database busy. */
+export const CONFIRM_DELAY_MS = 700;
 /** Random extra wait on the confirming refetch, so 20 phones don't all hit the database at once. */
-export const CONFIRM_JITTER_MS = 250;
+export const CONFIRM_JITTER_MS = 500;
 
 /**
  * Coalesces refetch requests: at most one fetch in flight, fetch starts at least `gap` ms apart, and requests

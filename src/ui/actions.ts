@@ -2,6 +2,7 @@ import { cardCount, drawNext, removeRule, tally } from '../game/logic';
 import { startImposter, topVoted } from '../game/imposter';
 import { loadCustomCards } from '../net/cards';
 import { answer, claimHost, endRoom, leaveRoom, readState, refreshRoom, serverNow, setReady, setState, setStateIf, vote } from '../net/room';
+import { getPlayerId } from '../net/identity';
 import { readyStep, revealStep, revealTarget, type RevealKind, type StepKind } from '../game/advance';
 import type { RoomSnapshot } from '../net/room';
 import type { AutoSettings, Card, GameState } from '../game/types';
@@ -337,15 +338,19 @@ function sameScreen(a: GameState, b: GameState): boolean {
 /** Time between the 'ended' state and the room delete, so every phone sees the end screen first. */
 export const END_DELAY_MS = 3000;
 
+/** Games where one tap is the whole answer, so it can be shown before the database has replied. */
+const ONE_TAP: GameKind[] = ['quiz', 'rodsort', 'sandhed', 'tosandheder'];
+
 export function makeActions(
   getCode: () => string,
   getSnap: () => RoomSnapshot | null,
-  patchVotes: (target: string, round: number) => void,
+  patchVotes: (target: string | null, round: number) => void,
   onLeave: () => void,
   setBusy: (b: boolean) => void = () => undefined,
   onOurCards: () => void = () => undefined,
   patchReady: (on: boolean, round: number) => void = () => undefined,
   onEnded: (code: string) => void = () => undefined,
+  patchAnswer: (value: string | null, round: number) => void = () => undefined,
 ): Actions {
   let busy = false;
   let token = 0;
@@ -380,6 +385,19 @@ export function makeActions(
     } catch (e) {
       flash(errorMessage(e));
     }
+  };
+  /** Shows my own tap at once instead of after the round trip; takes it back if the write failed and no newer tap came. */
+  const taps = { vote: 0, answer: 0 };
+  const instant = async (what: keyof typeof taps, value: string, before: string | null, show: (v: string | null) => void, write: () => Promise<void>) => {
+    const tap = ++taps[what];
+    show(value);
+    try {
+      await write();
+    } catch (e) {
+      if (tap === taps[what]) show(before);
+      throw e;
+    }
+    if (tap === taps[what]) show(value); // a snapshot from before the write may have arrived meanwhile
   };
   /** Numbers the taps on "Klar", so a slow reply never overrules a newer tap. */
   let readyTap = 0;
@@ -481,8 +499,14 @@ export function makeActions(
     answer: async (value) => {
       const s = getSnap();
       if (!s) return false;
+      const { round, game } = s.room.state;
+      const c = getCode();
       try {
-        await answer(getCode(), s.room.state.round, value);
+        if (game && ONE_TAP.includes(game.kind)) {
+          const me = getPlayerId();
+          const before = s.answers.find((a) => a.player_id === me && a.round === round)?.value ?? null;
+          await instant('answer', value, before, (v) => patchAnswer(v, round), () => answer(c, round, value));
+        } else await answer(c, round, value);
         return true;
       } catch (e) {
         flash(errorMessage(e));
@@ -492,8 +516,9 @@ export function makeActions(
     vote: (target) =>
       void free(async (s, c) => {
         const { round } = s.room.state;
-        await vote(c, round, target);
-        patchVotes(target, round);
+        const me = getPlayerId();
+        const before = s.votes.find((v) => v.voter_id === me && v.round === round)?.target_id ?? null;
+        await instant('vote', target, before, (v) => patchVotes(v, round), () => vote(c, round, target));
       }),
     ourCards: onOurCards,
     setReady: (on) =>

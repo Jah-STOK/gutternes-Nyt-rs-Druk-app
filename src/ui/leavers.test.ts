@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The phone's own id (no localStorage in the tests).
+vi.mock('../net/identity', async (orig) => ({ ...(await orig<typeof import('../net/identity')>()), getPlayerId: () => 'me' }));
+
 const net = vi.hoisted(() => ({ gate: null as Promise<void> | null, fail: false }));
 vi.mock('../net/room', async (orig) => ({
   ...(await orig<typeof import('../net/room')>()),
   setReady: async () => { await net.gate; if (net.fail) throw new Error('nej'); },
-  vote: async () => { await net.gate; },
+  vote: async () => { await net.gate; if (net.fail) throw new Error('nej'); },
+  answer: async () => { await net.gate; if (net.fail) throw new Error('nej'); },
 }));
 
 import type { GameState, Player } from '../game/types';
@@ -24,7 +28,7 @@ describe('the game moves on while my tap is still being sent', () => {
     let open = () => {};
     net.gate = new Promise((r) => { open = r; });
     let snap = shot({});
-    const votes: [string, number][] = [];
+    const votes: [string | null, number][] = [];
     const ready: [boolean, number][] = [];
     const a = makeActions(() => 'ABCD', () => snap, (t, round) => votes.push([t, round]), () => undefined, undefined, undefined, (on, round) => ready.push([on, round]));
     a.setReady(true);
@@ -33,7 +37,7 @@ describe('the game moves on while my tap is still being sent', () => {
     open();
     await new Promise((r) => setTimeout(r, 5));
     expect(new Set(ready.map(String))).toEqual(new Set(['true,5']));
-    expect(votes).toEqual([['b', 5]]);
+    expect(new Set(votes.map(String))).toEqual(new Set(['b,5']));
   });
 });
 
@@ -110,5 +114,39 @@ describe('nytårsforsæt from a phone that went away', () => {
     const order = (s: RoomSnapshot) => (forsaetGaetState(s).game as unknown as { order: string[] }).order.slice().sort();
     expect(order(skriv(['a', 'b', 'c', 'd']))).toEqual(['a', 'b', 'c', 'd']);
     expect(order(skriv(['a', 'b', 'd']))).toEqual(['a', 'b', 'd']);
+  });
+});
+
+describe('votes and one-tap answers on a slow connection', () => {
+  const quiz = { phase: 'game', game: { kind: 'quiz' } } as unknown as Partial<GameState>;
+  const tap = (st: Partial<GameState> = {}) => {
+    const votes: (string | null)[] = [];
+    const answers: (string | null)[] = [];
+    const a = makeActions(() => 'ABCD', () => shot(st), (t) => votes.push(t), () => undefined, undefined, undefined, undefined, undefined, (v) => answers.push(v));
+    return { a, votes, answers };
+  };
+  it('show at once, before the database has answered', () => {
+    net.gate = new Promise(() => {});
+    const { a, votes, answers } = tap(quiz);
+    a.vote('b');
+    void a.answer('2');
+    expect(votes).toEqual(['b']);
+    expect(answers).toEqual(['2']);
+  });
+  it('are taken back if the write fails', async () => {
+    vi.stubGlobal('Node', class {});
+    vi.stubGlobal('document', { createElement: () => ({ append() {}, remove() {}, setAttribute() {} }), createTextNode: () => ({}), body: { append() {} } });
+    net.fail = true;
+    const { a, votes, answers } = tap(quiz);
+    a.vote('b');
+    expect(await a.answer('2')).toBe(false);
+    vi.unstubAllGlobals();
+    expect(votes).toEqual(['b', null]);
+    expect(answers).toEqual(['2', null]);
+  });
+  it('typed answers and Flip the cup keep waiting for the database', async () => {
+    const { a, answers } = tap({ phase: 'game', game: { kind: 'flipcup' } } as unknown as Partial<GameState>);
+    expect(await a.answer('1')).toBe(true);
+    expect(answers).toEqual([]);
   });
 });

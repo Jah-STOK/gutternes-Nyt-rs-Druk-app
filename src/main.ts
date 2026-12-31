@@ -5,7 +5,7 @@ import './styles.css';
 import { APP_VERSION, APP_DOWNLOAD_URL } from './config';
 import { initNative, isNativeApp, nativePlatform } from './native';
 import { clearLastRoom, getNativeRoom, getPlayerId, setLastRoom, takeClosedRoom } from './net/identity';
-import { claimHost, getLastRoom, joinRoom, markClosing, prunePlayers, serverNow, setStateIf, subscribe, touchPlayer } from './net/room';
+import { claimHost, getLastRoom, joinRoom, markClosing, prunePlayers, refreshRoom, serverNow, setStateIf, subscribe, touchPlayer } from './net/room';
 import { GRACE_MS, PRUNE_EVERY_MS, TOUCH_MS, claimCandidate, settlePresence, takeoverStep, type SettleState } from './game/presence';
 import type { RoomSnapshot } from './net/room';
 import { isVoteCard, type GameState } from './game/types';
@@ -83,7 +83,7 @@ const actions = makeActions(
     if (!snap) return;
     const me = getPlayerId();
     const votes = snap.votes.filter((v) => !(v.voter_id === me && v.round === round));
-    votes.push({ voter_id: me, target_id: target, round });
+    if (target !== null) votes.push({ voter_id: me, target_id: target, round });
     snap = { ...snap, votes };
     render();
   },
@@ -102,6 +102,14 @@ const actions = makeActions(
     render();
   },
   (c) => { if (code === c && unsub) showEnded(); },
+  (value, round) => {
+    if (!snap) return;
+    const me = getPlayerId();
+    const answers = snap.answers.filter((a) => !(a.player_id === me && a.round === round));
+    if (value !== null) answers.push({ player_id: me, round, value });
+    snap = { ...snap, answers };
+    render();
+  },
 );
 
 /** Game over: forget the room (code + closed marker) and show the end screen. Name and deck password stay on the device. */
@@ -175,7 +183,7 @@ function guardedWrite(s: RoomSnapshot, next: GameState, key: string, guard: { no
     try {
       // One request: the database itself compares round + phase (+ giv split) and only then writes.
       const ok = await setStateIf(c, next, { round: was.round, phase: was.phase, seq: was.seq, ...guard });
-      if (!ok) reset();
+      if (!ok) { reset(); refreshRoom(); } // the game had moved on: fetch it now instead of at the next poll
     } catch {
       reset();
     }

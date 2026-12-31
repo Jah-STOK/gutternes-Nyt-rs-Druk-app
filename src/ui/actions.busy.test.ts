@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+
+// The phone's own id (no localStorage in the tests).
+vi.mock('../net/identity', async (orig) => ({ ...(await orig<typeof import('../net/identity')>()), getPlayerId: () => 'me' }));
 import type { RoomSnapshot } from '../net/room';
 
 const h = vi.hoisted(() => ({
