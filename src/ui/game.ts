@@ -28,14 +28,24 @@ export function getRoomCards(): Card[] {
   return withCustom([...DEFAULT_CARDS, ...EXTRA_CARDS], getCustomCards());
 }
 
+/** True while a finger is on the secret word. The screen must not be rebuilt meanwhile (see render() in main.ts): Safari may not report the lift of a finger whose element is gone. */
 let holding = false;
+let afterHold: () => void = () => undefined;
+export const wordHeld = (): boolean => holding;
+/** `fn` runs right after the word is hidden, so the caller can draw what it put off. */
+export function onWordReleased(fn: () => void): void { afterHold = fn; }
+
+/** Also called when the game itself moves on, so a lift that was never reported can't show the next word. */
+export function hideWord(): void {
+  if (!holding) return;
+  holding = false;
+  document.querySelectorAll<HTMLElement>('.hold').forEach(paintHold);
+  setTimeout(() => afterHold(), 0);
+}
+const RELEASE = ['pointerup', 'pointercancel', 'touchend', 'touchcancel'];
 if (typeof document !== 'undefined') {
-  const release = () => {
-    holding = false;
-    document.querySelectorAll<HTMLElement>('.hold').forEach(paintHold);
-  };
-  document.addEventListener('pointerup', release);
-  document.addEventListener('pointercancel', release);
+  for (const type of [...RELEASE, 'visibilitychange']) document.addEventListener(type, hideWord);
+  window.addEventListener('blur', hideWord);
 }
 
 function paintHold(el: HTMLElement): void {
@@ -50,8 +60,10 @@ function holdArea(role: string): HTMLElement {
     'data-role': role,
     oncontextmenu: (e: Event) => e.preventDefault(),
     onpointerdown: (e: Event) => { e.preventDefault(); holding = true; paintHold(el); },
-    onpointerleave: () => { holding = false; paintHold(el); },
+    onpointerleave: hideWord,
   });
+  // Directly on the area too: if it was replaced under the finger, its events no longer reach the document.
+  for (const type of RELEASE) el.addEventListener(type, hideWord);
   paintHold(el);
   return el;
 }

@@ -79,6 +79,7 @@ Alle scripts undtagen `database-spaerring.cjs` tager en adresse som første argu
 | `testbord-diverse.cjs` | Imposter, ændret antal, nyt rum, egen telefon |
 | `testbord-fejlmelding.cjs` | laver fejl med vilje og sender 4 rapporter. Slet dem bagefter |
 | `tryk.cjs` | tryk går ikke tabt, Lege-menuen bliver stående, Klar på langsomt net, lange kort og nedtællingen ved midnat. Kun mod den lokale kopi |
+| `imposter-hold.cjs` | det hemmelige ord skjules altid, når fingeren slippes. Kun mod den lokale kopi |
 | `daarligt-net.cjs` | skærmen holdes tændt, hængende kald, dansk fejltekst, skrifttyper uden Google |
 | `database-spaerring.cjs` | at man kun kan ændre og slette én række ad gangen |
 | `version-knap.cjs` | opdateringsknappen. Kræver byggede filer (`npm run build`, `npx vite preview --port 4173`) eller weblinket |

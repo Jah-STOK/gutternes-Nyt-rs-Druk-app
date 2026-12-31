@@ -24,6 +24,7 @@ import { currentVotes, hostGone, isHost, voteProgress } from './ui/viewModel';
 import { endedScreen } from './ui/ended';
 import { readyProgress } from './game/advance';
 import { createPressGate } from './ui/press';
+import { hideWord, onWordReleased, wordHeld } from './ui/game';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -128,13 +129,15 @@ let shownState = '';
 let shownRound = '';
 let waiting = false;
 const press = createPressGate(window, () => { if (waiting) render(); });
+onWordReleased(() => { if (waiting) render(); });
 
 function render(): void {
   waiting = false;
   if (!snap || cardsOpen) return;
   const state = code + JSON.stringify(snap.room.state);
   // Only other players' taps can wait. When the game itself moved on, a finger on the old button must not count in the new round.
-  if (press.held() && state === shownState) { waiting = true; return; }
+  if ((press.held() || wordHeld()) && state === shownState) { waiting = true; return; }
+  hideWord();
   shownState = state;
   observeSnapshot(snap, getPlayerId());
   const round = `${code}:${snap.room.state.round}:${snap.room.state.phase}`;
